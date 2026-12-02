@@ -1,3 +1,4 @@
+import { assistantRequestSchema } from '@/lib/schemas/operations';
 import { NextResponse } from 'next/server';
 import {
     assistantAuthorized,
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
     }
 
     try {
-        const body = await request.json();
+        const body = assistantRequestSchema.parse(await request.json());
 
         if (!['telegram', 'slack'].includes(body.channel) || typeof body.chat !== 'string') {
             throw new Error('Invalid channel');

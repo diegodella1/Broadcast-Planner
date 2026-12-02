@@ -1,3 +1,4 @@
+import { encoderReportSchema } from '@/lib/schemas/operations';
 import { NextResponse } from 'next/server';
 import { encoderAuthorized, encoderConfiguration, encoderReport } from '@/lib/output/direct-output';
 export async function GET(request: Request) {
@@ -15,7 +16,12 @@ export async function POST(request: Request) {
     }
 
     try {
-        await encoderReport(await request.json());
+        const body = encoderReportSchema.parse(await request.json());
+        await encoderReport({
+            version: body.version,
+            state: body.state,
+            ...(body.error ? { error: body.error } : {}),
+        });
 
         return NextResponse.json({ ok: true });
     } catch {

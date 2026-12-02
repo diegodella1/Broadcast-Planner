@@ -1,3 +1,4 @@
+import { directRequestSchema } from '@/lib/schemas/operations';
 import { NextResponse } from 'next/server';
 import { requireRole } from '@/lib/auth/auth';
 import { verifyCsrfToken } from '@/lib/auth/csrf';
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
     try {
         const session = await requireRole(['admin', 'operator']);
         await verifyCsrfToken(request);
-        const body = await request.json();
+        const body = directRequestSchema.parse(await request.json());
 
         return NextResponse.json(await controlDirect(body, `${session.handle}:${session.role}`));
     } catch {
