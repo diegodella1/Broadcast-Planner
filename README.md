@@ -26,6 +26,81 @@ The core use case is **maintaining a 24/7 channel schedule**: covering the broad
 
 > **Current status:** available for supervised operation. Scheduling and continuity tools help sustain a signal throughout the day; the current version requires preparing broadcast days, validating capture, and having an operator available to respond to incidents. It does not guarantee unattended broadcasting or automatic high availability.
 
+## Prepare tomorrow. Protect today's commitments.
+
+A producer should be able to prepare tomorrow's 24/7 rundown without accidentally moving a live program or a fixed-time ad break. **Prepare Tomorrow** turns that workflow into a reviewable proposal:
+
+1. Open tomorrow in **Program** and inspect uncovered time and scheduling conflicts.
+2. Find approved, available recordings, reruns or eligible loops that fit each gap. Existing blocks stay in place.
+3. Preview the original schedule and proposed additions. Gaps without a valid candidate remain pending, with an explanation.
+4. Have an operator approve. The server rechecks media availability, timing and overlaps, then applies the additions and audit record atomically.
+5. If the schedule changed after the proposal, recalculate before approving.
+6. Rehearse the day transition using the same playout calculation used by the browser output.
+
+The rules determine eligibility and validation. An optional server-side AI provider may rank valid candidates and explain a proposal; it cannot invent media, edit the schedule, activate a day or control output. AI defaults to **off**. Local or explicitly authorized cloud configuration is separate; a missing or timed-out provider does not block rule-based checks or manual editing.
+
+### Delivery status
+
+The following status describes the **private rehearsal**, not an automatic rollout to the main channel. The implementation is tracked in [phase 1 — Prepare Tomorrow and private rehearsal](https://github.com/diegodella1/Broadcast-Planner/pull/1) and [phases 2–3 — optional output and assistant](https://github.com/diegodella1/Broadcast-Planner/pull/2). Until those changes are merged, cloning `main` does not include every feature below; the linked guides point to their implementation branches.
+
+| Phase                      | Implemented                                                                                                                                         | Verified                                                                                                                                                                     | Remaining acceptance                                                                                                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **1 · Prepare Tomorrow**   | Gap/conflict review, eligible candidates, preview, operator approval, atomic revalidation and audit; isolated private rehearsal.                    | Two browser runs with reset; fixed ad preserved; no-candidate, concurrent-edit and provider-timeout cases; midnight transition with decoded video and nonzero browser audio. | Confirm image and audio on the user's OBS/vMix capture machine.                                                                           |
+| **2 · Direct RTMPS**       | Separate full-output capture/encoding worker; encrypted single destination; operator controls, connection state and progressive retry.              | Local destination/auth checks and capture/retry policy tests. Web controls deployed in rehearsal, disabled.                                                                  | Install and accept the encoder on its host; verify image, audio, slides, transitions and outage recovery at an approved private receiver. |
+| **3 · Telegram and Slack** | One read-only query service with independent adapters, backend configuration, private destination/user allowlists and durable notice deduplication. | Admin save/reload/keep/remove flow for both disabled channels; credential redaction and role checks; adapter tests; separate worker installed.                               | Authorized bot credentials and private chats/workspace; real notification delivery and replies.                                           |
+
+**No RTMPS stream or real Telegram/Slack message was sent during these checks.** No receiver or chat is configured. Both messaging channels and direct RTMPS remain disabled. The existing browser output remains available independently.
+
+### Private Dubai rehearsal
+
+The demonstration is a separate installation with its own persistent D1, R2 and KV state, synthetic playable media and independent operator/capture access. A day named “Demo” inside the main database would not provide that isolation. It does not copy real channel data or use `ALLOW_DEMO_DATA`.
+
+Its exclusive rehearsal clock exercises **23:55 and 00:05 on consecutive Los Angeles dates**, including a continuous midnight transition, without changing the server clock or global time zone. Reset affects only the rehearsal.
+
+**90-second walkthrough:** open tomorrow → inspect two gaps and the fixed ad → propose eligible additions → preview → approve as the named operator → verify the day transition and audit record.
+
+The public-entry login issue is fixed in the rehearsal: opening Program keeps navigation on the configured public origin instead of redirecting to localhost. Named operator login and independent capture access were verified in Chromium.
+
+[Private rehearsal guide: access, 90-second script, reset and rollback](https://github.com/diegodella1/Broadcast-Planner/blob/feat/dubai-private-rehearsal/docs/dubai-rehearsal.md) · [Recorded evidence](https://github.com/diegodella1/Broadcast-Planner/blob/feat/optional-output-assistant/docs/evidence/dubai-2026-12-02)
+
+### Configure Telegram and Slack in the backend
+
+Use **Settings → Operations assistant** with an administrator account:
+
+- Configure each channel independently: bot token, private destination ID and authorized user IDs; Slack also requires a workspace ID.
+- Tokens are encrypted on the server and are never returned by the settings API. A blank token field keeps the saved credential; explicit removal clears it.
+- Confirm authorization for the private destination before enabling that channel. Concurrent configuration changes require a reload.
+- The separate worker picks up configuration changes without a restart. Each send rechecks the current revision; an already in-flight delivery cannot be recalled.
+- Operators cannot read or change these settings. The worker uses a separate control credential and has no schedule-editing or output-control capability.
+
+The assistant answers read-only questions such as **“What is on now?”**, **“What is missing tomorrow?”** and **“When are tomorrow's ads?”**, using application data. Proposal notices summarize gaps and unchanged ad commitments and link to the authenticated panel. Approvals, edits and broadcast controls stay in the panel. Channel failures do not block the panel or playout.
+
+These answers are deterministic application-data summaries, not a simulated AI service. The optional Prepare Tomorrow AI ranker is a separate capability.
+
+[Assistant setup, behavior and shutdown](https://github.com/diegodella1/Broadcast-Planner/blob/feat/optional-output-assistant/docs/operations-assistant.md)
+
+### Optional direct RTMPS output
+
+The separate encoder captures the **complete existing browser playout** through Chromium, Xvfb and PulseAudio, then encodes it with FFmpeg. It transports the rendered video, audio, slides and ad breaks; it does not forward only the active media file or create a second schedule engine.
+
+An authorized operator configures one approved RTMPS destination and starts or stops it from **Output**. The destination secret is stored encrypted server-side. Reconnection uses progressive waits and stops retrying after an operator stop. The assistant cannot start, stop or redirect a broadcast.
+
+Browser capture through OBS/vMix remains supported. Receiver acceptance is still required before claiming a working direct broadcast. SRT and multiple destinations are outside this version.
+
+[Direct output setup and receiver acceptance](https://github.com/diegodella1/Broadcast-Planner/blob/feat/optional-output-assistant/docs/direct-output.md)
+
+### Verification, release and shutdown
+
+Private web release verified on **December 2, 2026**: `20261202T175026Z-a9f2ea6-dirty-656007`. Separate assistant worker revision: `b60a57f`. The release identifier's dirty suffix reflects the isolated, uncommitted rehearsal binding configuration; secrets and local bindings are not published. Production was not redeployed as part of this delivery.
+
+Evidence includes the phase-1 test suite and browser exercises, plus 15 focused backend/auth/redirect tests, 9 Node adapter/encoder-policy tests, TypeScript, production build, SQLite duplicate suppression and authentication/audit/schema guards. Browser acceptance covered public login, backend credential lifecycle, operator access denial and capture-only playback. HTTP health responses were checked separately and are not treated as proof of receiver video or audio.
+
+Disable Telegram or Slack independently in Settings. Stop `broadcast-planner-assistant.service` to stop the worker. Direct output remains gated by `DIRECT_OUTPUT_ENABLED=false`; an enabled installation must be stopped by an operator before stopping its encoder service. To remove optional web features, stop the assistant worker and deploy the phase-1 branch through the existing rehearsal release process with isolated bindings. Select only a verified release for rollback; application rollback does not undo data changes.
+
+[Full implementation, test results, pending acceptance and rollback notes](https://github.com/diegodella1/Broadcast-Planner/blob/feat/optional-output-assistant/docs/optional-verification.md)
+
+---
+
 ## Built for
 
 | Scenario                                    | How it helps                                                                                              |
@@ -49,7 +124,7 @@ flowchart LR
     H["Continuity assets"] --> E
 ```
 
-**Broadcast Planner handles scheduling and browser playout.** OBS/vMix receives the video and audio; final encoding and distribution are configured in that broadcast chain.
+**The established output path is browser playout captured by OBS/vMix.** The optional direct RTMPS worker reuses that same renderer; it remains disabled pending private receiver acceptance, as detailed above.
 
 ## Tools to keep the schedule running
 
@@ -197,25 +272,26 @@ Current migrations live in [`drizzle/`](drizzle/). A fresh database needs media,
 <details>
 <summary><strong>View main routes</strong></summary>
 
-| Route                       | Purpose                                    |
-| --------------------------- | ------------------------------------------ |
-| `/admin/prepare`            | Content and visual asset preparation.      |
-| `/admin/program`            | Scheduling, loops, and continuity.         |
-| `/admin/operate`            | Live operations and monitoring.            |
-| `/admin/calendar`           | Broadcast day calendar.                    |
-| `/admin/schedule/[date]`    | Detailed daily rundown.                    |
-| `/admin/assets`             | Media library.                             |
-| `/admin/guests`             | Guests and associated slides.              |
-| `/admin/slides`             | Slide library.                             |
-| `/admin/music`              | Background music.                          |
-| `/admin/output`             | Output control and monitoring.             |
-| `/admin/health`             | Operational diagnostics and Go Live Drill. |
-| `/admin/runbook/[date]`     | Daily checklist and notes.                 |
-| `/admin/audit`              | Action history.                            |
-| `/output/live`              | Playout output for capture.                |
-| `/output/preview/[blockId]` | Individual block preview.                  |
-| `/api/health`               | Health summary for monitoring.             |
-| `/manual`                   | Operator manual.                           |
+| Route                       | Purpose                                                              |
+| --------------------------- | -------------------------------------------------------------------- |
+| `/admin/prepare`            | Content and visual asset preparation.                                |
+| `/admin/program`            | Scheduling, loops, and continuity.                                   |
+| `/admin/operate`            | Live operations and monitoring.                                      |
+| `/admin/calendar`           | Broadcast day calendar.                                              |
+| `/admin/schedule/[date]`    | Detailed daily rundown.                                              |
+| `/admin/assets`             | Media library.                                                       |
+| `/admin/guests`             | Guests and associated slides.                                        |
+| `/admin/slides`             | Slide library.                                                       |
+| `/admin/music`              | Background music.                                                    |
+| `/admin/output`             | Output control and monitoring.                                       |
+| `/admin/settings`           | Operator administration; assistant settings in the optional release. |
+| `/admin/health`             | Operational diagnostics and Go Live Drill.                           |
+| `/admin/runbook/[date]`     | Daily checklist and notes.                                           |
+| `/admin/audit`              | Action history.                                                      |
+| `/output/live`              | Playout output for capture.                                          |
+| `/output/preview/[blockId]` | Individual block preview.                                            |
+| `/api/health`               | Health summary for monitoring.                                       |
+| `/manual`                   | Operator manual.                                                     |
 
 </details>
 
@@ -283,11 +359,3 @@ npm run smoke:http
 - Extend long-running continuity and operational recovery testing.
 
 See the [operator manual](https://broadcast-planner.diegodella.ar/manual) and [application backlog](https://broadcast-planner.diegodella.ar/pending). When reporting an issue, include the route, time and time zone, affected block, expected behavior, and reproduction steps, without credentials.
-
-## Prepare Tomorrow and private rehearsal
-
-Prepare Tomorrow proposes approved recordings for schedule gaps without moving existing commitments. An operator previews and approves; the server revalidates availability and applies additions with an audit record in one transaction. AI ranking is optional and disabled by default.
-
-See the [private Dubai rehearsal guide](docs/dubai-rehearsal.md) for isolation, a 90-second walkthrough, reset, rollback and actual test evidence. Browser playback has been verified; OBS receiver capture remains a separate manual acceptance check. This is supervised operation, without claims of unattended broadcasting or high availability.
-
-Optional, separately disabled extensions: [direct RTMPS output](docs/direct-output.md) and a [read-only Telegram/Slack operations assistant](docs/operations-assistant.md). See [verification and pending acceptance](docs/optional-verification.md). Both remain disabled by default. Admins configure Telegram and Slack independently in **Settings → Operations assistant**; tokens stay encrypted on the server. Real receiver and chat acceptance requires approved private test destinations.
