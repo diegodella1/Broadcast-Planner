@@ -1,0 +1,12 @@
+{
+    "codec": "h264",
+    "playback": {
+        "frames": 4,
+        "width": 1920,
+        "height": 1080,
+        "errorCode": null
+    },
+    "originalPreserved": true,
+    "selectedAsFallback": false,
+    "scope": "Actual private application over loopback; operator must select compatible copy in Library"
+}
