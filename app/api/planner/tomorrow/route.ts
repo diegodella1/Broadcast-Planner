@@ -1,3 +1,4 @@
+import { tomorrowRequestSchema } from '@/lib/schemas/operations';
 import { NextResponse } from 'next/server';
 import { requireRole } from '@/lib/auth/auth';
 import { verifyCsrfToken } from '@/lib/auth/csrf';
@@ -9,7 +10,7 @@ export async function POST(request: Request) {
     try {
         const session = await requireRole(['admin', 'operator']);
         await verifyCsrfToken(request);
-        const body = await request.json();
+        const body = tomorrowRequestSchema.parse(await request.json());
         const actor = `${session.handle}:${session.role}`;
 
         if (body.action === 'approve' && typeof body.id === 'string') {

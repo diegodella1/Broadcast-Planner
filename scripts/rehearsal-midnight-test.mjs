@@ -34,7 +34,11 @@ const context = await browser.newContext({
 const page = await context.newPage();
 const evidence = [];
 async function rehearsalSql(sql) {
-    const { stdout } = await promisify(execFile)('./node_modules/.bin/wrangler', ['d1', 'execute', 'broadcast-planner-rehearsal-db', '--local', '--json', '--command', sql], { cwd: process.cwd(), maxBuffer: 1024 * 1024 });
+    const { stdout } = await promisify(execFile)(
+        './node_modules/.bin/wrangler',
+        ['d1', 'execute', 'broadcast-planner-rehearsal-db', '--local', '--json', '--command', sql],
+        { cwd: process.cwd(), maxBuffer: 1024 * 1024 },
+    );
     return JSON.parse(stdout)[0].results;
 }
 async function api(path, body) {
@@ -109,17 +113,33 @@ try {
     const output = await context.newPage();
     await output.goto('/api/output/session?return_to=/output/live');
     await output.getByRole('button', { name: /Start Output/ }).click();
-    await output.waitForFunction(() => { const v=document.querySelector('video'); return v && !v.paused && v.readyState >=3; });
+    await output.waitForFunction(() => {
+        const v = document.querySelector('video');
+        return v && !v.paused && v.readyState >= 3;
+    });
     const before = await (await context.request.get('/api/output/channel/state')).json();
     assert.equal(before.title, 'Rehearsal NIGHT');
     await api('/api/rehearsal', { action: 'clock', iso: '2026-12-11T07:59:55.000Z' });
-    await output.waitForFunction(() => {
-        const v=document.querySelector('video');
-        return v && v.currentSrc.includes('10000000-0000-4000-8000-000000000004') && !v.paused && v.readyState >= 3;
-    }, null, { timeout: 45000 });
+    await output.waitForFunction(
+        () => {
+            const v = document.querySelector('video');
+            return (
+                v &&
+                v.currentSrc.includes('10000000-0000-4000-8000-000000000004') &&
+                !v.paused &&
+                v.readyState >= 3
+            );
+        },
+        null,
+        { timeout: 45000 },
+    );
     await verifyPlayback(output, 'FILL', 'continuous-midnight');
     await output.close();
     await api('/api/rehearsal', { action: 'reset' });
-    await writeFile(`${artifacts}/continuous-results.json`, JSON.stringify(evidence,null,2));
-    console.log('PASS: existing output tab crossed LA midnight from NIGHT to approved FILL, with decoded video and audio; no page reload.');
-} finally { await browser.close(); }
+    await writeFile(`${artifacts}/continuous-results.json`, JSON.stringify(evidence, null, 2));
+    console.log(
+        'PASS: existing output tab crossed LA midnight from NIGHT to approved FILL, with decoded video and audio; no page reload.',
+    );
+} finally {
+    await browser.close();
+}

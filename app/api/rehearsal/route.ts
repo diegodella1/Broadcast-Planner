@@ -1,3 +1,4 @@
+import { rehearsalRequestSchema } from '@/lib/schemas/operations';
 import { NextResponse } from 'next/server';
 import { requireRole } from '@/lib/auth/auth';
 import { verifyCsrfToken } from '@/lib/auth/csrf';
@@ -7,7 +8,7 @@ export async function POST(request: Request) {
     try {
         const session = await requireRole(['admin', 'operator']);
         await verifyCsrfToken(request);
-        const body = await request.json();
+        const body = rehearsalRequestSchema.parse(await request.json());
 
         if (body.action === 'reset' || body.action === 'initialize') {
             await resetRehearsal(`${session.handle}:${session.role}`, body.action === 'initialize');

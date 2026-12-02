@@ -283,3 +283,9 @@ npm run smoke:http
 - Extend long-running continuity and operational recovery testing.
 
 See the [operator manual](https://broadcast-planner.diegodella.ar/manual) and [application backlog](https://broadcast-planner.diegodella.ar/pending). When reporting an issue, include the route, time and time zone, affected block, expected behavior, and reproduction steps, without credentials.
+
+## Prepare Tomorrow and private rehearsal
+
+Prepare Tomorrow proposes approved recordings for schedule gaps without moving existing commitments. An operator previews and approves; the server revalidates availability and applies additions with an audit record in one transaction. AI ranking is optional and disabled by default.
+
+See the [private Dubai rehearsal guide](docs/dubai-rehearsal.md) for isolation, a 90-second walkthrough, reset, rollback and actual test evidence. Browser playback has been verified; OBS receiver capture remains a separate manual acceptance check. This is supervised operation, without claims of unattended broadcasting or high availability.

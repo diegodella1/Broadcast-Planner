@@ -34,7 +34,11 @@ const context = await browser.newContext({
 const page = await context.newPage();
 const evidence = [];
 async function rehearsalSql(sql) {
-    const { stdout } = await promisify(execFile)('./node_modules/.bin/wrangler', ['d1', 'execute', 'broadcast-planner-rehearsal-db', '--local', '--json', '--command', sql], { cwd: process.cwd(), maxBuffer: 1024 * 1024 });
+    const { stdout } = await promisify(execFile)(
+        './node_modules/.bin/wrangler',
+        ['d1', 'execute', 'broadcast-planner-rehearsal-db', '--local', '--json', '--command', sql],
+        { cwd: process.cwd(), maxBuffer: 1024 * 1024 },
+    );
     return JSON.parse(stdout)[0].results;
 }
 async function api(path, body) {
@@ -131,16 +135,32 @@ try {
     await api('/api/rehearsal', { action: 'reset' });
     await page.goto('/admin/program');
     const proposal = await api('/api/planner/tomorrow', { action: 'propose' });
-    await rehearsalSql("UPDATE program_blocks SET title='FIXED AD edited concurrently' WHERE block_type='ad'");
-    const csrf = (await context.cookies()).find(c => c.name === 'broadcast-planner_csrf')?.value;
-    const rejected = await context.request.post('/api/planner/tomorrow', { data: { action: 'approve', id: proposal.id }, headers: { 'x-csrf-token': csrf } });
+    await rehearsalSql(
+        "UPDATE program_blocks SET title='FIXED AD edited concurrently' WHERE block_type='ad'",
+    );
+    const csrf = (await context.cookies()).find((c) => c.name === 'broadcast-planner_csrf')?.value;
+    const rejected = await context.request.post('/api/planner/tomorrow', {
+        data: { action: 'approve', id: proposal.id },
+        headers: { 'x-csrf-token': csrf },
+    });
     assert.equal(rejected.status(), 409);
     assert.match((await rejected.json()).error, /Recalculate/);
-    evidence.push({ concurrentEdit: 'rejected without partial approval', blocks: await rehearsalSql('SELECT count(*) AS count FROM program_blocks') });
-    await rehearsalSql("UPDATE media_assets SET lifecycle_state='rejected' WHERE asset_type='video'");
+    evidence.push({
+        concurrentEdit: 'rejected without partial approval',
+        blocks: await rehearsalSql('SELECT count(*) AS count FROM program_blocks'),
+    });
+    await rehearsalSql(
+        "UPDATE media_assets SET lifecycle_state='rejected' WHERE asset_type='video'",
+    );
     await page.getByRole('button', { name: 'Detect gaps and propose' }).click();
-    await page.getByText(/No verified candidate fits/).first().waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Approve additions atomically' }).isDisabled(), true);
+    await page
+        .getByText(/No verified candidate fits/)
+        .first()
+        .waitFor();
+    assert.equal(
+        await page.getByRole('button', { name: 'Approve additions atomically' }).isDisabled(),
+        true,
+    );
     await page.screenshot({ fullPage: true, path: `${artifacts}/no-candidate.png` });
     evidence.push({ noCandidate: 'gaps remain pending; approval disabled' });
     await api('/api/rehearsal', { action: 'reset' });
