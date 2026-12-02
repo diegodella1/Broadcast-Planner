@@ -1,0 +1,29 @@
+# Optional phases: implementation and acceptance
+
+The phase-1 branch remains independently releasable. The private rehearsal now runs release `20261202T175026Z-a9f2ea6-dirty-656007`, including the public-origin login fix and optional web configuration. The assistant worker is installed separately at revision `b60a57f`. Telegram and Slack are disabled with no stored credentials or destinations; RTMPS is disabled and its encoder is not installed. Production was not redeployed.
+
+Admins configure each chat adapter in **Settings → Operations assistant** using the dedicated `dubai-admin` account. Credentials are encrypted server-side and never returned to the panel. Private access details remain in the host's owner-only access file.
+
+| Phase        | Implemented                                                                                                                                                                                                       | Verified locally                                                                              | Still pending                                                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2 — RTMPS    | Separate Chromium/Xvfb/PulseAudio/FFmpeg worker capturing the complete existing renderer; encrypted single approved RTMPS destination; operator-only configuration/start/stop; connection state and bounded retry | 2 destination/auth tests; 2 encoder policy/capture argument tests; TypeScript and lint checks | Approved private RTMPS endpoint/key, receiver access and encoder host acceptance; receiver video/audio/slides, uninterrupted transition, controlled outage recovery and browser independence under actual encoder failure |
+| 3 — Telegram | Shared read-only service, private chat/user allowlist, proposal notices, durable duplicate suppression, independent disabled adapter                                                                              | Core/service capability tests, 2 mocked Telegram adapter tests, SQLite deduplication          | Authorized bot credential, private chat and user IDs; real delivery/replies                                                                                                                                               |
+| 3 — Slack    | Same service with independently disabled adapter, workspace/private-channel/user validation, bot-loop filtering                                                                                                   | 3 mocked Slack adapter tests; shared core/service tests                                       | Authorized Slack app/token, workspace/private channel and user IDs; real delivery/replies                                                                                                                                 |
+
+The backend update passed 15 focused Vitest tests covering configuration, ciphertext handling, admin/CSRF boundaries, runtime access, read-only service behavior and public redirects, plus 9 Node tests for encoder policy and both adapters. TypeScript, production build and SQLite duplicate suppression also passed. Security guards (authentication, audit and request schemas) pass on the integrated source. Mocked network responses are test fixtures, not proof of real integration delivery or real AI.
+
+**Receiver/chat tested:** none externally. No YouTube publication, RTMPS stream, Telegram message or Slack message was sent. Missing destinations were explicitly confirmed by the user.
+
+Enablement and rollback: [direct output](direct-output.md), [operations assistant](operations-assistant.md). All new feature flags default to false/off. The original browser output does not depend on either worker.
+
+## Private browser acceptance
+
+- Entered the public Program URL without an operator session, followed the public login, and returned to Program as `dubai-producer`; no localhost navigation.
+- Signed in as `dubai-admin`; saved synthetic **disabled** credentials for both channels, reloaded, kept a credential with a blank token input, then removed credentials and cleared destinations. The browser test waits for the new server revision between edits.
+- Confirmed stored tokens are absent from settings responses, operator read/write access is denied, and the runtime configuration endpoint rejects public-host access.
+- Confirmed the worker's authenticated loopback endpoint has both channels disabled and returns no tokens; direct output reports disabled/unconfigured.
+- Capture-only access still plays scheduled video, while Program access and planner mutations remain denied. Production and rehearsal health returned 200 after deployment. This is not a receiver or OBS acceptance claim.
+
+Evidence: [settings results](evidence/dubai-2026-12-02/assistant-settings.json), [active release and disabled state](evidence/dubai-2026-12-02/optional-release.json), and [public login](evidence/dubai-2026-12-02/public-login.json).
+
+Disable chats independently in Settings. To stop both immediately, stop `broadcast-planner-assistant.service`; an already in-flight send cannot be recalled. To remove optional web features, deploy the phase-1 branch with isolated bindings after stopping the worker. Do not select an unverified intermediate release as a rollback target.

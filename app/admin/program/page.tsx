@@ -8,11 +8,23 @@ import { fallbackCarouselDisplayName, getGlobalFallbackCarousel } from '@/lib/fa
 import { findFallbackCandidate } from '@/lib/scheduling/fallback';
 import { analyzeSchedule } from '@/lib/scheduling/schedule-health';
 import { isoDateInTimezone, PLAYOUT_TIMEZONE } from '@/lib/helpers/time';
+import { operationalNow, nextBroadcastDate } from '@/lib/rehearsal/clock';
+import { buildTomorrowPlan } from '@/lib/scheduling/tomorrow';
+import { PrepareTomorrow } from '@/components/schedule/prepare-tomorrow';
+import { getCsrfToken } from '@/lib/auth/csrf';
+import { requireRole } from '@/lib/auth/auth';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ProgramPage() {
-    const today = isoDateInTimezone(new Date(), PLAYOUT_TIMEZONE);
+    await requireRole(['admin', 'operator']);
+    const now = await operationalNow();
+    const today = isoDateInTimezone(now, PLAYOUT_TIMEZONE);
+    const tomorrowDate = nextBroadcastDate(now, PLAYOUT_TIMEZONE);
+    const tomorrow =
+        process.env.PLANNER_TOMORROW_ENABLED === 'true'
+            ? await getScheduleForDate(tomorrowDate)
+            : null;
     const [days, schedule, fallbackCarousel] = await Promise.all([
         getDays(),
         getScheduleForDate(today),
@@ -43,6 +55,13 @@ export default async function ProgramPage() {
                 title="Program the day from time, loops and fallback."
                 detail="Calendar and Schedule stay available, but the mental model is smaller: choose day, build rundown, create loop, set fallback, fix health, activate."
             />
+            {tomorrow && (
+                <PrepareTomorrow
+                    initial={{ ...buildTomorrowPlan(tomorrow), date: tomorrowDate }}
+                    csrf={await getCsrfToken()}
+                    rehearsal={process.env.REHEARSAL_MODE === 'true'}
+                />
+            )}
             <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
                 <FlowGrid>
                     <FlowCard

@@ -4,6 +4,25 @@ import { ADMIN_BOOTSTRAP_COOKIE, ADMIN_SESSION_COOKIE } from '@/lib/auth/auth-co
 import { CSRF_COOKIE, INTERNAL_CSRF_HEADER } from '@/lib/auth/csrf-constants';
 
 export function middleware(request: NextRequest) {
+    if (
+        process.env.REHEARSAL_MODE === 'true' &&
+        !['localhost', '127.0.0.1'].includes(
+            (request.headers.get('host') ?? '').split(':')[0] ?? '',
+        )
+    ) {
+        const expected = process.env.REHEARSAL_ACCESS_TOKEN;
+        const supplied = request.headers.get('authorization');
+
+        if (!expected || supplied !== `Basic ${btoa(`rehearsal:${expected}`)}`) {
+            return new NextResponse('Private rehearsal', {
+                status: 401,
+                headers: {
+                    'WWW-Authenticate': 'Basic realm="Broadcast Planner rehearsal"',
+                    'Cache-Control': 'no-store',
+                },
+            });
+        }
+    }
     const httpsRedirect = redirectPublicHttpToHttps(request);
 
     if (httpsRedirect) {
@@ -22,7 +41,15 @@ export function middleware(request: NextRequest) {
         const url = request.nextUrl.clone();
         url.pathname = request.nextUrl.pathname.replace(/^\/broadcast-planner/, '') || '/';
 
-        return withCsrfCookie(request, withSecurityHeaders(NextResponse.redirect(url, 308)));
+        return withCsrfCookie(
+            request,
+            withSecurityHeaders(
+                NextResponse.redirect(
+                    publicRedirectUrl(request, `${url.pathname}${url.search}`),
+                    308,
+                ),
+            ),
+        );
     }
 
     if (!isAdminProtectedPath(request.nextUrl.pathname)) {
@@ -54,17 +81,36 @@ export function middleware(request: NextRequest) {
     if (actual === expected) {
         return withSecurityHeaders(nextWithCsrfHeader(request));
     }
-    const url = request.nextUrl.clone();
-    url.pathname = '/admin/login';
-    url.search = '';
-    url.searchParams.set('return_to', `${request.nextUrl.pathname}${request.nextUrl.search}`);
+    const query = new URLSearchParams({
+        return_to: `${request.nextUrl.pathname}${request.nextUrl.search}`,
+    });
 
-    return withCsrfCookie(request, withSecurityHeaders(NextResponse.redirect(url)));
+    return withCsrfCookie(
+        request,
+        withSecurityHeaders(
+            NextResponse.redirect(publicRedirectUrl(request, `/admin/login?${query}`), 307),
+        ),
+    );
 }
 
 export const config = {
     matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };
+
+function publicRedirectUrl(request: NextRequest, path: string) {
+    const origin =
+        originFromEnv(process.env.APP_BASE_URL) ||
+        originFromEnv(process.env.NEXT_PUBLIC_APP_BASE_URL);
+
+    if (origin) {
+        return new URL(path, origin);
+    }
+    const url = new URL(path, request.nextUrl.origin);
+    url.host = request.headers.get('host') ?? request.nextUrl.host;
+    url.protocol = requestIsHttps(request) ? 'https:' : 'http:';
+
+    return url;
+}
 
 function redirectPublicHttpToHttps(request: NextRequest) {
     if (!['GET', 'HEAD'].includes(request.method)) {

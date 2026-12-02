@@ -1,0 +1,14 @@
+[
+    {
+        "checkpoint": "continuous-midnight",
+        "title": "Rehearsal FILL",
+        "blockId": "bc4813f3-9a19-4ab8-b4f3-be0d00b35692",
+        "kind": "mp4",
+        "audio": {
+            "peak": 0.12991493940353394,
+            "frames": 65,
+            "currentTime": 6.143073,
+            "muted": false
+        }
+    }
+]

@@ -2027,7 +2027,11 @@ describe('updateMediaAsset', () => {
                 if (thenCallCount === 2) {
                     return Promise.resolve([
                         { id: 'asset-1', metadata: { fallback_loop: true } },
-                        { id: 'asset-2', metadata: { fallback_loop: true, note: 'old' } },
+                        {
+                            id: 'asset-2',
+                            assetType: 'fallback',
+                            metadata: { fallback_loop: true, note: 'old' },
+                        },
                     ]).then(resolve, reject);
                 }
 
@@ -2044,6 +2048,12 @@ describe('updateMediaAsset', () => {
                     fallback_loop: true,
                     fallback_muted: true,
                 }),
+            }),
+        );
+        expect(drizzleMock.set).toHaveBeenCalledWith(
+            expect.objectContaining({
+                assetType: 'video',
+                metadata: expect.objectContaining({ fallback_loop: false, note: 'old' }),
             }),
         );
         expect(revalidatePath).toHaveBeenCalledWith('/admin/output');

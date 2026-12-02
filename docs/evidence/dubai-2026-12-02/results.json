@@ -1,0 +1,87 @@
+[
+    {
+        "run": 1,
+        "fixedAd": "08:00:00–08:01:00 unchanged"
+    },
+    {
+        "checkpoint": "run-1-2355",
+        "title": "Rehearsal NIGHT",
+        "blockId": "04b1796a-4f8b-4fd6-803d-2016a6e20915",
+        "kind": "mp4",
+        "audio": {
+            "peak": 0.12959754467010498,
+            "frames": 36,
+            "currentTime": 3305.822687,
+            "muted": false
+        }
+    },
+    {
+        "checkpoint": "run-1-0005",
+        "title": "Rehearsal MORNING",
+        "blockId": "46aa4adb-3253-4478-b6bd-987fc05edc93",
+        "kind": "mp4",
+        "audio": {
+            "peak": 0.13002543151378632,
+            "frames": 74,
+            "currentTime": 6.998738,
+            "muted": false
+        }
+    },
+    {
+        "run": 1,
+        "operator": "dubai-producer",
+        "role": "operator",
+        "approved": 2
+    },
+    {
+        "run": 2,
+        "fixedAd": "08:00:00–08:01:00 unchanged"
+    },
+    {
+        "checkpoint": "run-2-2355",
+        "title": "Rehearsal NIGHT",
+        "blockId": "614426d1-8454-4a00-b1ef-b89daa221509",
+        "kind": "mp4",
+        "audio": {
+            "peak": 0.12960538268089294,
+            "frames": 135,
+            "currentTime": 3315.740234,
+            "muted": false
+        }
+    },
+    {
+        "checkpoint": "run-2-0005",
+        "title": "Rehearsal MORNING",
+        "blockId": "a0675525-6331-43b7-84f7-b154708070b2",
+        "kind": "mp4",
+        "audio": {
+            "peak": 0.12892884016036987,
+            "frames": 143,
+            "currentTime": 13.876472,
+            "muted": false
+        }
+    },
+    {
+        "run": 2,
+        "operator": "dubai-producer",
+        "role": "operator",
+        "approved": 2
+    },
+    {
+        "audit": "operator identity and added-block metadata visible in panel"
+    },
+    {
+        "concurrentEdit": "rejected without partial approval",
+        "blocks": [
+            {
+                "count": 49
+            }
+        ]
+    },
+    {
+        "noCandidate": "gaps remain pending; approval disabled"
+    },
+    {
+        "pendingProposalReset": "operator reset from panel succeeded"
+    }
+]

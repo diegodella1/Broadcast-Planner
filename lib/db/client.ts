@@ -31,6 +31,28 @@ interface D1Env {
 
 export type DrizzleD1Client = ReturnType<typeof drizzle<typeof schema>>;
 
+export interface AtomicStatement {
+    bind(...values: unknown[]): AtomicStatement;
+    first<T = Record<string, unknown>>(): Promise<T | null>;
+    all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
+    run(): Promise<unknown>;
+}
+export interface AtomicDatabase {
+    prepare(sql: string): AtomicStatement;
+    batch(statements: AtomicStatement[]): Promise<unknown[]>;
+}
+
+export async function getAtomicDb(): Promise<AtomicDatabase> {
+    const { env } = await getD1Context();
+    const db = (env as { DB?: AtomicDatabase }).DB;
+
+    if (!db) {
+        throw new Error('Database binding unavailable');
+    }
+
+    return db;
+}
+
 let contextPromise: Promise<{ env: unknown }> | null = null;
 
 async function getD1Context() {

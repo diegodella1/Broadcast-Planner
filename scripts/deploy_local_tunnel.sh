@@ -113,6 +113,10 @@ local_smoke() {
 }
 
 public_smoke() {
+    if [[ "${REHEARSAL_MODE:-}" == true ]]; then
+        python3 "$repo_dir/scripts/rehearsal_smoke.py" public
+        return
+    fi
     local public_base_url="${BROADCAST_PLANNER_PROD_BASE_URL:-${NEXT_PUBLIC_APP_BASE_URL:-}}"
 
     if [[ -z "$public_base_url" ]]; then
@@ -142,6 +146,9 @@ activate_release() {
     sudo systemctl reset-failed "$service_name" >/dev/null 2>&1 || true
     sudo systemctl restart "$service_name"
     wait_for_service
+    if [[ "${REHEARSAL_MODE:-}" == true ]]; then
+        python3 "$repo_dir/scripts/rehearsal_smoke.py" initialize
+    fi
     local_smoke
     public_smoke
 }
@@ -266,6 +273,12 @@ rollback() {
 
 case "$action" in
     deploy) deploy ;;
+    activate)
+        load_environment
+        candidate="$releases_dir/${2:?Release directory name required}"
+        [[ "${2}" != *'/'* && -f "$candidate/server.js" ]] || exit 2
+        activate_release "$candidate"
+        ;;
     rollback|--rollback) rollback ;;
     *) echo "Usage: $0 [deploy|rollback]" >&2; exit 2 ;;
 esac

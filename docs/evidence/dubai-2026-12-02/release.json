@@ -1,0 +1,17 @@
+{
+    "release": "20261202T170244Z-26baf91-dirty-544152",
+    "checkedAt": "2026-12-02T17:21:12.241535+00:00",
+    "flags": {
+        "REHEARSAL_MODE": "true",
+        "PLANNER_TOMORROW_ENABLED": "true",
+        "PLANNER_AI_MODE": "off",
+        "DIRECT_OUTPUT_ENABLED": "false",
+        "TELEGRAM_ENABLED": "false",
+        "SLACK_ENABLED": "false"
+    },
+    "storage": "separate persistent local D1/R2/KV bindings",
+    "obsReceiver": "pending user verification",
+    "rtmpsReceiver": null,
+    "telegramChat": null,
+    "slackChannel": null
+}

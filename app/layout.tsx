@@ -1,27 +1,27 @@
 import type { Metadata } from 'next';
-import { Hanken_Grotesk, Inter, JetBrains_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
 import { PRODUCT_DESCRIPTION, PRODUCT_NAME } from '@/lib/brand';
 import './globals.css';
 
-const hanken = Hanken_Grotesk({
-    subsets: ['latin'],
-    weight: ['400', '500', '600', '700'],
+const hanken = localFont({
+    src: './fonts/hanken.woff2',
+    weight: '400 700',
     display: 'swap',
     variable: '--font-hanken',
 });
 
-const inter = Inter({
-    subsets: ['latin'],
-    weight: ['400', '500', '600', '700'],
+const inter = localFont({
+    src: './fonts/inter.woff2',
+    weight: '400 700',
     display: 'swap',
     variable: '--font-inter',
 });
 
-const jetbrainsMono = JetBrains_Mono({
-    subsets: ['latin'],
-    weight: ['400', '500', '600', '700'],
+const jetbrainsMono = localFont({
+    src: './fonts/jetbrains-mono.woff2',
+    weight: '400 700',
     display: 'swap',
     variable: '--font-jetbrains-mono',
 });
