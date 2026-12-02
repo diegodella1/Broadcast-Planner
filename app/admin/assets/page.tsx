@@ -199,9 +199,13 @@ export default async function AssetsPage({
                                     </span>
                                     <div className="flex flex-wrap gap-1">
                                         <StateBadge value={asset.status} />
-                                        {isLibraryFallback(asset) ? (
-                                            <StateBadge value="fallback" />
-                                        ) : null}
+                                        <StateBadge
+                                            value={
+                                                isLibraryFallback(asset)
+                                                    ? 'fallback'
+                                                    : asset.assetType
+                                            }
+                                        />
                                     </div>
                                 </Link>
                             ))}
@@ -255,6 +259,18 @@ export default async function AssetsPage({
                                     )}
                                 />
                                 <Metadata label="Source" value={selectedAsset.sourceType} />
+                                <Metadata
+                                    label="Use"
+                                    value={
+                                        isLibraryFallback(selectedAsset)
+                                            ? 'fallback'
+                                            : selectedAsset.assetType
+                                    }
+                                />
+                                <Metadata
+                                    label="Video codec"
+                                    value={selectedAsset.videoCodec ?? '—'}
+                                />
                             </dl>
                             {selectedAsset.metadataError ? (
                                 <p className="mt-4 border border-danger-line bg-danger-soft p-3 text-xs text-danger-strong">
@@ -268,7 +284,16 @@ export default async function AssetsPage({
                                 </p>
                             ) : null}
                             <LibraryAssetActions
-                                key={selectedAsset.id + String(isLibraryFallback(selectedAsset))}
+                                key={
+                                    selectedAsset.id +
+                                    selectedAsset.updatedAt +
+                                    String(isLibraryFallback(selectedAsset))
+                                }
+                                assetType={selectedAsset.assetType}
+                                description={selectedAsset.description ?? ''}
+                                orientation={String(selectedAsset.metadata?.orientation ?? 'auto')}
+                                mediaKind={selectedAsset.mediaKind}
+                                updatedAt={selectedAsset.updatedAt}
                                 id={selectedAsset.id}
                                 title={selectedAsset.title}
                                 csrf={csrf}

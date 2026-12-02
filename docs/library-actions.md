@@ -1,6 +1,12 @@
-# Library deletion and fallback
+# Library editing, deletion and fallback
 
 Open **Library**, then select an asset. The **Asset actions** section appears in the inspector on the right (below the list on smaller screens).
+
+## Edit an asset
+
+Select an asset, expand **Edit asset**, then change its title, description, asset type or presentation and click **Save asset**. Video files support Video, Ad, Promo and Fallback; audio and image files show compatible types. Choosing Fallback selects the silent loop; changing it to another type clears that asset's fallback assignment. The server checks readiness before selecting fallback and rejects an edit if the asset changed since the inspector loaded.
+
+Duration, codec, source file and verification status remain detected technical fields. Editing an asset does not move scheduled blocks. Review existing uses before changing its editorial classification.
 
 ## Delete an asset
 
@@ -23,4 +29,12 @@ For images, slides or a sequence with sound, follow **Build a fallback sequence 
 
 Focused tests cover confirmation/cancel behavior, readiness, protected references, the absence of force deletion, authentication/CSRF, field preservation and clearing legacy fallback designations. Existing media mutation regression tests also pass.
 
-The private browser acceptance script is `scripts/rehearsal-library-test.mjs`. It uses a synthetic uploaded video and the named operator account, never resets the schedule, protects scheduled media, renders the selected video through the existing output with a no-active-block preview, then removes fallback and deletes only its own uploaded file. A pre-existing selected fallback stops the test before mutation. Browser receiver/OBS acceptance remains separate.
+The private browser acceptance script is `scripts/rehearsal-library-test.mjs`. It uses a synthetic uploaded video and the named operator account, never resets the schedule, protects scheduled media, renders the selected video through the existing output with a no-active-block preview, then removes fallback and deletes only its own uploaded file. If a fallback is already selected, the test preserves it and verifies its playback without selecting or removing it; otherwise it exercises selection and removal using its own uploaded video. Browser receiver/OBS acceptance remains separate.
+
+## Media compatibility
+
+“Ready” means the server inspected the file; verify actual decoding on the browser used for capture. MP4 is a container and can contain different codecs. The existing rehearsal fallback is HEVC/H.265 at 4K and did not decode in the test Chromium environment. Its selection and original file were preserved. A separate H.264/AAC, 1080p copy was prepared for browser verification and manual operator selection; the conversion does not change which asset is on output.
+
+## Rollback
+
+This change adds no database migration. The rehearsal release uses the existing deployment process. Roll back only to a verified previous release with `bash scripts/deploy_rehearsal.sh rollback`; this removes the new library controls but does not reverse operator media deletions or fallback configuration. Permanent file deletion requires backups for recovery.

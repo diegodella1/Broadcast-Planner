@@ -1,24 +1,38 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { libraryTypes } from '@/lib/media/library-fields';
 export function LibraryAssetActions({
     id,
     title,
     csrf,
     fallback,
     fallbackReason,
+    assetType,
+    description,
+    orientation,
+    mediaKind,
+    updatedAt,
 }: {
     id: string;
     title: string;
     csrf: string;
     fallback: boolean;
     fallbackReason: string | null;
+    assetType: string;
+    description: string;
+    orientation: string;
+    mediaKind: string;
+    updatedAt: string;
 }) {
     const router = useRouter();
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
     const [confirmDelete, setConfirmDelete] = useState(false);
-    async function act(action: 'delete' | 'set-fallback' | 'remove-fallback') {
+    async function act(
+        action: 'delete' | 'set-fallback' | 'remove-fallback' | 'edit',
+        fields: Record<string, unknown> = {},
+    ) {
         setBusy(true);
         setMessage('');
 
@@ -26,20 +40,26 @@ export function LibraryAssetActions({
             const response = await fetch('/api/assets/manage', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf },
-                body: JSON.stringify({ id, action }),
+                body: JSON.stringify({ id, action, ...fields }),
             });
             const result = await response.json();
 
-            if (!response.ok) {throw new Error(result.error);}
+            if (!response.ok) {
+                throw new Error(result.error);
+            }
 
-            if (action === 'delete') {router.replace('/admin/assets?deleted=1');}
-            else
-                {setMessage(
-                    action === 'set-fallback'
-                        ? 'Fallback video saved. Verify it in Output before going on air.'
-                        : 'Video removed from fallback.',
-                );}
-            router.refresh();
+            if (action === 'delete') {
+                router.replace('/admin/assets?deleted=1');
+            } else {
+                setMessage(
+                    action === 'edit'
+                        ? 'Asset saved.'
+                        : action === 'set-fallback'
+                          ? 'Fallback video saved. Verify it in Output before going on air.'
+                          : 'Video removed from fallback.',
+                );
+                router.refresh();
+            }
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Action failed.');
         } finally {
@@ -50,6 +70,82 @@ export function LibraryAssetActions({
 
     return (
         <section className="mt-5 grid gap-3 border-t border-line pt-4" aria-label="Asset actions">
+            <details>
+                <summary className="cursor-pointer font-semibold">Edit asset</summary>
+                <form
+                    className="mt-3"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        const data = new FormData(event.currentTarget);
+                        void act('edit', {
+                            title: String(data.get('title') ?? ''),
+                            description: String(data.get('description') ?? ''),
+                            assetType: String(data.get('assetType')),
+                            orientation: String(data.get('orientation')),
+                            updatedAt,
+                        });
+                    }}
+                >
+                    <fieldset disabled={busy} className="grid gap-3 text-sm">
+                        <label>
+                            Title
+                            <input
+                                name="title"
+                                required
+                                maxLength={200}
+                                defaultValue={title}
+                                className="mt-1 w-full border border-line px-3 py-2"
+                            />
+                        </label>
+                        <label>
+                            Asset type
+                            <select
+                                name="assetType"
+                                defaultValue={fallback ? 'fallback' : assetType}
+                                className="mt-1 w-full border border-line px-3 py-2"
+                            >
+                                {libraryTypes(mediaKind).map((type) => (
+                                    <option key={type} value={type}>
+                                        {type === 'ad'
+                                            ? 'Ad'
+                                            : type[0]?.toUpperCase() + type.slice(1)}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label>
+                            Description
+                            <textarea
+                                name="description"
+                                maxLength={2000}
+                                defaultValue={description}
+                                className="mt-1 w-full border border-line px-3 py-2"
+                            />
+                        </label>
+                        <label>
+                            Presentation
+                            <select
+                                name="orientation"
+                                defaultValue={orientation}
+                                className="mt-1 w-full border border-line px-3 py-2"
+                            >
+                                <option value="auto">Auto</option>
+                                <option value="horizontal">Fit</option>
+                                <option value="vertical">Vertical with blurred background</option>
+                            </select>
+                        </label>
+                        <p className="text-xs text-muted">
+                            Choosing Fallback selects the silent video loop. Choosing another type
+                            removes this asset from fallback. File format, duration and verification
+                            status are detected from the media.
+                        </p>
+                        <button className="btn-primary" type="submit">
+                            {busy ? 'Saving…' : 'Save asset'}
+                        </button>
+                    </fieldset>
+                </form>
+            </details>
+            <hr className="border-line" />
             <h3 className="font-semibold">Fallback video</h3>
             <p className="text-xs text-muted">
                 Plays in a silent loop when scheduled content is unavailable. Choosing a video

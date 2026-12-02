@@ -18,6 +18,8 @@ vi.mock('../mutations/assets', () => ({
 const asset = {
     id: 'asset-1',
     title: 'Video',
+    updatedAt: '2026-12-02T00:00:00Z',
+    durationSeconds: 15,
     status: 'ready',
     mediaKind: 'video',
     playbackKind: 'video_file',
@@ -71,4 +73,51 @@ it('keeps source fields and lifecycle while selecting fallback; clears legacy fa
     expect(mock.update).toHaveBeenLastCalledWith(
         expect.objectContaining({ assetType: 'video', fallbackLoop: false }),
     );
+});
+
+const edit = {
+    id: asset.id,
+    action: 'edit' as const,
+    title: 'New title',
+    description: 'New description',
+    assetType: 'ad' as const,
+    orientation: 'vertical' as const,
+    updatedAt: asset.updatedAt,
+};
+it('edits fallback to ad without changing detected media fields', async () => {
+    mock.assets.mockResolvedValue([
+        { ...asset, assetType: 'fallback', metadata: { fallback_loop: true } },
+    ]);
+    mock.update.mockResolvedValue({ success: true });
+    await libraryAction(edit);
+    expect(mock.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+            title: 'New title',
+            description: 'New description',
+            assetType: 'ad',
+            orientation: 'vertical',
+            fallbackLoop: false,
+            durationSeconds: 15,
+            status: 'ready',
+            lifecycleState: 'reviewed',
+            url: asset.url,
+        }),
+    );
+});
+it('validates fallback eligibility when editing the type', async () => {
+    mock.assets.mockResolvedValue([{ ...asset, status: 'needs_review' }]);
+    await expect(libraryAction({ ...edit, assetType: 'fallback' })).rejects.toThrow(/Ready/);
+    expect(mock.update).not.toHaveBeenCalled();
+    mock.assets.mockResolvedValue([asset]);
+    mock.update.mockResolvedValue({ success: true });
+    await libraryAction({ ...edit, assetType: 'fallback' });
+    expect(mock.update).toHaveBeenCalledWith(
+        expect.objectContaining({ assetType: 'fallback', fallbackLoop: true }),
+    );
+});
+it('rejects stale edits and classifications incompatible with the file', async () => {
+    mock.assets.mockResolvedValue([asset]);
+    await expect(libraryAction({ ...edit, updatedAt: 'old' })).rejects.toThrow(/changed/);
+    await expect(libraryAction({ ...edit, assetType: 'image' })).rejects.toThrow(/compatible/);
+    expect(mock.update).not.toHaveBeenCalled();
 });

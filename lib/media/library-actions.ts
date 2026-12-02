@@ -1,3 +1,5 @@
+import type { LibraryAction } from '../schemas/library-action';
+import { libraryTypes } from './library-fields';
 import { getAssets } from '../data';
 import { getAtomicDb } from '../db/client';
 import { deleteMediaAsset, updateMediaAsset } from '../mutations/assets';
@@ -29,10 +31,7 @@ export function fallbackEligibility(asset: MediaAsset): string | null {
 export function isLibraryFallback(asset: MediaAsset) {
     return asset.assetType === 'fallback' || asset.metadata?.fallback_loop === true;
 }
-export async function libraryAction(input: {
-    id: string;
-    action: 'delete' | 'set-fallback' | 'remove-fallback';
-}) {
+export async function libraryAction(input: LibraryAction) {
     const asset = (await getAssets()).find((item) => item.id === input.id);
 
     if (!asset) {
@@ -73,7 +72,20 @@ export async function libraryAction(input: {
         return;
     }
 
-    if (input.action === 'set-fallback') {
+    if (input.action === 'edit') {
+        if (input.updatedAt !== asset.updatedAt) {
+            throw new Error('Asset changed. Reload the library before saving.');
+        }
+
+        if (!libraryTypes(asset.mediaKind).includes(input.assetType)) {
+            throw new Error('Choose a type compatible with this media file.');
+        }
+    }
+    const useFallback =
+        input.action === 'set-fallback' ||
+        (input.action === 'edit' && input.assetType === 'fallback');
+
+    if (useFallback) {
         const reason = fallbackEligibility(asset);
 
         if (reason) {
@@ -82,20 +94,23 @@ export async function libraryAction(input: {
     }
     const result = await updateMediaAsset({
         id: asset.id,
-        title: asset.title,
-        description: asset.description ?? undefined,
+        title: input.action === 'edit' ? input.title : asset.title,
+        description: input.action === 'edit' ? input.description : (asset.description ?? undefined),
         sourceType: asset.sourceType,
         mediaKind: asset.mediaKind,
         assetType:
-            input.action === 'remove-fallback' && asset.assetType === 'fallback'
-                ? 'video'
-                : asset.assetType,
+            input.action === 'edit'
+                ? input.assetType
+                : input.action === 'remove-fallback' && asset.assetType === 'fallback'
+                  ? 'video'
+                  : asset.assetType,
         url: asset.url ?? undefined,
         thumbnailUrl: asset.thumbnailUrl ?? undefined,
         durationSeconds: asset.durationSeconds ?? undefined,
         status: asset.status,
         lifecycleState: asset.lifecycleState,
-        fallbackLoop: input.action === 'set-fallback',
+        fallbackLoop: useFallback,
+        orientation: input.action === 'edit' ? input.orientation : undefined,
         revalidatePaths: ['/admin/program', '/admin/operate'],
     });
 
