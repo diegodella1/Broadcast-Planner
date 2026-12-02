@@ -116,6 +116,7 @@ try {
         await page.locator('video').evaluate((video) => video.play());
         await page.waitForFunction(() => document.querySelector('video')?.readyState >= 3);
         await page.getByRole('button', { name: 'Close preview' }).click();
+        await page.evaluate(() => window.scrollTo(0, 0));
         await page.screenshot({ fullPage: true, path: `${artifacts}/run-${run}-proposal.png` });
         page.once('dialog', (dialog) => dialog.accept());
         await page.getByRole('button', { name: 'Approve additions atomically' }).click();
@@ -133,7 +134,15 @@ try {
             ['2026-12-11T07:55:00.000Z', 'NIGHT', '2355'],
             ['2026-12-11T08:05:00.000Z', 'MORNING', '0005'],
         ]) {
-            await api('/api/rehearsal', { action: 'clock', iso });
+            await page
+                .getByRole('button', {
+                    name: checkpoint === '2355' ? 'Dec 10 · 23:55 LA' : 'Dec 11 · 00:05 LA',
+                })
+                .click();
+            await page
+                .getByRole('status')
+                .filter({ hasText: `Rehearsal clock: ${iso}` })
+                .waitFor();
             const output = await context.newPage();
             await output.goto('/api/output/session?return_to=/output/live');
             await output.getByRole('button', { name: /Start Output/ }).click();

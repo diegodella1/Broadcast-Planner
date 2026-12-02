@@ -58,13 +58,13 @@ Cloud AI requires explicit configuration of `PLANNER_AI_MODE=cloud`, `PLANNER_AI
 
 ## Verified delivery — December 2, 2026
 
-Private release: `20261202T155320Z-f7603c7-dirty-380850` (phase 1 only). The working-tree difference at build time was the isolated rehearsal binding configuration. The main channel was not redeployed.
+Private release: `20261202T170244Z-26baf91-dirty-544152` (phase 1 only). The release uses the isolated rehearsal binding configuration; documentation and test-script updates are tracked separately from the runtime build. The main channel was not redeployed.
 
 The rehearsal uses local Wrangler D1/R2/KV bindings on the existing host, persisted in its own state directory. These are isolated local bindings, not newly provisioned managed Cloudflare resources; this instance has no infrastructure redundancy.
 
-Passed: 12 focused unit tests; SQLite atomic rollback and stale-version tests; two complete browser runs as `dubai-producer` with reset, proposal, preview and approval; NIGHT and MORNING at 23:55/00:05 with decoded frames and nonzero audio; concurrent edit rejection; no-candidate pending gap; a local timeout fault fixture with rules and manual editing still available; continuous midnight transition from NIGHT to the approved FILL in the same output tab, without reload. AI returned to **off** after fault injection. The private public URL returns 401 without gate credentials.
+Passed: the complete 439-test suite plus a dedicated pending-proposal UI regression test; SQLite atomic rollback and stale-version tests; two complete browser runs as `dubai-producer` with reset, proposal, preview and approval; NIGHT and MORNING at 23:55/00:05 with decoded frames and nonzero audio; unchanged 08:00–08:01 fixed ad commitment; operator identity and added-block audit metadata visible in the panel; concurrent edit rejection; no-candidate pending gap; reset from a pending proposal; a local timeout fault fixture with rules and manual editing still available; continuous midnight transition from NIGHT to the approved FILL in the same output tab, without reload. Independent capture-only access also played scheduled video while Program and planner mutations were denied. AI returned to **off** after fault injection. The private public URL returns 401 without gate credentials.
 
-Structured browser results and two output screenshots are in [the evidence directory](evidence/dubai-2026-12-02/). The full local evidence set is `/tmp/broadcast-planner-rehearsal-evidence`.
+Structured browser results, release/feature state, capture-access results and proposal/audit/output screenshots are in [the evidence directory](evidence/dubai-2026-12-02/). The full local evidence set is `/tmp/broadcast-planner-rehearsal-evidence`.
 
 Pending: OBS capture on the user's computer, including actual picture/audio and two reset runs. OBS is available there, but no remote OBS access or receiver recording was supplied. This cannot be marked passed from browser tests.
 
@@ -73,6 +73,26 @@ Additional commands:
 ```bash
 node scripts/rehearsal-midnight-test.mjs
 node scripts/rehearsal-provider-timeout.mjs
+node scripts/rehearsal-capture-access-test.mjs
 ```
 
 The timeout script temporarily restarts only the rehearsal service, restores its original environment in `finally`, and never uses a real AI provider. Do not run it during a demonstration.
+
+## Releasing again on this host
+
+Use a dedicated checkout, never the checkout whose Wrangler configuration points at production. The generated rehearsal `wrangler.jsonc`, `.env` and `.wrangler` links are intentionally not committed. For an existing rehearsal, prepare a new release checkout as follows:
+
+```bash
+# Run in /home/diego/Documents/broadcastplanner
+# Choose a new checkout path if this one already exists.
+git worktree add /home/diego/Documents/broadcastplanner-rehearsal-release feat/dubai-private-rehearsal
+cd /home/diego/Documents/broadcastplanner-rehearsal-release
+npm ci
+cp /home/diego/.local/share/broadcast-planner-rehearsal/current/wrangler.jsonc wrangler.jsonc
+ln -s /home/diego/.local/share/broadcast-planner-rehearsal/shared/.env .env
+ln -s /home/diego/.local/share/broadcast-planner-rehearsal/wrangler-state .wrangler
+python3 scripts/prepare-rehearsal.py --resume
+bash scripts/deploy_rehearsal.sh
+```
+
+Do not commit the generated binding configuration or environment links. `--resume` preserves credentials and existing schedules, and requires the rehearsal database configuration. For a completely fresh host, run `prepare-rehearsal.py` without `--resume` in a dedicated checkout, generate/upload the synthetic media, install the rehearsal service template and provision its private DNS/ingress before releasing. No managed Cloudflare resources or production state are copied by these scripts.
