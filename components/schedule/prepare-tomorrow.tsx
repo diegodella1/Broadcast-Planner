@@ -58,7 +58,9 @@ export function PrepareTomorrow({
             } else if (action === 'reset') {
                 window.location.reload();
             } else {
+                setProposal(null);
                 setMessage(`Rehearsal clock: ${iso}. Open output to verify picture and sound.`);
+                router.refresh();
             }
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Request failed');

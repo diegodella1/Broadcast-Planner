@@ -109,6 +109,7 @@ try {
     for (let run = 1; run <= 2; run++) {
         await api('/api/rehearsal', { action: 'reset' });
         await page.goto('/admin/program');
+        await page.getByText('Night program', { exact: true }).first().waitFor();
         await page.getByRole('button', { name: 'Detect gaps and propose' }).click();
         await page.getByText('Rules-only proposal. AI is disabled.').waitFor();
         await page.getByRole('button', { name: 'Preview candidate' }).first().click();

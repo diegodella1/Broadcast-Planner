@@ -26,8 +26,8 @@ export default async function AuditPage({
             <StatusBanner
                 tone="info"
                 label="Identity mode"
-                title="Bootstrap admin audit"
-                detail="Multi-user roles are intentionally out of scope. Actor values are operational labels such as admin, system, public_url-sync and manual-broadcast."
+                title="Operator approval records"
+                detail="Prepare Tomorrow approvals record the operator handle and role, the previous commitments and every added block. Other events may retain operational actor labels."
             />
 
             <section className="my-5 rounded-lg border border-line bg-surface p-3">
