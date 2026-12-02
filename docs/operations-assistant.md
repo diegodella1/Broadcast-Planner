@@ -6,7 +6,7 @@ Both channels default off. No bot credentials, destination chats or workspaces h
 
 ## Configure a private test
 
-Apply migration `0005_operations_assistant.sql`. Create a new random `ASSISTANT_CONTROL_TOKEN` of at least 32 characters on the web service and worker. This credential grants only query, notification claim and delivery receipt endpoints; it is not an operator or encoder token. Set `ASSISTANT_APP_URL` to the loopback app address.
+Apply migration `0005_operations_assistant.sql`. Create a new random `ASSISTANT_CONTROL_TOKEN` of at least 32 characters on the web service and worker. This credential grants only private runtime configuration, query, notification claim and delivery receipt endpoints; it is not an operator or encoder token. Set `ASSISTANT_APP_URL` to the loopback app address.
 
 Open **Settings → Operations assistant** with an admin account. Configure each channel separately: bot token, private destination ID, authorized user IDs, and Slack workspace ID. Tokens are encrypted in D1 using the server's `APP_ENCRYPTION_KEY`; the panel only receives credential presence. Leave the token blank to keep it, or explicitly remove it while disabling the channel. Configuration changes are audited without tokens. Concurrent saves require a reload.
 
@@ -16,7 +16,7 @@ Telegram requires a private chat and numeric user IDs. The adapter verifies `get
 
 Slack requires a private unshared test channel, authorized user IDs and its workspace ID. Invite only authorized testers and the bot. Grant the bot `groups:read`, `groups:history` and `chat:write`. The adapter verifies workspace and channel privacy before delivery. It polls [conversations.history](https://docs.slack.dev/reference/methods/conversations.history/) once per minute, with pagination; replies may take a minute. New Slack conversations start from worker startup or configuration revision changes, avoiding replies to old history.
 
-Run `node scripts/assistant/worker.mjs` under a separate supervised service using a mode-0600 environment file. Each channel runs independently. A channel failure does not delay the other channel, panel or output. No credentials are sent to the browser or logged. The worker never holds operator or encoder credentials.
+For this isolated host, run `bash scripts/install_rehearsal_assistant.sh` after deploying the web release. It installs a versioned, separate worker service with a mode-0600 environment file containing only its loopback URL and control token. For another host, run `node scripts/assistant/worker.mjs` under an equivalent supervised service. Each channel runs independently. A channel failure does not delay the other channel, panel or output. No credentials are sent to the browser or logged. The worker never holds operator or encoder credentials.
 
 ## Behavior and deduplication
 
@@ -30,4 +30,4 @@ Delivery claims are persisted before sending. A failed or ambiguous send is not 
 
 Local tests cover bilingual intents, refusal of controls, missing data, fixed-ad summaries, disabled adapters, private destinations, authorized users and bot-loop filtering. A SQLite test covers durable duplicate suppression. Real Telegram/Slack delivery and replies remain pending until private test destinations and credentials are authorized.
 
-Disable either channel in Settings and save. No worker restart is required. Stop the worker entirely to disable both. Web and browser output continue independently. The additive delivery table can remain on rollback.
+Disable either channel in Settings and save. No worker restart is required. Stop the worker entirely with `sudo systemctl stop broadcast-planner-assistant.service` to disable both. To roll back the worker, stop it, repoint `assistant` to a previous directory under `assistant-releases`, then restart only after checking web compatibility. Web and browser output continue independently. The additive delivery table can remain on rollback.
