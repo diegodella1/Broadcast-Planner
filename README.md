@@ -1,293 +1,285 @@
+<div align="center">
+
 # Broadcast Planner
 
-Broadcast Planner is a broadcast control room for planning the day, preparing media, validating schedule risk, running a live checklist, and sending a protected browser playout signal into OBS or vMix.
+### Una grilla. Una señal. Todo el día.
 
-It is not a public video site. It is an internal operator console for keeping a daily TV-style stream organized, auditable and ready to recover.
+**Planificá, verificá y operá la programación de un canal lineal desde una sala de control web.**
 
-## Current Status
+![Grilla 24/7](https://img.shields.io/badge/Grilla-24%2F7-16a34a?style=for-the-badge)
+![Browser playout](https://img.shields.io/badge/Playout-Browser-2563eb?style=for-the-badge)
+![OBS / vMix](https://img.shields.io/badge/Captura-OBS%20%2F%20vMix-7c3aed?style=for-the-badge)
 
-Production is live at `broadcast-planner.diegodella.ar` using local standalone Next.js behind a Cloudflare tunnel. The core workflow is ready for controlled operation with an operator present.
+[Abrir aplicación](https://broadcast-planner.diegodella.ar) · [Manual operativo](https://broadcast-planner.diegodella.ar/manual) · [Reportar un problema](https://github.com/diegodella1/Broadcast-Planner/issues)
 
-What is already working:
+</div>
 
-- unified operator flow with `/admin/prepare`, `/admin/program` and `/admin/operate`
-- daily schedule builder with timed blocks
-- timeline-first schedule UI with visible newly-added block confirmation, time ranges and gap filling
-- media library for uploads, remote URLs, Vimeo, slides, music and fallbacks
-- guest library with per-plate lineups, uploaded/remote guest photos and short muted guest videos
-- city-specific weather plates and a Loop Builder that can create scheduled slide loops, fallback
-  carousels, or both
-- Supabase database/storage backend, including local-storage media proxy for public playback
-- browser playout for OBS/vMix capture
-- Vimeo, HLS, MP4, images, slides and Reuters stream snapshots
-- real-data slide feeds for metals, weather, market/open boards, debt, guests and calendar events,
-  with graceful fallbacks when providers are unavailable
-- reload recovery that resumes video near the current scheduled offset
-- validated web player capture in browser, vMix and OBS
-- uploaded ads/promos served through `/api/media/assets/:assetId` so local Supabase storage stays playable from OBS/vMix and remote browsers
-- per-program `PREVIOUSLY RECORDED` on-screen bug with four-corner placement, limited to normal
-  video program blocks
-- output control, monitor state and live overrides
-- runbook for preflight, live notes, incident handling and shutdown
-- admin health, schedule health and Go Live Drill
-- persisted smoke status from deploy/read-only smoke scripts
-- named operators, sessions, role guards, CSRF protection and audit logging
-- protected active-block/health operational endpoints, atomic API rate limiting and alert cooldowns
-- fresh Supabase bootstrap SQL for moving to a new backend
+---
 
-Main product gate now pending: remodel the visual design of the output plates so the channel looks intentionally produced rather than just operationally correct, then tighten operator alerts for drift, stalls, silence and media errors.
+## ¿Para qué sirve?
 
-Deployment note: the active production path is still local standalone Next.js behind a Cloudflare tunnel. OpenNext/Cloudflare Workers support is configured and deployable, but should be treated as an alternate path until a real Workers deploy is smoke-tested.
+Un canal lineal necesita una respuesta clara a cada momento del día: **qué sale al aire, a qué hora termina, qué viene después y qué mostrar si algo falla**.
 
-## Product Promise
+Broadcast Planner organiza ese trabajo en un solo lugar. Permite preparar contenido, construir una grilla por fecha y horario, combinar programas grabados con vivos, insertar tandas y promociones, revisar problemas antes de emitir y operar una salida de video desde el navegador.
 
-Broadcast Planner replaces scattered broadcast prep with one operational flow:
+El caso de uso central es **mantener la programación de un canal 24/7**: cubrir la jornada con contenido editorial, repeticiones, placas y recursos de continuidad, con una operación que pueda supervisarse y transferirse entre turnos.
 
-1. Load or sync content.
-2. Build the broadcast day.
-3. Catch gaps, overlaps and missing fallbacks before air.
-4. Complete preflight.
-5. Launch browser output.
-6. Monitor the current signal.
-7. Stop cleanly with an audit trail.
+> **Estado actual:** disponible para operación supervisada. La grilla y los recursos de continuidad ayudan a sostener una señal durante todo el día; la versión actual requiere preparar los días de emisión, validar la captura y contar con intervención del operador ante incidentes. No ofrece una garantía de emisión desatendida ni alta disponibilidad automática.
 
-The value is not just playing media. The value is reducing live mistakes: wrong block, missing fallback, expired live URL, unreviewed media, silent output, or unclear operator handoff.
+## Pensado para
 
-## Main Routes
+| Escenario                                  | Cómo ayuda                                                                                                           |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| **Canal digital de noticias o actualidad** | Combina programas, ventanas en vivo, repeticiones, placas informativas y promociones.                                |
+| **Canal temático con catálogo propio**     | Distribuye contenido grabado a lo largo del día y cubre horarios de menor producción con repeticiones y loops.       |
+| **Equipo pequeño de producción**           | Centraliza la biblioteca, la grilla y el control de salida para reducir cambios manuales y dudas durante la emisión. |
+| **Señal institucional o de eventos**       | Programa piezas, anuncios y placas; permite intervenir la señal cuando comienza una transmisión en vivo.             |
+| **Operación con varios turnos**            | Deja checklist, notas de incidentes y registro de acciones para que el siguiente operador tenga contexto.            |
 
-- `/admin/login` - operator login
-- `/admin` - cockpit dashboard
-- `/admin/prepare` - unified intake for assets, Vimeo, music, guests and plates
-- `/admin/program` - daily programming hub for calendar, schedule, loop builder, fallback and health
-- `/admin/operate` - live control-room hub for output, health, runbook and audit
-- `/admin/calendar` - program days
-- `/admin/schedule/[date]` - daily rundown
-- `/admin/runbook/[date]` - preflight/live/incident/shutdown checklist
-- `/admin/assets` - media library
-- `/admin/vimeo` - Vimeo sync/import
-- `/admin/guests` - guest records and individualized guest lineup plates
-- `/admin/slides` - slide library
-- `/admin/music` - background music assets
-- `/admin/output` - live output control and overrides
-- `/admin/health` - production readiness and Go Live Drill
-- `/admin/audit` - operational audit trail
-- `/manual` - public operator manual
-- `/notion` - status and operating guide
-- `/pending` - current roadmap and backlog
-- `/output/live` - fullscreen browser playout
-- `/output/preview/[blockId]` - fullscreen block preview
-- `/api/health` - machine health check
-- `/api/media/assets/[assetId]` - public media proxy for uploaded assets stored in local Supabase Storage
+## Del contenido a la señal
 
-## Production Workflow
+```mermaid
+flowchart LR
+    A["Preparar\nVideos · vivos · placas · música"] --> B["Programar\nDía · horarios · bloques · tandas"]
+    B --> C["Verificar\nHuecos · conflictos · medios · fallback"]
+    C --> D["Operar\nSalida · monitor · intervención en vivo"]
+    D --> E["Browser playout"]
+    E --> F["OBS / vMix"]
+    F --> G["Encoder y destino de emisión"]
+    H["Recursos de continuidad"] --> E
+```
 
-1. Open `/admin/prepare` and add or sync content: assets, Vimeo shows, music, guest plates, weather
-   city plates and data plates.
-2. Open `/admin/program` and build the day: calendar, schedule, Loop Builder, fallback policy and
-   schedule health.
-3. Use Loop Builder when the day needs a silent slide loop. Choose one clear intent: create
-   scheduled blocks, set the visual fallback carousel, or do both. Background music plays under
-   slide loops and visual fallback.
-4. For normal video programs that are not live/Reuters/ads/promos, enable the optional
-   `PREVIOUSLY RECORDED` bug from the block editor when editorial needs that disclosure.
-5. Resolve schedule health issues and confirm fallback before activating the day.
-6. Open `/admin/operate`, complete the runbook, open Output, launch Live Browser Output and click
-   `Start Output` once to unlock audio.
-7. Capture the live browser window in OBS/vMix.
-8. During live, watch active block, next block, fallback reason, playlist/audio state, playback
-   state and runbook notes from Operate/Output.
-9. Stop broadcast and complete shutdown checks.
+**Broadcast Planner resuelve la programación y el playout en navegador.** OBS/vMix recibe la imagen y el audio; la codificación y distribución final se configuran en esa cadena de emisión.
 
-If the output page reloads mid-show, it asks the server for the active block and resumes video at the current scheduled offset. Browser audio still requires one operator click after load or reload.
+## Herramientas para sostener la grilla
 
-## Stack
+### 📅 Programación por horario
 
-- Next.js 15 App Router
-- React 19
-- TypeScript
-- Tailwind CSS
-- Supabase database/storage
-- Vimeo API
-- Reuters stream snapshots
-- `hls.js`
-- Vitest
-- Playwright
+- **Grilla diaria:** bloques con inicio, duración y contenido asociado.
+- **Programas, tandas y promos:** organiza la jornada con piezas de distinto propósito.
+- **Repeticiones:** reutiliza la biblioteca en diferentes bloques de la programación.
+- **Validación de grilla:** identifica huecos, superposiciones y problemas de preparación antes de salir al aire.
+- **Loop Builder:** crea secuencias de placas para programar en la grilla, usar como carrusel de continuidad o ambas cosas.
+- **Previsualización por bloque:** revisa una pieza antes de incorporarla a la emisión.
 
-## Local Setup
+### 🎬 Biblioteca y presentación
+
+- Carga de archivos y alta de medios desde URLs públicas compatibles.
+- Inspección de duración, formato y metadatos de medios; verificación de disponibilidad para reproducción.
+- Reproducción de video MP4 y HLS, imágenes y placas.
+- Placas de invitados, clima, mercados y otros datos, según los proveedores configurados.
+- Música de fondo para secuencias visuales y carruseles de continuidad.
+- Capas gráficas programadas y control de su visibilidad por bloque.
+- Indicador opcional **PREVIOUSLY RECORDED** para programas grabados, con ubicación en una de las cuatro esquinas.
+
+### 🎛️ Control al aire
+
+- Monitor del bloque actual, siguiente bloque y estado de salida.
+- Intervenciones manuales para tomar la señal con contenido o un vivo.
+- Recursos de fallback para cubrir ausencia de contenido o situaciones de reproducción contempladas por el player.
+- Recuperación tras recargar: la salida consulta el bloque vigente e intenta retomar el video cerca del tiempo correspondiente a la grilla.
+- Runbook con controles previos, notas de operación, incidentes y cierre.
+- Operadores identificados, roles de administración y operación, sesiones y auditoría de acciones.
+
+## Ejemplo: un día de programación
+
+Una jornada ilustrativa para un canal de actualidad. Cada franja puede contener varios bloques; no representa una plantilla instalada automáticamente.
+
+| Horario     | Contenido                                  | Objetivo                                           |
+| ----------- | ------------------------------------------ | -------------------------------------------------- |
+| 00:00–06:00 | Repeticiones, promos y placas              | Cubrir la madrugada con contenido preparado.       |
+| 06:00–09:00 | Resumen de noticias, clima y agenda        | Abrir el día con información útil.                 |
+| 09:00–12:00 | Programa en vivo y tandas                  | Sostener la ventana editorial principal.           |
+| 12:00–14:00 | Entrevistas y contenidos grabados          | Alternar producción propia y piezas de biblioteca. |
+| 14:00–18:00 | Programas temáticos y actualizaciones      | Mantener variedad con horarios definidos.          |
+| 18:00–22:00 | Programa central, especiales y promociones | Organizar la franja de mayor producción.           |
+| 22:00–24:00 | Resumen, repeticiones y transición         | Completar la jornada y preparar el cambio de día.  |
+
+**La continuidad también se programa.** Prepará el siguiente día antes de medianoche, revisá la zona horaria, dejá recursos de respaldo disponibles y probá el cambio de jornada en la máquina de captura.
+
+## Operación diaria en tres etapas
+
+### 1. Preparar
+
+Desde **Prepare** (`/admin/prepare`), incorporá videos, música, imágenes y placas. Revisá duración, disponibilidad y estado de los medios. Elegí contenido de respaldo que ya haya sido probado en la salida.
+
+### 2. Programar
+
+Desde **Program** (`/admin/program`), creá o abrí el día, cargá los bloques y completá los horarios. Usá Loop Builder cuando necesites secuencias visuales. Resolvé los problemas de grilla, configurá el fallback y completá el checklist previo a la emisión.
+
+### 3. Operar
+
+Activá el día y abrí **Operate** (`/admin/operate`). Desde Output, lanzá **Live Browser Output**, hacé clic en **Start Output** para habilitar el audio y verificá imagen y sonido en OBS/vMix. Durante la emisión, seguí el monitor y registrá intervenciones e incidentes.
+
+En un canal continuo, el relevo de turno incluye revisar el bloque actual, próximos contenidos, disponibilidad del día siguiente y problemas pendientes. El cierre del checklist no implica apagar una señal que debe seguir al aire.
+
+## Qué tener en cuenta para una operación 24/7
+
+| Situación                                     | Comportamiento / acción operativa                                                                                                                 |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **No hay un bloque activo**                   | El planificador busca contenido de fallback. Configurá y probá el respaldo; no asumas que un hueco se resolverá con contenido editorial adecuado. |
+| **Se recarga el navegador**                   | Se vuelve a resolver el bloque actual y su posición temporal. Puede ser necesario pulsar **Start Output** para recuperar audio.                   |
+| **Un vivo se extiende**                       | Un bloque de vivo abierto puede conservar prioridad hasta marcarse como terminado. El operador debe controlar el regreso a la programación.       |
+| **Una URL remota expira o falla**             | Revisá la disponibilidad de la fuente, actualizala o intervení la salida. Los medios remotos dependen de su proveedor.                            |
+| **Cambia la fecha de emisión**                | Prepará y validá la siguiente jornada; ensayá el cambio de día y la cobertura de continuidad.                                                     |
+| **Se cae el equipo de captura o el servidor** | Se necesita recuperación de infraestructura o una cadena redundante externa. El fallback del player no reemplaza esa redundancia.                 |
+
+La zona horaria base actual del playout es **`America/Los_Angeles`**. Está definida en [`lib/helpers/time.ts`](lib/helpers/time.ts). Revisala al adaptar el proyecto a otro canal y verificá también los cambios estacionales de horario.
+
+## Arquitectura
+
+```mermaid
+flowchart TB
+    Operator["Operador"] --> App["Next.js · Panel y API"]
+    App --> DB["D1 · Grilla y estado operativo"]
+    App --> Media["R2 · Archivos de medios"]
+    App --> Cache["KV · Caché de datos"]
+    App --> Providers["Proveedores de datos y fuentes de video"]
+    Player["Navegador de playout"] --> App
+    Player --> Capture["OBS / vMix · Captura de imagen y audio"]
+```
+
+| Capa                 | Tecnología                                       |
+| -------------------- | ------------------------------------------------ |
+| Aplicación           | Next.js 15, React 19, TypeScript                 |
+| Interfaz             | Tailwind CSS, componentes de operación y grilla  |
+| Datos                | Drizzle ORM + D1                                 |
+| Medios y caché       | R2 + KV                                          |
+| Reproducción HLS     | `hls.js`                                         |
+| Inspección de medios | `ffprobe` del paquete FFmpeg                     |
+| Verificación         | Vitest, Playwright y scripts de smoke tests      |
+| Despliegue activo    | Next.js standalone + systemd + Cloudflare Tunnel |
+
+El despliegue activo usa bindings locales persistentes de D1/R2/KV mediante Wrangler. Los archivos históricos de Supabase permanecen como material de migración; **no son el backend requerido para una instalación nueva del código actual**.
+
+## Puesta en marcha local
+
+Necesitás Node.js compatible con las versiones instaladas de Next.js y Wrangler, npm y `ffprobe` disponible en el `PATH`. Para reproducir la salida, usá un navegador con soporte para los formatos de tus medios.
 
 ```bash
-npm install
+git clone https://github.com/diegodella1/Broadcast-Planner.git broadcastplanner
+cd broadcastplanner
+npm ci
 cp .env.example .env
-npm run dev
 ```
 
-Default local URL:
+Editá `.env` antes de iniciar. Para desarrollo local, usá `http://localhost:3450` en ambas variables de origen.
 
-```txt
-http://localhost:3450
-```
+| Variable                                          | Uso                                                                   |
+| ------------------------------------------------- | --------------------------------------------------------------------- |
+| `APP_ENCRYPTION_KEY`                              | Clave base64 de 32 bytes para cifrado de credenciales almacenadas.    |
+| `ADMIN_BOOTSTRAP_TOKEN`                           | Acceso administrativo inicial o de recuperación. Usá un valor propio. |
+| `OUTPUT_CAPTURE_TOKEN`                            | Protección de la salida; configurarlo para producción.                |
+| `APP_BASE_URL`                                    | Origen de la aplicación usado por el servidor.                        |
+| `NEXT_PUBLIC_APP_BASE_URL`                        | Origen público; debe estar definido antes del build.                  |
+| `ALERT_WEBHOOK_URL`                               | Destino opcional de alertas operativas.                               |
+| `DATA_PROVIDER_API_URL` / `DATA_PROVIDER_API_KEY` | Proveedor opcional para placas de datos.                              |
 
-Required `.env` values:
-
-```bash
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-APP_ENCRYPTION_KEY=
-ADMIN_BOOTSTRAP_TOKEN=
-OUTPUT_CAPTURE_TOKEN=
-ALERT_WEBHOOK_URL=
-ALERT_WEBHOOK_COOLDOWN_MS=600000
-NEXT_PUBLIC_APP_BASE_URL=
-APP_BASE_URL=
-VIMEO_ACCESS_TOKEN=
-```
-
-Optional external data inputs:
-
-```bash
-OPENWEATHER_API_KEY= # optional; weather falls back to Open-Meteo when unset
-DATA_PROVIDER_API_URL= # optional external data provider
-```
-
-Production runs the standalone Node service behind Cloudflare Tunnel. D1, R2 and KV bindings use
-persisted local Wrangler state under `~/.local/share/broadcast-planner/wrangler-state`. Set
-`NEXT_PUBLIC_APP_BASE_URL` or `APP_BASE_URL` to the public app origin, for example
-`https://broadcast-planner.diegodella.ar`.
-
-Generate an encryption key:
+Generá valores aleatorios por separado para la clave de cifrado y los tokens:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
-## Useful Commands
+Inicializá el esquema D1 local y arrancá la aplicación:
 
 ```bash
+npx wrangler d1 migrations apply broadcast-planner-db --local
 npm run dev
+```
+
+Abrí **[localhost:3450/admin/login](http://localhost:3450/admin/login)**. El modo local utiliza los bindings de [`wrangler.jsonc`](wrangler.jsonc); para recursos remotos, configurá tu propia cuenta, base D1, bucket R2 y namespace KV. No despliegues contra los identificadores incluidos sin revisar la configuración del entorno.
+
+Las migraciones vigentes están en [`drizzle/`](drizzle/). Una base recién creada necesita que cargues los medios, crees la grilla y configures el respaldo antes de emitir.
+
+## Mapa de la sala de control
+
+<details>
+<summary><strong>Ver rutas principales</strong></summary>
+
+| Ruta                        | Función                                       |
+| --------------------------- | --------------------------------------------- |
+| `/admin/prepare`            | Preparación de contenido y recursos visuales. |
+| `/admin/program`            | Programación, loops y continuidad.            |
+| `/admin/operate`            | Operación de la señal y seguimiento.          |
+| `/admin/calendar`           | Calendario de jornadas.                       |
+| `/admin/schedule/[date]`    | Grilla diaria detallada.                      |
+| `/admin/assets`             | Biblioteca de medios.                         |
+| `/admin/guests`             | Invitados y placas asociadas.                 |
+| `/admin/slides`             | Biblioteca de placas.                         |
+| `/admin/music`              | Música de fondo.                              |
+| `/admin/output`             | Control y monitor de salida.                  |
+| `/admin/health`             | Diagnóstico operativo y Go Live Drill.        |
+| `/admin/runbook/[date]`     | Checklist y notas del día.                    |
+| `/admin/audit`              | Registro de acciones.                         |
+| `/output/live`              | Salida de playout para captura.               |
+| `/output/preview/[blockId]` | Previsualización de un bloque.                |
+| `/api/health`               | Resumen de salud para monitoreo.              |
+| `/manual`                   | Manual de operación.                          |
+
+</details>
+
+## Despliegue y mantenimiento
+
+La instalación de producción actual ejecuta **releases standalone independientes de la carpeta de desarrollo**, con systemd y Cloudflare Tunnel. Los scripts incluidos contienen rutas de la instalación actual: revisá rutas, usuario, arquitectura del host, variables y bindings antes de usarlos en otro equipo.
+
+```bash
+# Instalar o actualizar unidades en el host preparado
+bash scripts/install_release_units.sh
+
+# Construir, activar y verificar una release
+bash scripts/deploy_local_tunnel.sh deploy
+
+# Volver a la release anterior
+bash scripts/deploy_local_tunnel.sh rollback
+```
+
+El deploy mantiene releases en `~/.local/share/broadcast-planner/releases`, cambia el enlace `current` y ejecuta comprobaciones locales y públicas. Si falla la activación y existe una release anterior válida, intenta restaurarla.
+
+El estado persistente de los bindings locales vive en `~/.local/share/broadcast-planner/wrangler-state`. Incluí datos, medios y configuración en la estrategia de respaldo; probá la restauración fuera de producción. El rollback de aplicación no revierte cambios de datos.
+
+<details>
+<summary><strong>Ruta alternativa: OpenNext / Cloudflare Workers</strong></summary>
+
+El repositorio incluye configuración y comandos para OpenNext/Workers:
+
+```bash
+npm run cf:build
+npm run cf:preview
+```
+
+Es una ruta alternativa que requiere provisionar recursos propios y validar una preview. Las rutas de carga e inspección de medios dependen del runtime Node.js y de `ffprobe`; no debe asumirse equivalencia funcional con el despliegue standalone.
+
+</details>
+
+## Verificación antes de salir al aire
+
+- [ ] Jornada correcta, zona horaria revisada y programación del siguiente día preparada.
+- [ ] Bloques con contenido listo y sin conflictos pendientes.
+- [ ] Fallback reproducido y verificado en la máquina de captura.
+- [ ] Go Live Drill y checklist operativo completados.
+- [ ] Salida abierta, audio habilitado y señal recibida correctamente en OBS/vMix.
+- [ ] Recuperación tras recarga probada con video y audio.
+- [ ] Operador responsable y procedimiento de intervención definidos.
+- [ ] Respaldo de datos y medios disponible fuera de la release activa.
+
+Comandos de verificación del proyecto:
+
+```bash
 npm run typecheck
 npm run lint
-npm run format:check
-npm test -- --run
+npm test
 npm run build
 npm run smoke:http
-npm run smoke:prod
-bash scripts/deploy_local_tunnel.sh deploy
-npm run cf:build
-npm run cf:deploy
 ```
 
-Active production deploy for `broadcast-planner.diegodella.ar`:
+`npm run e2e` ejecuta Playwright. `npm run smoke:prod` comprueba la instalación desplegada con la configuración correspondiente. Mantené secretos y tokens fuera del repositorio, de URLs compartidas y de archivos públicos.
 
-```bash
-bash scripts/install_release_units.sh # first install or unit-template change
-bash scripts/deploy_local_tunnel.sh deploy
-```
+## Próximos pasos del producto
 
-Deploys build immutable releases under `~/.local/share/broadcast-planner/releases`, atomically switch
-`current`, run local and public read-only smoke checks, and restore the prior release on failure.
-Manual rollback: `bash scripts/deploy_local_tunnel.sh rollback`.
+- Mejorar las alertas de desvío temporal, reproducción detenida, silencio y errores de medios.
+- Pulir el diseño de las placas y superficies que salen al aire.
+- Ampliar herramientas de copia de jornadas y programación recurrente.
+- Profundizar las pruebas de continuidad prolongada y recuperación operacional.
 
-The active production path is local systemd service plus Cloudflare Tunnel. Production never executes
-build output directly from the Git worktree.
-
-Cloudflare Workers/OpenNext build path (not currently provisioned as production):
-
-```bash
-npm run cf:build
-npm run cf:deploy
-```
-
-Do not use this path for production until Worker, D1 and R2 resources exist in the target account and a
-preview passes the full read-only smoke suite.
-
-Local/systemd and container deployments require `ffprobe` from the `ffmpeg` package. Upload and public-media routes run in the Node.js runtime; they are not supported by the alternate Cloudflare Workers path.
-
-## Database
-
-Normal migrations live in:
-
-```txt
-supabase/migrations/
-```
-
-Fresh Supabase bootstrap SQL for migration/offline setup:
-
-```txt
-public/manual/supabase-bootstrap.sql
-```
-
-Standalone guest lineup migration for existing backends:
-
-```txt
-supabase/migrations/20260522120000_guest_lineup.sql
-supabase/migrations/20260522172000_slide_asset_metadata.sql
-public/manual/guest-lineup-migration.sql
-public/manual/slide-asset-metadata-migration.sql
-```
-
-Standalone rate-limit hardening migration for existing backends:
-
-```txt
-supabase/migrations/20260522153000_atomic_rate_limits.sql
-public/manual/atomic-rate-limits-migration.sql
-```
-
-Events/calendar slide migration:
-
-```txt
-supabase/migrations/20260525181000_events_calendar.sql
-public/manual/supabase-bootstrap.sql
-```
-
-Seed data:
-
-```txt
-supabase/seed.sql
-```
-
-Regenerate Supabase types:
-
-```bash
-npm run supabase:types
-```
-
-Backfill uploaded assets that were saved with local `127.0.0.1` storage URLs:
-
-```bash
-node scripts/backfill_public_storage_urls.mjs
-node scripts/backfill_public_storage_urls.mjs --apply
-```
-
-The dry run prints candidate rows. `--apply` rewrites rows with `storage_bucket` and `storage_path`
-to the public app proxy URL.
-
-## Production Gates
-
-Before live use:
-
-- `/api/health` has no failing checks.
-- the latest Supabase migrations are applied, including guest lineup and atomic rate limits.
-- `/admin/health` Go Live Drill passes.
-- current day exists and is `active`.
-- active block has ready media or a ready fallback.
-- uploaded media URLs use `https://broadcast-planner.diegodella.ar/api/media/assets/...`, not `127.0.0.1`.
-- `/output/live?debug=true` plays on the capture browser after `Start Output`.
-- OBS/vMix browser capture has been validated for video/audio; recheck after deploy or capture-machine changes.
-- operator confirms fallbacks, runbook and shutdown process.
-
-## Roadmap
-
-Near-term priorities:
-
-- remodel the visual design of on-air plates, cards and output surfaces
-- improve operator alerts for drift, stalled playback, silence and media errors
-- replace public health detail with admin-only diagnostics in any external status dashboard
-- expand schedule copy/recurring-day tools after the live workflow is stable
-
-See:
-
-- `/pending`
-- `/notion`
-- `docs/gantt.md`
-- `docs/production-readiness.md`
+Consultá el [manual operativo](https://broadcast-planner.diegodella.ar/manual) y el [backlog de la aplicación](https://broadcast-planner.diegodella.ar/pending). Para reportar un problema, incluí ruta, hora y zona horaria, bloque afectado, resultado esperado y pasos para reproducirlo, sin credenciales.
