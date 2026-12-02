@@ -1,3 +1,5 @@
+import { AssistantSettings } from '@/components/settings/assistant-settings';
+import { getCsrfToken } from '@/lib/auth/csrf';
 import { AdminShell } from '@/components/admin/admin-shell';
 import { FormHeader, MetricTile, Notice } from '@/components/ui';
 import { createOperator, listOperators } from '@/lib/auth/operators';
@@ -67,6 +69,8 @@ export default async function SettingsPage() {
                     No provider account, SDK, token, or secret is required.
                 </p>
             </section>
+
+            <AssistantSettings csrf={await getCsrfToken()} />
 
             <section className="surface-panel mt-5 max-w-2xl p-5">
                 <FormHeader

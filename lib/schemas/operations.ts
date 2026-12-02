@@ -26,7 +26,11 @@ export const encoderReportSchema = z
         error: z.enum(['CAPTURE_FAILED', 'ENCODER_EXIT', 'CONTROL_UNAVAILABLE']).nullish(),
     })
     .strict();
-const channel = { channel: z.enum(['telegram', 'slack']), chat: z.string().min(1).max(100) };
+const channel = {
+    channel: z.enum(['telegram', 'slack']),
+    chat: z.string().min(1).max(100),
+    revision: z.string().uuid(),
+};
 export const assistantRequestSchema = z.discriminatedUnion('action', [
     z.object({ ...channel, action: z.literal('notice') }).strict(),
     z

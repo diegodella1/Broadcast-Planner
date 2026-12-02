@@ -7,19 +7,8 @@ import { PLAYOUT_TIMEZONE } from '../../helpers/time';
 import { intentFor, tomorrowSummary, adSummary, proposalNotice, READ_ONLY_HELP } from './core';
 import type { TomorrowPlan } from '../../scheduling/tomorrow';
 
-export type Channel = 'telegram' | 'slack';
-export function channelConfig(channel: Channel) {
-    const prefix = channel.toUpperCase();
-
-    return {
-        enabled: process.env[`${prefix}_ENABLED`] === 'true',
-        chat: process.env[`${prefix}_ALLOWED_CHAT`] ?? '',
-        users: (process.env[`${prefix}_ALLOWED_USERS`] ?? '')
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
-    };
-}
+export type { Channel } from './settings';
+import { channelConfig, type Channel } from './settings';
 export function assistantAuthorized(request: Request) {
     const expected = process.env.ASSISTANT_CONTROL_TOKEN ?? '';
     const actual = request.headers.get('authorization')?.replace(/^Bearer /, '') ?? '';
@@ -30,10 +19,16 @@ export function assistantAuthorized(request: Request) {
         timingSafeEqual(Buffer.from(actual), Buffer.from(expected))
     );
 }
-export function requireChannel(channel: Channel, chat: string, user?: string) {
-    const config = channelConfig(channel);
+export async function requireChannel(
+    channel: Channel,
+    chat: string,
+    user?: string,
+    revision?: string,
+) {
+    const config = await channelConfig(channel);
 
     if (
+        (revision !== undefined && revision !== config.revision) ||
         !config.enabled ||
         !config.chat ||
         !config.users.length ||

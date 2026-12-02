@@ -32,15 +32,18 @@ describe('assistant capability boundary', () => {
             ),
         ).toBe(true);
     });
-    it('fails closed unless channel, chat and user are independently authorized', () => {
-        expect(() => requireChannel('telegram', '1', '2')).toThrow();
-        vi.stubEnv('TELEGRAM_ENABLED', 'true');
-        vi.stubEnv('TELEGRAM_ALLOWED_CHAT', '1');
-        vi.stubEnv('TELEGRAM_ALLOWED_USERS', '2');
-        expect(() => requireChannel('telegram', '1', '2')).not.toThrow();
-        expect(() => requireChannel('telegram', '1', '3')).toThrow();
-        expect(() => requireChannel('telegram', '9', '2')).toThrow();
-        expect(() => requireChannel('slack', '1', '2')).toThrow();
+    it('fails closed unless saved channel, chat, user and revision are authorized', async () => {
+        first.mockResolvedValueOnce(null);
+        await expect(requireChannel('telegram', '1', '2')).rejects.toThrow();
+        first.mockResolvedValue({
+            public_config: JSON.stringify({ revision: 'rev1', chat: '1', users: ['2'] }),
+            status: 'enabled',
+            encrypted_secret: 'encrypted',
+        });
+        await expect(requireChannel('telegram', '1', '2', 'rev1')).resolves.toBeUndefined();
+        await expect(requireChannel('telegram', '1', '3', 'rev1')).rejects.toThrow();
+        await expect(requireChannel('telegram', '9', '2', 'rev1')).rejects.toThrow();
+        await expect(requireChannel('telegram', '1', '2', 'rev0')).rejects.toThrow();
     });
     it('duplicate claims do not authorize a second send and receipts contain no secrets', async () => {
         first.mockResolvedValueOnce({ id: 'event' }).mockResolvedValueOnce(null);

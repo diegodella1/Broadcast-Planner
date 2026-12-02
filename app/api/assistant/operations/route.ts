@@ -20,10 +20,11 @@ export async function POST(request: Request) {
         if (!['telegram', 'slack'].includes(body.channel) || typeof body.chat !== 'string') {
             throw new Error('Invalid channel');
         }
-        requireChannel(
+        await requireChannel(
             body.channel,
             body.chat,
             body.action === 'query' ? String(body.user ?? '') : undefined,
+            body.revision,
         );
 
         if (body.action === 'notice') {
