@@ -17,19 +17,19 @@ type PlannerStatProps = {
 function PlannerStat({ label, value, tone = 'neutral' }: PlannerStatProps) {
     const toneClass =
         tone === 'ok'
-            ? 'text-success'
+            ? 'text-success-strong'
             : tone === 'warn'
-              ? 'text-warn'
+              ? 'text-warn-strong'
               : tone === 'danger'
-                ? 'text-danger'
+                ? 'text-danger-strong'
                 : 'text-ink';
 
     return (
-        <div className="rounded-md border border-line bg-surface px-3 py-2">
-            <p className="text-[10px] font-bold uppercase text-muted">{label}</p>
-            <p className={`mt-1 truncate text-sm font-semibold tabular-nums ${toneClass}`}>
+        <div className="flex items-baseline justify-between gap-2 rounded-md border border-line bg-surface px-3 py-2">
+            <span className="technical-label text-[10px] text-muted">{label}</span>
+            <span className={`truncate font-technical text-xs font-semibold ${toneClass}`}>
                 {value}
-            </p>
+            </span>
         </div>
     );
 }
@@ -50,9 +50,13 @@ export function TimelineSummary({ schedule, blocks, health }: TimelineSummaryPro
     const hasReadyFallback = schedule.mediaAssets.some(isFallbackCandidate);
 
     return (
-        <div className="grid gap-2 border-b border-line bg-panel-soft p-3 md:grid-cols-5">
+        <div className="grid gap-2 border-b border-line bg-panel-soft px-4 py-2.5 sm:grid-cols-2 lg:grid-cols-5">
             <PlannerStat label="Programmed" value={formatTimecode(programmedSeconds)} />
-            <PlannerStat label="Ready" value={`${readyBlocks.length}/${blocks.length}`} />
+            <PlannerStat
+                label="Ready"
+                value={`${readyBlocks.length}/${blocks.length}`}
+                tone={blocks.length && readyBlocks.length === blocks.length ? 'ok' : 'neutral'}
+            />
             <PlannerStat
                 label="Next Gap"
                 value={nextGap ? `${formatPlayoutTimeLabel(nextGap.startTimeSeconds)}` : 'None'}

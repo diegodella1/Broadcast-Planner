@@ -1,6 +1,10 @@
+import { ChevronDown } from 'lucide-react';
+
 import { AdminShell } from '@/components/admin/admin-shell';
+import { SubmitButton } from '@/components/forms/submit-button';
 import { MusicBulkUpload } from '@/components/media/music-bulk-upload';
-import { EmptyState, FormHeader, MetricTile, Notice } from '@/components/ui';
+import { EmptyState, Field, FormHeader, MetricTile, Notice } from '@/components/ui';
+import { StatusPill } from '@/components/ui/status-pill';
 import { getAssets } from '@/lib/data';
 import { updateMediaAsset } from '@/lib/mutations';
 
@@ -47,12 +51,13 @@ export default async function MusicPage({
 
     return (
         <AdminShell
-            title="Music"
+            title="Music Bed"
             description="Background playlist tracks that flow across slide, image and visual fallback blocks."
         >
             {params.uploaded ? (
                 <Notice tone="ok">Track uploaded and added to the background playlist.</Notice>
             ) : null}
+
             <section className="mb-5 grid gap-3 md:grid-cols-3">
                 <MetricTile
                     label="Tracks"
@@ -81,57 +86,73 @@ export default async function MusicPage({
                         title="Playback rule"
                         detail="Music plays during slide, image and visual fallback blocks. Video, ad, promo and live blocks pause it; visual blocks resume it."
                     />
-                    <div className="mt-4 grid gap-2 text-sm">
-                        <p className="rounded-md bg-panel-soft px-3 py-2 text-muted">
-                            Video blocks lead with their own media and suppress the playlist.
+                    <div className="mt-4 grid gap-2 text-xs leading-5">
+                        <p className="rounded-md border border-line bg-panel-soft px-3 py-2.5 text-muted">
+                            Video blocks lead with their own audio and automatically suppress the
+                            playlist.
                         </p>
-                        <p className="rounded-md bg-panel-soft px-3 py-2 text-muted">
-                            Tracks rotate automatically; one ready track loops.
+                        <p className="rounded-md border border-line bg-panel-soft px-3 py-2.5 text-muted">
+                            Tracks rotate automatically in order; a single ready track loops
+                            continuously.
                         </p>
                     </div>
                 </section>
             </section>
 
             <div className="surface-panel overflow-hidden">
+                <div className="border-b border-line bg-panel-soft px-4 py-3">
+                    <h2 className="font-display text-base font-semibold text-ink">
+                        Playlist queue
+                    </h2>
+                    <p className="mt-0.5 text-xs text-muted">
+                        Click any track row to adjust order, duration or readiness status.
+                    </p>
+                </div>
                 {tracks.map((track) => (
                     <details
                         key={track.id}
-                        className="group border-b border-line p-4 last:border-b-0"
+                        className="group border-b border-line last:border-b-0"
                     >
-                        <summary className="grid cursor-pointer list-none gap-3 md:grid-cols-[1fr_90px_140px_120px_90px] md:items-center">
-                            <div>
-                                <p className="font-semibold">{track.title}</p>
-                                <p className="text-sm text-muted">
+                        <summary className="grid cursor-pointer list-none gap-3 px-4 py-3.5 transition-colors hover:bg-surface-high md:grid-cols-[minmax(0,1fr)_80px_110px_120px_96px] md:items-center marker:hidden">
+                            <div className="min-w-0">
+                                <p className="truncate font-semibold text-ink">{track.title}</p>
+                                <p className="mt-0.5 truncate text-xs text-muted">
                                     {track.sourceType} · {musicCredit(track)} ·{' '}
                                     {track.url ? 'source linked' : 'missing source'}
                                 </p>
                             </div>
-                            <span className="text-sm text-muted">#{playlistOrder(track)}</span>
-                            <span className="text-sm text-muted">
+                            <span className="font-technical text-xs text-muted">
+                                #{playlistOrder(track)}
+                            </span>
+                            <span className="font-technical text-xs text-muted">
                                 {track.durationSeconds
                                     ? `${track.durationSeconds}s`
                                     : 'No duration'}
                             </span>
-                            <span
-                                className={
-                                    track.status === 'ready' && track.url
-                                        ? 'text-sm font-semibold text-success'
-                                        : 'text-sm font-semibold text-warn'
+                            <StatusPill
+                                status={track.status === 'ready' && track.url ? 'ready' : 'review'}
+                                label={
+                                    track.status === 'ready' && track.url ? 'In playlist' : 'Review'
                                 }
-                            >
-                                {track.status === 'ready' && track.url ? 'In playlist' : 'Review'}
-                            </span>
-                            <span className="rounded-md border border-line px-3 py-2 text-center text-sm font-semibold text-ink group-open:bg-panel-soft">
+                            />
+                            <span className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink group-open:bg-surface-selected-positive group-open:text-info-strong">
                                 Edit
+                                <ChevronDown
+                                    size={13}
+                                    aria-hidden="true"
+                                    className="transition-transform group-open:rotate-180"
+                                />
                             </span>
                         </summary>
-                        <MusicEditForm track={track} action={editTrack} />
+                        <div className="border-t border-line bg-panel-soft p-4">
+                            <MusicEditForm track={track} action={editTrack} />
+                        </div>
                     </details>
                 ))}
                 {tracks.length === 0 ? (
                     <div className="p-4">
                         <EmptyState title="No music tracks yet">
-                            Upload an MP3 to create the first background playlist track.
+                            Upload an MP3 above to create the first background playlist track.
                         </EmptyState>
                     </div>
                 ) : null}
@@ -148,64 +169,79 @@ function MusicEditForm({
     action: (formData: FormData) => Promise<void>;
 }) {
     return (
-        <form
-            action={action}
-            className="mt-4 grid gap-3 rounded-md bg-panel-soft p-4 lg:grid-cols-[1fr_160px_120px_100px_1fr]"
-        >
+        <form action={action} className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
             <input type="hidden" name="id" value={track.id} />
-            <input
-                name="title"
-                required
-                defaultValue={track.title}
-                placeholder="Track title"
-                className="border border-line px-3 py-2 text-sm"
-            />
-            <select
-                name="source_type"
-                defaultValue={track.sourceType}
-                className="border border-line px-3 py-2 text-sm"
-            >
-                <option value="uploaded">Uploaded audio</option>
-            </select>
-            <select
-                name="status"
-                defaultValue={track.status}
-                className="border border-line px-3 py-2 text-sm"
-            >
-                <option value="draft">Draft</option>
-                <option value="ready">Ready</option>
-                <option value="failed">Failed</option>
-                <option value="archived">Archived</option>
-            </select>
-            <input
-                name="playlist_order"
-                type="number"
-                min="1"
-                defaultValue={playlistOrder(track)}
-                placeholder="Order"
-                className="border border-line px-3 py-2 text-sm"
-            />
-            <input
-                name="url"
-                defaultValue={track.url ?? ''}
-                placeholder="Audio URL"
-                className="border border-line px-3 py-2 text-sm"
-            />
-            <input
-                name="duration_seconds"
-                type="number"
-                min="1"
-                defaultValue={track.durationSeconds ?? ''}
-                placeholder="Sec"
-                className="border border-line px-3 py-2 text-sm"
-            />
-            <input
-                name="description"
-                defaultValue={track.description ?? ''}
-                placeholder="Notes"
-                className="border border-line px-3 py-2 text-sm lg:col-span-2"
-            />
-            <button className="btn-primary lg:col-span-5">Save track</button>
+            <Field label="Track title" className="lg:col-span-2">
+                <input
+                    name="title"
+                    required
+                    defaultValue={track.title}
+                    placeholder="Track title"
+                    className="px-3 py-2 text-sm font-normal"
+                />
+            </Field>
+            <Field label="Source">
+                <select
+                    name="source_type"
+                    defaultValue={track.sourceType}
+                    className="px-3 py-2 text-sm font-normal"
+                >
+                    <option value="uploaded">Uploaded audio</option>
+                </select>
+            </Field>
+            <Field label="Status">
+                <select
+                    name="status"
+                    defaultValue={track.status}
+                    className="px-3 py-2 text-sm font-normal"
+                >
+                    <option value="draft">Draft</option>
+                    <option value="ready">Ready</option>
+                    <option value="failed">Failed</option>
+                    <option value="archived">Archived</option>
+                </select>
+            </Field>
+            <Field label="Playlist order">
+                <input
+                    name="playlist_order"
+                    type="number"
+                    min="1"
+                    defaultValue={playlistOrder(track)}
+                    placeholder="1"
+                    className="px-3 py-2 font-technical text-sm font-normal"
+                />
+            </Field>
+            <Field label="Duration (sec)">
+                <input
+                    name="duration_seconds"
+                    type="number"
+                    min="1"
+                    defaultValue={track.durationSeconds ?? ''}
+                    placeholder="180"
+                    className="px-3 py-2 font-technical text-sm font-normal"
+                />
+            </Field>
+            <Field label="Audio URL" className="lg:col-span-2">
+                <input
+                    name="url"
+                    defaultValue={track.url ?? ''}
+                    placeholder="Audio URL"
+                    className="px-3 py-2 text-sm font-normal"
+                />
+            </Field>
+            <Field label="Notes" className="md:col-span-2 lg:col-span-3">
+                <input
+                    name="description"
+                    defaultValue={track.description ?? ''}
+                    placeholder="Optional notes or attribution"
+                    className="px-3 py-2 text-sm font-normal"
+                />
+            </Field>
+            <div className="flex items-end">
+                <SubmitButton className="btn-primary w-full" pendingLabel="Saving track...">
+                    Save track
+                </SubmitButton>
+            </div>
         </form>
     );
 }

@@ -1,25 +1,20 @@
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+
 import { AdminShell } from '@/components/admin/admin-shell';
-import { StatusPill } from '@/components/ui/status-pill';
+import { SubmitButton } from '@/components/forms/submit-button';
 import { ButtonLink, EmptyState, Field, FormHeader, MetricTile } from '@/components/ui';
+import { StatusPill } from '@/components/ui/status-pill';
 import {
     getDays,
     getProgrammedSecondsByDate,
-    getScheduleForDate,
     getSchedulesForDateRange,
 } from '@/lib/data';
 import { DAY_TEMPLATES } from '@/lib/scheduling/day-templates';
 import { createProgramDayFromTemplate, ensureProgramDay } from '@/lib/mutations';
 import { analyzeSchedule } from '@/lib/scheduling/schedule-health';
-import { findActiveSchedule } from '@/lib/scheduling/scheduler';
-import {
-    formatPlayoutTimeLabel,
-    formatTimecode,
-    isoDateInTimezone,
-    PLAYOUT_TIMEZONE,
-    secondsSinceMidnightInTimezone,
-} from '@/lib/helpers/time';
+import { isoDateInTimezone, PLAYOUT_TIMEZONE } from '@/lib/helpers/time';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,16 +40,6 @@ export default async function CalendarPage({
             return [day.airDate, schedule ? analyzeSchedule(schedule) : null] as const;
         }),
     );
-    const todaySchedule = await getScheduleForDate(today);
-    const todayNowSeconds = secondsSinceMidnightInTimezone(new Date(), PLAYOUT_TIMEZONE);
-    const todayActive = todaySchedule.day
-        ? findActiveSchedule(todaySchedule, todayNowSeconds)
-        : null;
-    const todayNextBlock =
-        todaySchedule.blocks
-            .filter((block) => block.status === 'ready' || block.status === 'active')
-            .sort((a, b) => a.startTimeSeconds - b.startTimeSeconds)
-            .find((block) => block.startTimeSeconds > todayNowSeconds) ?? null;
     const coverage = new Map(
         daysInMonth.map((day) => {
             const programmedSeconds = programmedSecondsByDate.get(day.airDate) ?? 0;
@@ -74,6 +59,7 @@ export default async function CalendarPage({
 
         return health && (health.criticalCount > 0 || health.warnCount > 0);
     }).length;
+
     async function createDay(formData: FormData) {
         'use server';
         const result = await ensureProgramDay(String(formData.get('date')));
@@ -82,6 +68,7 @@ export default async function CalendarPage({
             throw new Error(result.error);
         }
     }
+
     async function setupDayFromTemplate(formData: FormData) {
         'use server';
         const date = String(formData.get('date'));
@@ -99,11 +86,12 @@ export default async function CalendarPage({
 
     return (
         <AdminShell
-            title="Schedule"
-            description="Choose a broadcast day, check coverage and open the timeline planner."
-            actions={<ButtonLink href={`/admin/schedule/${today}`}>Open Today</ButtonLink>}
+            title="Programming Calendar"
+            description="Choose a broadcast day, inspect 24-hour coverage and open the rundown planner."
+            actions={<ButtonLink href={`/admin/schedule/${today}`}>Open Today ({today})</ButtonLink>}
         >
-            <section className="mb-5 grid gap-3 md:grid-cols-4">
+            {/* 4 balanced KPI tiles — no orphan 5th tile */}
+            <section className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <MetricTile
                     label="Month Days"
                     value={String(daysInMonth.length)}
@@ -116,86 +104,59 @@ export default async function CalendarPage({
                     tone="ok"
                 />
                 <MetricTile
-                    label="Risky"
+                    label="Needs Attention"
                     value={String(riskyDays)}
                     detail="Warnings or critical"
                     tone={riskyDays ? 'warn' : 'ok'}
                 />
                 <MetricTile
-                    label="Active"
+                    label="Active Days"
                     value={String(activeDays)}
-                    detail="Days marked active"
-                    tone={activeDays ? 'ok' : 'neutral'}
-                />
-                <MetricTile
-                    label="Today"
-                    value={today}
-                    detail="San Francisco playout date"
-                    tone="info"
+                    detail={`Playout TZ: ${PLAYOUT_TIMEZONE}`}
+                    tone={activeDays ? 'info' : 'neutral'}
                 />
             </section>
-            <section className="surface-panel mb-5 overflow-hidden border-accent-live">
-                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                    <div className="min-w-0">
-                        <p className="eyebrow text-accent-live">Now</p>
-                        <h2 className="mt-1 truncate text-lg font-semibold">
-                            {todayActive?.block?.title ?? 'Nothing scheduled right now'}
-                        </h2>
-                        <p className="mt-1 text-sm text-muted">
-                            {formatPlayoutTimeLabel(todayNowSeconds, true)}
-                            {todayActive?.block
-                                ? ` · ${formatTimecode(todayActive.elapsedInBlock)} / ${formatTimecode(
-                                      todayActive.block.durationSeconds,
-                                  )}`
-                                : todayNextBlock
-                                  ? ` · Next ${todayNextBlock.title}`
-                                  : ' · No upcoming ready block'}
-                        </p>
-                    </div>
-                    <ButtonLink href={`/admin/schedule/${today}`} variant="secondary">
-                        Open Today
-                    </ButtonLink>
-                </div>
-                <div className="h-1 bg-panel">
-                    <div
-                        className="h-full bg-accent-live"
-                        style={{ width: `${Math.round((todayNowSeconds / 86400) * 100)}%` }}
-                    />
-                </div>
-            </section>
+
             <section className="surface-panel mb-5 overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-panel-soft px-4 py-3">
                     <div>
-                        <h2 className="font-semibold">Broadcast Month</h2>
-                        <p className="mt-1 text-sm text-muted">
-                            Coverage, readiness and schedule risk for every created day.
+                        <h2 className="font-display text-base font-semibold text-ink">
+                            Broadcast Month
+                        </h2>
+                        <p className="mt-0.5 text-xs text-muted">
+                            Coverage, publish status and schedule risk for each day. Click any date
+                            to open or set up.
                         </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="inline-flex items-center rounded-md border border-line bg-surface p-0.5">
                         <Link
-                            className="btn-secondary"
+                            className="inline-flex h-8 items-center gap-1 rounded px-2.5 text-xs font-semibold text-muted hover:bg-surface-high hover:text-ink"
                             href={`/admin/calendar?month=${monthKey(previousMonth.year, previousMonth.month)}`}
                         >
-                            Previous
+                            <ChevronLeft size={14} aria-hidden="true" />
+                            Prev
                         </Link>
-                        <span className="rounded-md border border-line px-3 py-2 text-sm font-semibold">
+                        <span className="px-3 font-display text-sm font-semibold text-ink">
                             {monthLabel(selectedMonth.year, selectedMonth.month)}
                         </span>
                         <Link
-                            className="btn-secondary"
+                            className="inline-flex h-8 items-center gap-1 rounded px-2.5 text-xs font-semibold text-muted hover:bg-surface-high hover:text-ink"
                             href={`/admin/calendar?month=${monthKey(nextMonth.year, nextMonth.month)}`}
                         >
                             Next
+                            <ChevronRight size={14} aria-hidden="true" />
                         </Link>
                     </div>
                 </div>
-                <div className="grid grid-cols-7 border-b border-line bg-panel-soft text-center text-xs font-semibold uppercase text-muted">
+
+                <div className="grid grid-cols-7 border-b border-line bg-panel-soft/60 text-center technical-label text-[10px] text-muted">
                     {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((label) => (
                         <div key={label} className="px-2 py-2">
                             {label}
                         </div>
                     ))}
                 </div>
+
                 <div className="grid grid-cols-7">
                     {monthDays.map((date) => {
                         const day = dayByDate.get(date);
@@ -206,7 +167,7 @@ export default async function CalendarPage({
                         );
                         const isToday = date === today;
                         const dayTone = !day
-                            ? 'Setup'
+                            ? 'Set up'
                             : health?.criticalCount
                               ? `${health.criticalCount} critical`
                               : health?.warnCount
@@ -224,69 +185,75 @@ export default async function CalendarPage({
                                         : `/admin/schedule/${date}?setup=1`
                                 }
                                 className={[
-                                    'min-h-28 border-b border-r border-line p-3 text-sm hover:bg-panel-soft',
-                                    inMonth ? 'bg-surface' : 'bg-panel-soft/60 text-muted',
+                                    'group flex min-h-28 flex-col justify-between border-b border-r border-line p-2.5 text-sm transition-colors hover:bg-surface-high',
+                                    inMonth ? 'bg-surface' : 'bg-panel-soft/45 text-muted',
                                     isToday
-                                        ? 'outline outline-2 outline-info-line outline-offset-[-2px]'
+                                        ? 'ring-2 ring-inset ring-accent-positive bg-surface-selected-positive/35'
                                         : '',
                                 ].join(' ')}
                             >
-                                <div className="flex items-start justify-between gap-2">
-                                    <span className="font-semibold tabular-nums">
-                                        {Number(date.slice(8, 10))}
+                                <div className="flex items-start justify-between gap-1.5">
+                                    <span className="inline-flex items-center gap-1.5 font-technical text-xs font-semibold">
+                                        <span className={isToday ? 'text-info-strong' : 'text-ink'}>
+                                            {Number(date.slice(8, 10))}
+                                        </span>
+                                        {isToday ? (
+                                            <span className="rounded bg-accent-positive px-1 py-0.5 text-[9px] font-bold text-panel">
+                                                TODAY
+                                            </span>
+                                        ) : null}
                                     </span>
                                     {day ? (
                                         <StatusPill status={day.status} />
                                     ) : (
-                                        <span className="text-xs text-muted">Setup</span>
+                                        <span className="hidden items-center gap-0.5 text-[10px] font-semibold text-accent-positive group-hover:inline-flex">
+                                            <Plus size={11} aria-hidden="true" />
+                                            Setup
+                                        </span>
                                     )}
                                 </div>
-                                <div className="mt-5 h-2 overflow-hidden rounded-full bg-panel">
-                                    <div
-                                        className={
-                                            percent >= 100
-                                                ? 'h-full bg-success'
-                                                : percent > 0
-                                                  ? 'h-full bg-info'
-                                                  : 'h-full bg-line'
-                                        }
-                                        style={{
-                                            width: `${Math.max(percent, percent > 0 ? 4 : 0)}%`,
-                                        }}
-                                    />
-                                </div>
-                                <p className="mt-2 text-xs font-semibold tabular-nums">
-                                    {percent}% programmed
-                                </p>
-                                {isToday ? (
-                                    <div className="mt-2 rounded-md border border-accent-live bg-surface-selected-positive px-2 py-1 text-[11px] font-semibold text-accent-live">
-                                        <span className="block tabular-nums">
-                                            Now {formatPlayoutTimeLabel(todayNowSeconds, true)}
+
+                                <div className="mt-4">
+                                    <div className="h-1.5 overflow-hidden rounded-full bg-panel">
+                                        <div
+                                            className={
+                                                percent >= 100
+                                                    ? 'h-full bg-success'
+                                                    : percent > 0
+                                                      ? 'h-full bg-accent-positive'
+                                                      : 'h-full bg-transparent'
+                                            }
+                                            style={{
+                                                width: `${Math.max(percent, percent > 0 ? 4 : 0)}%`,
+                                            }}
+                                        />
+                                    </div>
+                                    <div className="mt-1.5 flex items-center justify-between gap-1 text-[11px]">
+                                        <span className="font-technical font-semibold text-ink/85">
+                                            {percent}%
                                         </span>
-                                        <span className="block truncate text-ink">
-                                            {todayActive?.block?.title ?? 'No active block'}
+                                        <span
+                                            className={[
+                                                'truncate font-semibold',
+                                                health?.criticalCount
+                                                    ? 'text-danger-strong'
+                                                    : health?.warnCount
+                                                      ? 'text-warn-strong'
+                                                      : day
+                                                        ? 'text-muted'
+                                                        : 'text-subtle',
+                                            ].join(' ')}
+                                        >
+                                            {dayTone}
                                         </span>
                                     </div>
-                                ) : null}
-                                <p
-                                    className={[
-                                        'mt-1 truncate text-xs font-semibold',
-                                        health?.criticalCount
-                                            ? 'text-danger'
-                                            : health?.warnCount
-                                              ? 'text-warn'
-                                              : day
-                                                ? 'text-muted'
-                                                : 'text-accent-positive',
-                                    ].join(' ')}
-                                >
-                                    {dayTone}
-                                </p>
+                                </div>
                             </Link>
                         );
                     })}
                 </div>
             </section>
+
             {params.setup ? (
                 <section className="surface-panel mb-5 p-4">
                     <FormHeader
@@ -295,7 +262,7 @@ export default async function CalendarPage({
                     />
                     <form
                         action={setupDayFromTemplate}
-                        className="mt-4 grid gap-3 lg:grid-cols-[160px_minmax(0,1fr)_160px_150px]"
+                        className="mt-4 grid gap-3 lg:grid-cols-[160px_minmax(0,1fr)_170px_auto]"
                     >
                         <input type="hidden" name="date" value={params.setup} />
                         <Field label="Clock start (24 h)">
@@ -304,97 +271,122 @@ export default async function CalendarPage({
                                 defaultValue="00:00:00"
                                 required
                                 placeholder="13:30:00"
-                                className="border border-line px-3 py-2 text-sm font-normal text-ink"
+                                className="px-3 py-2 font-technical text-sm font-normal"
                             />
                         </Field>
                         <Field label="Template">
                             <select
                                 name="template_id"
                                 defaultValue={DAY_TEMPLATES[0]?.id}
-                                className="border border-line px-3 py-2 text-sm font-normal text-ink"
+                                className="px-3 py-2 text-sm font-normal"
                             >
                                 {DAY_TEMPLATES.map((template) => (
                                     <option key={template.id} value={template.id}>
-                                        {template.name} - {template.description}
+                                        {template.name} — {template.description}
                                     </option>
                                 ))}
                             </select>
                         </Field>
-                        <div className="rounded-md border border-line bg-panel-soft px-3 py-2 text-sm">
-                            <p className="text-xs font-semibold uppercase text-muted">Blocks</p>
-                            <p className="mt-1 font-semibold tabular-nums">
-                                {DAY_TEMPLATES[0]?.slots.length ?? 0} in recommended preset
+                        <div className="rounded-md border border-line bg-panel-soft px-3 py-2 text-xs">
+                            <p className="technical-label text-[10px] text-muted">Preset slots</p>
+                            <p className="mt-1 font-technical text-sm font-semibold text-ink">
+                                {DAY_TEMPLATES[0]?.slots.length ?? 0} blocks
                             </p>
                         </div>
-                        <button className="btn-primary self-end">Create day</button>
+                        <SubmitButton className="btn-primary self-end" pendingLabel="Creating...">
+                            Create day
+                        </SubmitButton>
                     </form>
                 </section>
             ) : null}
-            <form action={createDay} className="surface-panel mb-5 flex max-w-xl gap-3 p-4">
-                <input
-                    name="date"
-                    type="date"
-                    required
-                    className="min-w-0 flex-1 border border-line px-3 py-2 text-sm"
-                    defaultValue={today}
-                />
-                <button className="btn-primary">Create Empty Day</button>
-            </form>
-            <section className="surface-panel overflow-hidden">
-                <div className="border-b border-line px-4 py-3">
-                    <h2 className="font-semibold">This Month</h2>
-                    <p className="mt-1 text-sm text-muted">
-                        Fast access to created days in the selected month.
-                    </p>
-                </div>
-                <div className="divide-y divide-line">
-                    {daysInMonth.map((day) => {
-                        const percent = coverage.get(day.airDate) ?? 0;
-                        const health = healthByDate.get(day.airDate);
 
-                        return (
-                            <Link
-                                key={day.id}
-                                href={`/admin/schedule/${day.airDate}`}
-                                className="grid gap-3 px-4 py-3 text-sm hover:bg-panel-soft md:grid-cols-[150px_1fr_120px_130px_120px] md:items-center"
-                            >
-                                <span className="font-semibold tabular-nums">{day.airDate}</span>
-                                <span className="min-w-0">
-                                    <span className="block truncate font-semibold">
-                                        {day.title ?? 'Programming day'}
-                                    </span>
-                                    <span className="block truncate text-xs text-muted">
-                                        {day.timezone}
-                                    </span>
-                                </span>
-                                <StatusPill status={day.status} />
-                                <span className="font-semibold tabular-nums">
-                                    {percent}% programmed
-                                </span>
-                                <span
-                                    className={
-                                        health?.criticalCount
-                                            ? 'text-danger'
-                                            : health?.warnCount
-                                              ? 'text-warn'
-                                              : 'text-muted'
-                                    }
+            <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+                <div className="surface-panel overflow-hidden">
+                    <div className="border-b border-line bg-panel-soft px-4 py-3">
+                        <h2 className="font-display text-base font-semibold text-ink">
+                            Created days this month
+                        </h2>
+                        <p className="mt-0.5 text-xs text-muted">
+                            Fast access to scheduled days in{' '}
+                            {monthLabel(selectedMonth.year, selectedMonth.month)}.
+                        </p>
+                    </div>
+                    <div className="divide-y divide-line">
+                        {daysInMonth.map((day) => {
+                            const percent = coverage.get(day.airDate) ?? 0;
+                            const health = healthByDate.get(day.airDate);
+
+                            return (
+                                <Link
+                                    key={day.id}
+                                    href={`/admin/schedule/${day.airDate}`}
+                                    className="grid gap-3 px-4 py-3 text-sm transition-colors hover:bg-surface-high md:grid-cols-[120px_minmax(0,1fr)_100px_110px_110px] md:items-center"
                                 >
-                                    {health?.criticalCount
-                                        ? `${health.criticalCount} critical`
-                                        : health?.warnCount
-                                          ? `${health.warnCount} warning`
-                                          : 'Clear'}
-                                </span>
-                            </Link>
-                        );
-                    })}
+                                    <span className="font-technical text-xs font-semibold text-ink">
+                                        {day.airDate}
+                                    </span>
+                                    <span className="min-w-0">
+                                        <span className="block truncate font-semibold text-ink">
+                                            {day.title ?? 'Programming day'}
+                                        </span>
+                                        <span className="block truncate font-technical text-[11px] text-muted">
+                                            {day.timezone}
+                                        </span>
+                                    </span>
+                                    <StatusPill status={day.status} />
+                                    <span className="font-technical text-xs font-semibold text-ink">
+                                        {percent}% loaded
+                                    </span>
+                                    <span
+                                        className={
+                                            health?.criticalCount
+                                                ? 'font-technical text-xs font-semibold text-danger-strong'
+                                                : health?.warnCount
+                                                  ? 'font-technical text-xs font-semibold text-warn-strong'
+                                                  : 'font-technical text-xs text-success-strong'
+                                        }
+                                    >
+                                        {health?.criticalCount
+                                            ? `${health.criticalCount} critical`
+                                            : health?.warnCount
+                                              ? `${health.warnCount} warning`
+                                              : 'Clear'}
+                                    </span>
+                                </Link>
+                            );
+                        })}
+                    </div>
+                    {daysInMonth.length === 0 ? (
+                        <div className="p-4">
+                            <EmptyState title="No scheduled days this month">
+                                Click any date on the calendar grid above or create an empty day on
+                                the right.
+                            </EmptyState>
+                        </div>
+                    ) : null}
                 </div>
-                {days.length === 0 ? (
-                    <EmptyState title="No scheduled days yet">
-                        Pick a date and create the day before adding content.
-                    </EmptyState>
-                ) : null}
+
+                <form
+                    action={createDay}
+                    className="surface-panel grid h-fit gap-3 p-4"
+                >
+                    <FormHeader
+                        title="Create empty day"
+                        detail="Initialize a blank broadcast date ready for manual block placement."
+                    />
+                    <Field label="Broadcast date">
+                        <input
+                            name="date"
+                            type="date"
+                            required
+                            className="px-3 py-2 font-technical text-sm font-normal"
+                            defaultValue={today}
+                        />
+                    </Field>
+                    <SubmitButton className="btn-primary w-full" pendingLabel="Creating...">
+                        Create Empty Day
+                    </SubmitButton>
+                </form>
             </section>
         </AdminShell>
     );

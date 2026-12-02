@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronDown, Radio } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { formatTimecode } from '@/lib/helpers/time';
@@ -43,7 +44,7 @@ export function OutputMonitorPanel({ initial }: { initial: MonitorPayload }) {
 
     useEffect(() => {
         const timer = window.setInterval(() => {
-            setClientSeconds((value) => value + 1);
+            setClientSeconds((value) => (value + 1) % 86400);
         }, 1000);
 
         return () => window.clearInterval(timer);
@@ -88,77 +89,111 @@ export function OutputMonitorPanel({ initial }: { initial: MonitorPayload }) {
     const clockSkew = Math.abs(clientSeconds - payload.serverSeconds);
     const elapsed = payload.block?.elapsedInBlock ?? 0;
     const duration = payload.block?.durationSeconds ?? 0;
+    const remaining = duration > 0 ? Math.max(0, duration - elapsed) : 0;
     const progress = duration > 0 ? Math.min(100, Math.max(0, (elapsed / duration) * 100)) : 0;
+    const isOnAir = Boolean(payload.block);
 
     return (
         <div className="grid gap-3">
-            <section className="overflow-hidden border border-line-strong bg-panel">
-                <div className="flex min-h-10 items-center justify-between border-b border-line bg-surface px-3">
+            <section className="overflow-hidden rounded-lg border border-line-strong bg-panel shadow-panel">
+                <div className="flex min-h-10 items-center justify-between gap-3 border-b border-line bg-panel-soft px-3.5">
                     <div className="flex items-center gap-2">
                         <span
                             className={[
-                                'h-2 w-2 rounded-full',
-                                payload.block ? 'bg-danger animate-pulse' : 'bg-success',
+                                'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-technical text-[10px] font-bold uppercase tracking-wider',
+                                isOnAir
+                                    ? 'bg-danger text-white shadow-tally-live'
+                                    : 'border border-success-line bg-success-soft text-success-strong',
                             ].join(' ')}
-                        />
-                        <p className="technical-label text-ink">
-                            {payload.block ? 'PGM OUT' : 'OUTPUT STANDBY'}
-                        </p>
+                        >
+                            <span
+                                aria-hidden="true"
+                                className={[
+                                    'h-1.5 w-1.5 rounded-full',
+                                    isOnAir ? 'animate-pulse bg-white' : 'bg-success',
+                                ].join(' ')}
+                            />
+                            {isOnAir ? 'PGM OUT' : 'OUTPUT STANDBY'}
+                        </span>
+                        {error ? (
+                            <span className="font-technical text-[10px] text-danger-strong">
+                                Sync error
+                            </span>
+                        ) : (
+                            <span className="hidden font-technical text-[10px] text-muted sm:inline">
+                                2s sync · skew {clockSkew}s
+                            </span>
+                        )}
                     </div>
-                    <span className="font-technical text-xs text-accent-positive">
+                    <span className="font-technical text-xs font-semibold text-info-strong">
                         {formatTimecode(clientSeconds)}
                     </span>
                 </div>
-                <div className="relative grid min-h-56 place-items-center overflow-hidden bg-black p-6 text-center">
-                    <div
-                        aria-hidden="true"
-                        className="absolute inset-0 opacity-30"
-                        style={{
-                            backgroundImage:
-                                'linear-gradient(rgba(143,179,255,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(143,179,255,.12) 1px, transparent 1px)',
-                            backgroundSize: '32px 32px',
-                        }}
-                    />
+
+                <div className="admin-grid relative grid min-h-52 place-items-center overflow-hidden bg-panel p-6 text-center">
                     <div className="relative max-w-xl">
-                        <p className="technical-label text-muted">
+                        <p className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/90 px-2.5 py-0.5 font-technical text-[10px] font-semibold uppercase tracking-wider text-muted">
+                            <Radio size={11} className="text-accent-positive" aria-hidden="true" />
                             {payload.asset?.sourceType ?? payload.fallbackReason ?? 'No source'}
                         </p>
-                        <h3 className="mt-3 font-display text-2xl font-semibold text-ink">
+                        <h3 className="mt-3 font-display text-2xl font-semibold tracking-tight text-ink">
                             {payload.block?.title ?? payload.fallback?.title ?? 'No active block'}
                         </h3>
-                        <p className="mt-3 font-technical text-sm text-accent-positive">
-                            {payload.block
-                                ? `${formatTimecode(elapsed)} / ${formatTimecode(duration)}`
-                                : 'READY FOR PROGRAM'}
-                        </p>
+                        <div className="mt-3 flex flex-wrap items-center justify-center gap-3 font-technical text-sm">
+                            {payload.block ? (
+                                <>
+                                    <span className="text-info-strong">
+                                        {formatTimecode(elapsed)} / {formatTimecode(duration)}
+                                    </span>
+                                    <span className="rounded border border-line bg-surface px-2 py-0.5 text-xs text-muted">
+                                        -{formatTimecode(remaining)} left
+                                    </span>
+                                </>
+                            ) : (
+                                <span className="text-success-strong">READY FOR PROGRAM</span>
+                            )}
+                        </div>
                     </div>
                 </div>
-                <div className="h-1 bg-surface-high">
-                    <div className="h-full bg-accent-positive" style={{ width: `${progress}%` }} />
+
+                <div className="h-1.5 bg-panel-soft">
+                    <div
+                        className={isOnAir ? 'h-full bg-danger transition-all' : 'h-full bg-accent-positive'}
+                        style={{ width: `${progress}%` }}
+                    />
                 </div>
-                <div className="grid gap-2 border-t border-line bg-surface px-3 py-3 sm:grid-cols-3">
+
+                <div className="grid gap-3 border-t border-line bg-surface px-4 py-3 sm:grid-cols-3">
                     <MetricLine label="Source" value={payload.asset?.title ?? 'none'} />
                     <MetricLine label="Fallback" value={payload.fallback?.title ?? 'none'} />
                     <MetricLine
                         label="Signal"
                         value={payload.mediaError ? 'needs attention' : 'ready'}
+                        tone={payload.mediaError ? 'danger' : 'ok'}
                     />
                 </div>
             </section>
+
             {payload.day ? (
-                <div className="grid gap-2 border border-info-line bg-info-soft p-3">
-                    <p className="technical-label text-info-strong">Browser output</p>
-                    <p className="truncate text-xs text-muted" aria-live="polite">
+                <div className="rounded-lg border border-info-line bg-info-soft px-3.5 py-2.5">
+                    <p className="technical-label text-[10px] text-info-strong">Browser output</p>
+                    <p className="mt-0.5 text-xs leading-5 text-ink/85" aria-live="polite">
                         Open `/output/live`, click Start Output once, and capture the browser in
                         OBS/vMix.
                     </p>
                 </div>
             ) : null}
-            <details className="border border-line bg-panel-soft p-3">
-                <summary className="cursor-pointer font-display text-sm font-semibold">
-                    Signal diagnostics
+
+            <details className="group rounded-lg border border-line bg-panel-soft">
+                <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 font-display text-xs font-semibold text-ink hover:bg-surface marker:hidden">
+                    <span>Signal diagnostics</span>
+                    <ChevronDown
+                        size={14}
+                        aria-hidden="true"
+                        className="text-muted transition-transform group-open:rotate-180"
+                    />
                 </summary>
-                <dl className="mt-3 grid gap-2 text-[11px]">
+                <dl className="grid gap-2 border-t border-line px-3.5 py-3 text-xs sm:grid-cols-2">
                     <MetricLine label="Day" value={payload.day?.airDate ?? 'none'} />
                     <MetricLine label="Day status" value={payload.day?.status ?? 'none'} />
                     <MetricLine label="Block" value={payload.block?.title ?? 'none'} />
@@ -205,11 +240,28 @@ export function OutputMonitorPanel({ initial }: { initial: MonitorPayload }) {
     );
 }
 
-function MetricLine({ label, value }: { label: string; value: string }) {
+function MetricLine({
+    label,
+    value,
+    tone = 'neutral',
+}: {
+    label: string;
+    value: string;
+    tone?: 'neutral' | 'ok' | 'danger';
+}) {
+    const valueClass =
+        tone === 'ok'
+            ? 'text-success-strong'
+            : tone === 'danger'
+              ? 'text-danger-strong'
+              : 'text-ink';
+
     return (
-        <div className="flex items-start justify-between gap-3">
-            <dt className="shrink-0 text-white/35">{label}</dt>
-            <dd className="min-w-0 truncate text-right font-medium text-white/75">{value}</dd>
+        <div className="flex items-baseline justify-between gap-3">
+            <dt className="shrink-0 text-xs text-muted">{label}</dt>
+            <dd className={`min-w-0 truncate text-right font-technical text-xs font-medium ${valueClass}`}>
+                {value}
+            </dd>
         </div>
     );
 }

@@ -10,28 +10,55 @@ export function MetricTile({
     value,
     detail,
     tone = 'neutral',
+    href,
 }: {
     label: string;
     value: string;
     detail: string;
     tone?: Tone;
+    href?: string;
 }) {
-    return (
-        <section className={clsx('surface-card relative overflow-hidden p-4', toneBorder(tone))}>
+    const body = (
+        <>
             <span
                 aria-hidden="true"
-                className={clsx('absolute inset-y-0 left-0 w-0.5', toneBar(tone))}
+                className={clsx('absolute inset-y-0 left-0 w-1', toneBar(tone))}
             />
             <p className="technical-label text-muted">{label}</p>
             <p
                 className={clsx(
-                    'mt-2 font-mono text-2xl font-semibold tabular-nums',
+                    'mt-2 font-mono text-2xl font-semibold tracking-tight tabular-nums',
                     toneText(tone),
                 )}
             >
                 {value}
             </p>
-            <p className="mt-1 text-sm text-muted">{detail}</p>
+            <p className="mt-1 text-xs leading-5 text-muted">{detail}</p>
+        </>
+    );
+
+    if (href) {
+        return (
+            <Link
+                href={href}
+                className={clsx(
+                    'surface-card group relative block overflow-hidden p-4 pl-5 hover:border-line-strong hover:bg-surface-high',
+                    toneBorder(tone),
+                )}
+            >
+                {body}
+            </Link>
+        );
+    }
+
+    return (
+        <section
+            className={clsx(
+                'surface-card relative overflow-hidden p-4 pl-5',
+                toneBorder(tone),
+            )}
+        >
+            {body}
         </section>
     );
 }
@@ -46,7 +73,7 @@ export function ClearStateBadge({
     return (
         <span
             className={clsx(
-                'technical-label inline-flex min-h-7 items-center rounded-full border px-2.5',
+                'technical-label inline-flex min-h-6 items-center gap-1.5 rounded-full border px-2.5 py-0.5',
                 stateBadgeTone(tone),
             )}
         >
@@ -65,9 +92,9 @@ export function ActionHint({
     tone?: Tone;
 }) {
     return (
-        <div className={clsx('rounded border px-3 py-2 text-sm', noticeTone(tone))}>
-            <p className="text-[0.68rem] font-bold uppercase">{label}</p>
-            <div className="mt-1 leading-5">{children}</div>
+        <div className={clsx('rounded-md border px-3 py-2 text-sm', noticeTone(tone))}>
+            <p className="technical-label text-[0.65rem]">{label}</p>
+            <div className="mt-1 leading-5 text-ink">{children}</div>
         </div>
     );
 }
@@ -82,9 +109,9 @@ export function Notice({
     children: ReactNode;
 }) {
     return (
-        <div className={clsx('mb-4 rounded border px-4 py-3 text-sm', noticeTone(tone))}>
+        <div className={clsx('mb-4 rounded-lg border px-4 py-3 text-sm', noticeTone(tone))}>
             {title ? <p className="font-semibold">{title}</p> : null}
-            <div className={title ? 'mt-1' : ''}>{children}</div>
+            <div className={clsx('leading-6', title ? 'mt-1 text-ink/90' : '')}>{children}</div>
         </div>
     );
 }
@@ -103,12 +130,14 @@ export function StatusBanner({
     action?: ReactNode;
 }) {
     return (
-        <section className={clsx('rounded border px-4 py-3', noticeTone(tone))}>
+        <section className={clsx('mb-4 rounded-lg border px-4 py-3', noticeTone(tone))}>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="text-[0.68rem] font-bold uppercase">{label}</p>
-                    <h2 className="mt-1 truncate text-lg font-semibold text-ink">{title}</h2>
-                    {detail ? <div className="mt-1 text-sm opacity-85">{detail}</div> : null}
+                    <p className="technical-label text-[0.65rem]">{label}</p>
+                    <h2 className="mt-1 truncate font-display text-base font-semibold text-ink">
+                        {title}
+                    </h2>
+                    {detail ? <div className="mt-1 text-sm text-ink/80">{detail}</div> : null}
                 </div>
                 {action ? (
                     <div className="flex min-w-0 flex-wrap items-center gap-2">{action}</div>
@@ -132,11 +161,13 @@ export function PrimaryActionPanel({
     secondary?: ReactNode;
 }) {
     return (
-        <section className="mb-5 border border-accent-positive bg-surface-selected-positive p-4 shadow-accent-positive-glow">
+        <section className="mb-5 rounded-lg border border-info-line bg-info-soft p-4 shadow-accent-positive-glow">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="min-w-0">
                     <p className="eyebrow text-accent-positive">{eyebrow}</p>
-                    <h2 className="mt-1 text-xl font-semibold text-ink md:text-2xl">{title}</h2>
+                    <h2 className="mt-1 font-display text-xl font-semibold text-ink md:text-2xl">
+                        {title}
+                    </h2>
                     <div className="mt-1 max-w-3xl text-sm leading-6 text-muted">{detail}</div>
                 </div>
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -158,9 +189,9 @@ export function EmptyState({
     action?: ReactNode;
 }) {
     return (
-        <div className="rounded border border-dashed border-line bg-panel-soft px-4 py-5 text-sm">
-            <p className="font-semibold text-ink">{title}</p>
-            <div className="mt-1 max-w-2xl text-muted">{children}</div>
+        <div className="rounded-lg border border-dashed border-line-strong bg-panel-soft px-5 py-6 text-sm">
+            <p className="font-display text-base font-semibold text-ink">{title}</p>
+            <div className="mt-1.5 max-w-2xl leading-6 text-muted">{children}</div>
             {action ? <div className="mt-4">{action}</div> : null}
         </div>
     );
@@ -169,8 +200,8 @@ export function EmptyState({
 export function FormHeader({ title, detail }: { title: string; detail: string }) {
     return (
         <div>
-            <h2 className="text-base font-semibold">{title}</h2>
-            <p className="mt-1 text-sm text-muted">{detail}</p>
+            <h2 className="font-display text-base font-semibold text-ink">{title}</h2>
+            <p className="mt-1 text-sm leading-5 text-muted">{detail}</p>
         </div>
     );
 }
@@ -187,8 +218,8 @@ export function Field({
     className?: string;
 }) {
     return (
-        <label className={clsx('grid gap-1 text-xs font-semibold text-muted', className)}>
-            <span>{label}</span>
+        <label className={clsx('grid gap-1.5 text-xs font-semibold text-muted', className)}>
+            <span className="text-ink/80">{label}</span>
             {children}
             {hint ? (
                 <span className="text-[0.7rem] font-normal leading-4 text-muted">{hint}</span>
@@ -247,13 +278,13 @@ function toneBorder(tone: Tone) {
 function toneText(tone: Tone) {
     switch (tone) {
         case 'ok':
-            return 'text-success';
+            return 'text-success-strong';
         case 'warn':
-            return 'text-warn';
+            return 'text-warn-strong';
         case 'danger':
-            return 'text-danger';
+            return 'text-danger-strong';
         case 'info':
-            return 'text-info';
+            return 'text-info-strong';
         default:
             return 'text-ink';
     }

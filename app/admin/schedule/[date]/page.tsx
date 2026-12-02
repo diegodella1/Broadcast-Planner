@@ -1,6 +1,9 @@
+import { ChevronDown, ChevronLeft, ChevronRight, Wrench } from 'lucide-react';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { AdminShell } from '@/components/admin/admin-shell';
+import { SubmitButton } from '@/components/forms/submit-button';
 import { ScheduleHealthPoller } from '@/components/schedule/schedule-health-poller';
 import { ScheduleWorkspace } from '@/components/schedule-workspace';
 import { StatusPill } from '@/components/ui/status-pill';
@@ -24,13 +27,11 @@ import {
 } from '@/lib/mutations';
 import { liveOutputHref } from '@/lib/auth/output-auth';
 import { analyzeSchedule, withScheduleIssueLinks } from '@/lib/scheduling/schedule-health';
-import { findActiveSchedule } from '@/lib/scheduling/scheduler';
 import {
     formatPlayoutTimeLabel,
     formatTimecode,
     isoDateInTimezone,
     PLAYOUT_TIMEZONE,
-    secondsSinceMidnightInTimezone,
 } from '@/lib/helpers/time';
 
 export default async function ScheduleDatePage({
@@ -57,6 +58,7 @@ export default async function ScheduleDatePage({
     const query = await searchParams;
     const schedule = await getScheduleForDate(date);
     const blocks = schedule.blocks.sort((a, b) => a.startTimeSeconds - b.startTimeSeconds);
+
     async function addBlock(formData: FormData) {
         'use server';
         const result = await createProgramBlock({
@@ -87,6 +89,7 @@ export default async function ScheduleDatePage({
             `/admin/schedule/${date}?created=${encodeURIComponent(result.data.id)}#block-${result.data.id}`,
         );
     }
+
     async function updateBlockInline(formData: FormData) {
         'use server';
         const blockId = String(formData.get('block_id'));
@@ -123,6 +126,7 @@ export default async function ScheduleDatePage({
             );
         }
     }
+
     async function generateLongSchedule(formData: FormData) {
         'use server';
         const result = await createLongTestSchedule({
@@ -139,6 +143,7 @@ export default async function ScheduleDatePage({
             redirect(scheduleErrorHref(date, new Error(result.error)));
         }
     }
+
     async function bulkCreateCardLoop(formData: FormData) {
         'use server';
         const slideIds = formData.getAll('slide_ids').map(String);
@@ -175,6 +180,7 @@ export default async function ScheduleDatePage({
             redirect(`/admin/schedule/${date}?fallback_carousel=1#bulk-cards`);
         }
     }
+
     async function setDayStatus(formData: FormData) {
         'use server';
         const result = await updateProgramDayStatus({
@@ -187,6 +193,7 @@ export default async function ScheduleDatePage({
             redirect(scheduleErrorHref(date, new Error(result.error)));
         }
     }
+
     async function reorderRundown(input: { orderedBlockIds: string[] }) {
         'use server';
         const result = await reorderProgramBlocks({ date, orderedBlockIds: input.orderedBlockIds });
@@ -195,6 +202,7 @@ export default async function ScheduleDatePage({
             redirect(scheduleErrorHref(date, new Error(result.error)));
         }
     }
+
     async function resizeRundownBlock(input: { blockId: string; durationSeconds: number }) {
         'use server';
         const result = await resizeProgramBlock({
@@ -207,6 +215,7 @@ export default async function ScheduleDatePage({
             redirect(scheduleErrorHref(date, new Error(result.error), `block-${input.blockId}`));
         }
     }
+
     async function duplicateRundownBlock(input: { blockId: string }) {
         'use server';
         const result = await duplicateProgramBlock({ date, blockId: input.blockId });
@@ -215,6 +224,7 @@ export default async function ScheduleDatePage({
             redirect(scheduleErrorHref(date, new Error(result.error), `block-${input.blockId}`));
         }
     }
+
     async function archiveRundownBlock(input: { blockId: string }) {
         'use server';
         const result = await archiveProgramBlock({ date, blockId: input.blockId });
@@ -223,6 +233,7 @@ export default async function ScheduleDatePage({
             redirect(scheduleErrorHref(date, new Error(result.error), `block-${input.blockId}`));
         }
     }
+
     async function createEmptyDay() {
         'use server';
         const result = await ensureProgramDay(date);
@@ -232,6 +243,7 @@ export default async function ScheduleDatePage({
         }
         redirect(`/admin/schedule/${date}`);
     }
+
     async function setupDayFromTemplate(formData: FormData) {
         'use server';
         const result = await createProgramDayFromTemplate({
@@ -245,18 +257,11 @@ export default async function ScheduleDatePage({
         }
         redirect(`/admin/schedule/${date}`);
     }
+
     const totalScheduledSeconds = blocks.reduce((total, block) => total + block.durationSeconds, 0);
     const timezone = schedule.day?.timezone ?? PLAYOUT_TIMEZONE;
-    const nowSeconds = secondsSinceMidnightInTimezone(new Date(), timezone);
-    const isToday = date === isoDateInTimezone(new Date(), timezone);
-    const active = isToday ? findActiveSchedule(schedule, nowSeconds) : null;
-    const nextBlock = isToday
-        ? (blocks.find(
-              (block) =>
-                  (block.status === 'ready' || block.status === 'active') &&
-                  block.startTimeSeconds > nowSeconds,
-          ) ?? null)
-        : null;
+    const todayIso = isoDateInTimezone(new Date(), timezone);
+    const isToday = date === todayIso;
     const health = analyzeSchedule(schedule, blocks);
     const readyBlocks = blocks.filter(
         (block) => block.status === 'ready' || block.status === 'active',
@@ -269,26 +274,21 @@ export default async function ScheduleDatePage({
         return (
             <AdminShell
                 title={`Set up ${date}`}
-                description="Create this day before adding blocks."
+                description="Create this broadcast day before adding blocks."
                 actions={
-                    <>
-                        <ButtonLink href="/admin/calendar" variant="secondary">
-                            Calendar
-                        </ButtonLink>
-                        <ButtonLink href="/admin/assets" variant="secondary">
-                            Library
-                        </ButtonLink>
-                    </>
+                    <ButtonLink href="/admin/calendar" variant="secondary">
+                        Calendar
+                    </ButtonLink>
                 }
             >
-                <section className="surface-panel p-4">
+                <section className="surface-panel max-w-3xl p-5">
                     <FormHeader
                         title="Create schedule day"
-                        detail="Use a template for draft slots, or start empty and add blocks manually."
+                        detail="Start with a built-in clock template for draft slots, or create an empty day."
                     />
                     <form
                         action={setupDayFromTemplate}
-                        className="mt-4 grid gap-3 lg:grid-cols-[160px_minmax(0,1fr)_150px]"
+                        className="mt-4 grid gap-3 lg:grid-cols-[160px_minmax(0,1fr)_auto]"
                     >
                         <Field label="Clock start (24 h)">
                             <input
@@ -296,43 +296,58 @@ export default async function ScheduleDatePage({
                                 defaultValue="00:00:00"
                                 required
                                 placeholder="13:30:00"
-                                className="border border-line px-3 py-2 text-sm font-normal text-ink"
+                                className="px-3 py-2 font-technical text-sm font-normal"
                             />
                         </Field>
                         <Field label="Template">
                             <select
                                 name="template_id"
                                 defaultValue={DAY_TEMPLATES[0]?.id}
-                                className="border border-line px-3 py-2 text-sm font-normal text-ink"
+                                className="px-3 py-2 text-sm font-normal"
                             >
                                 {DAY_TEMPLATES.map((template) => (
                                     <option key={template.id} value={template.id}>
-                                        {template.name} - {template.description}
+                                        {template.name} — {template.description}
                                     </option>
                                 ))}
                             </select>
                         </Field>
-                        <button className="btn-primary self-end">Create from template</button>
+                        <SubmitButton
+                            className="btn-primary self-end"
+                            pendingLabel="Creating..."
+                        >
+                            Create from template
+                        </SubmitButton>
                     </form>
-                    <form action={createEmptyDay} className="mt-3">
-                        <button className="btn-secondary">Create empty day</button>
+                    <form action={createEmptyDay} className="mt-3 border-t border-line pt-3">
+                        <SubmitButton
+                            className="btn-secondary"
+                            pendingLabel="Creating..."
+                        >
+                            Create empty day
+                        </SubmitButton>
                     </form>
                 </section>
             </AdminShell>
         );
     }
 
+    const prevDate = shiftIsoDate(date, -1);
+    const nextDate = shiftIsoDate(date, 1);
+
     return (
         <AdminShell
             title={`Schedule ${date}`}
-            description="Place ready Library content on the day. Output follows the active schedule."
+            description="Place ready Library content on the day. Browser output follows the active schedule."
             actions={
-                <>
-                    <ButtonLink href="/admin/assets" variant="secondary">
-                        Library
-                    </ButtonLink>
-                    <ButtonLink href={liveOutputHref(true)}>Browser output</ButtonLink>
-                </>
+                <a
+                    className="btn-secondary"
+                    href={liveOutputHref(true)}
+                    target="_blank"
+                    rel="noreferrer"
+                >
+                    Debug Output
+                </a>
             }
         >
             {query.uploaded ? <Notice tone="ok">Media uploaded and scheduled.</Notice> : null}
@@ -342,40 +357,79 @@ export default async function ScheduleDatePage({
                     blocks.
                 </Notice>
             ) : null}
-            <ScheduleControlBar
-                date={date}
-                timezone={timezone}
-                dayStatus={schedule.day.status}
-                readyBlocks={readyBlocks}
-                totalBlocks={blocks.length}
-                totalScheduledSeconds={totalScheduledSeconds}
-                healthCriticalCount={health.criticalCount}
-                healthWarnCount={health.warnCount}
-                activeLabel={
-                    active?.block?.title ?? (isToday ? 'No active block' : 'Planning view')
-                }
-                activeMeta={
-                    active?.block
-                        ? `${formatTimecode(active.elapsedInBlock)} / ${formatTimecode(active.block.durationSeconds)}`
-                        : isToday
-                          ? (active?.reason ?? 'Outside scheduled window')
-                          : date
-                }
-                nextLabel={nextBlock?.title ?? firstBlock?.title ?? 'No blocks'}
-                nextMeta={
-                    nextBlock
-                        ? `Next ${formatPlayoutTimeLabel(nextBlock.startTimeSeconds)}`
-                        : firstBlock
-                          ? `First ${formatPlayoutTimeLabel(firstBlock.startTimeSeconds)}`
-                          : 'Empty day'
-                }
-                coverageLabel={
-                    firstBlock && lastBlock
-                        ? `${formatPlayoutTimeLabel(firstBlock.startTimeSeconds)}-${formatPlayoutTimeLabel(lastEnd)}`
-                        : 'No coverage'
-                }
-                setDayStatus={setDayStatus}
-            />
+
+            {/* Unified Day Control Bar — replaces stacked headers & hidden Day status menu */}
+            <section className="surface-panel mb-4 px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="inline-flex items-center rounded-md border border-line bg-panel-soft p-0.5">
+                            <Link
+                                href={`/admin/schedule/${prevDate}`}
+                                className="grid h-8 w-8 place-items-center rounded text-muted hover:bg-surface-high hover:text-ink"
+                                aria-label={`Previous day ${prevDate}`}
+                                title={prevDate}
+                            >
+                                <ChevronLeft size={15} aria-hidden="true" />
+                            </Link>
+                            <span className="px-2.5 font-technical text-xs font-semibold text-ink">
+                                {date}
+                                {isToday ? (
+                                    <span className="ml-1.5 rounded bg-info-soft px-1.5 py-0.5 text-[10px] text-info-strong">
+                                        TODAY
+                                    </span>
+                                ) : null}
+                            </span>
+                            <Link
+                                href={`/admin/schedule/${nextDate}`}
+                                className="grid h-8 w-8 place-items-center rounded text-muted hover:bg-surface-high hover:text-ink"
+                                aria-label={`Next day ${nextDate}`}
+                                title={nextDate}
+                            >
+                                <ChevronRight size={15} aria-hidden="true" />
+                            </Link>
+                        </div>
+
+                        <StatusPill status={schedule.day.status} />
+
+                        <span className="hidden font-technical text-xs text-muted md:inline">
+                            {readyBlocks}/{blocks.length} ready ·{' '}
+                            {formatTimecode(totalScheduledSeconds)} loaded
+                            {firstBlock && lastBlock
+                                ? ` · ${formatPlayoutTimeLabel(firstBlock.startTimeSeconds)}–${formatPlayoutTimeLabel(lastEnd)}`
+                                : ''}
+                        </span>
+                    </div>
+
+                    <form
+                        action={setDayStatus}
+                        className="flex flex-wrap items-center gap-2"
+                        aria-label="Broadcast day publish status"
+                    >
+                        <label className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-panel-soft px-2.5 text-xs font-medium text-muted hover:text-ink">
+                            <input name="allow_warnings" type="checkbox" />
+                            <span>Allow warnings</span>
+                        </label>
+                        <div className="inline-flex items-center rounded-md border border-line bg-panel-soft p-0.5">
+                            <DayStatusButton
+                                value="draft"
+                                label="Draft"
+                                current={schedule.day.status}
+                            />
+                            <DayStatusButton
+                                value="ready"
+                                label="Ready"
+                                current={schedule.day.status}
+                            />
+                            <DayStatusButton
+                                value="active"
+                                label="Active"
+                                current={schedule.day.status}
+                                liveTone
+                            />
+                        </div>
+                    </form>
+                </div>
+            </section>
 
             <ScheduleHealthPoller
                 date={date}
@@ -404,192 +458,144 @@ export default async function ScheduleDatePage({
                 initialMessage={query.error}
             />
 
-            <details className="surface-panel mb-5 p-4">
-                <summary className="cursor-pointer font-semibold">More tools</summary>
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <FormHeader
-                            title="Long grid generator"
-                            detail="Create consecutive blocks for long-duration tests with programs, ad breaks and image bumpers."
+            <details className="surface-panel group mb-5 overflow-hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-surface px-4 py-3 text-sm font-semibold text-ink hover:bg-surface-high marker:hidden">
+                    <span className="flex items-center gap-2.5">
+                        <Wrench size={15} className="text-muted" aria-hidden="true" />
+                        <span>More tools · Long grid generator</span>
+                    </span>
+                    <span className="flex items-center gap-3">
+                        <span className="rounded border border-line bg-panel-soft px-2 py-0.5 font-technical text-[11px] text-muted">
+                            Loaded: <Timecode seconds={totalScheduledSeconds} />
+                        </span>
+                        <ChevronDown
+                            size={15}
+                            aria-hidden="true"
+                            className="text-muted transition-transform group-open:rotate-180"
                         />
-                    </div>
-                    <p className="rounded-md bg-panel-soft px-3 py-2 text-sm text-muted">
-                        Total loaded: <Timecode seconds={totalScheduledSeconds} />
-                    </p>
+                    </span>
+                </summary>
+                <div className="border-t border-line bg-panel-soft p-4">
+                    <FormHeader
+                        title="Long grid generator"
+                        detail="Create consecutive blocks for long-duration continuity tests with programs, ad breaks and image bumpers."
+                    />
+                    <form
+                        action={generateLongSchedule}
+                        className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6"
+                    >
+                        <Field label="Start (24 h)">
+                            <input
+                                name="start_time"
+                                required
+                                defaultValue="00:00:00"
+                                placeholder="00:00:00"
+                                className="px-3 py-2 font-technical text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="Total hours">
+                            <input
+                                name="total_hours"
+                                required
+                                type="number"
+                                min="1"
+                                max="24"
+                                step="0.5"
+                                defaultValue="12"
+                                className="px-3 py-2 font-technical text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="Program (min)">
+                            <input
+                                name="program_minutes"
+                                required
+                                type="number"
+                                min="1"
+                                defaultValue="48"
+                                className="px-3 py-2 font-technical text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="Ad break (min)">
+                            <input
+                                name="ad_break_minutes"
+                                required
+                                type="number"
+                                min="0"
+                                max="5"
+                                defaultValue="4"
+                                className="px-3 py-2 font-technical text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="Bumper (sec)">
+                            <input
+                                name="image_bumper_seconds"
+                                required
+                                type="number"
+                                min="0"
+                                defaultValue="30"
+                                className="px-3 py-2 font-technical text-sm font-normal"
+                            />
+                        </Field>
+                        <div className="flex flex-col justify-end gap-2">
+                            <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-surface px-3 text-xs font-medium text-ink">
+                                <input name="replace_window" type="checkbox" defaultChecked />
+                                Replace window
+                            </label>
+                        </div>
+                        <div className="sm:col-span-2 lg:col-span-6">
+                            <SubmitButton className="btn-primary" pendingLabel="Generating grid...">
+                                Generate grid
+                            </SubmitButton>
+                        </div>
+                    </form>
                 </div>
-                <form
-                    action={generateLongSchedule}
-                    className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-[120px_100px_130px_120px_130px_minmax(0,1fr)_130px]"
-                >
-                    <input
-                        name="start_time"
-                        required
-                        defaultValue="00:00:00"
-                        title="Clock start in 24-hour format"
-                        placeholder="13:30:00"
-                        className="border border-line px-3 py-2 text-sm"
-                    />
-                    <input
-                        name="total_hours"
-                        required
-                        type="number"
-                        min="1"
-                        max="24"
-                        step="0.5"
-                        defaultValue="12"
-                        className="border border-line px-3 py-2 text-sm"
-                    />
-                    <input
-                        name="program_minutes"
-                        required
-                        type="number"
-                        min="1"
-                        defaultValue="48"
-                        className="border border-line px-3 py-2 text-sm"
-                    />
-                    <input
-                        name="ad_break_minutes"
-                        required
-                        type="number"
-                        min="0"
-                        max="5"
-                        defaultValue="4"
-                        className="border border-line px-3 py-2 text-sm"
-                    />
-                    <input
-                        name="image_bumper_seconds"
-                        required
-                        type="number"
-                        min="0"
-                        defaultValue="30"
-                        className="border border-line px-3 py-2 text-sm"
-                    />
-                    <label className="flex min-h-10 items-center gap-2 rounded-md border border-line px-3 text-sm">
-                        <input name="replace_window" type="checkbox" defaultChecked />
-                        Replace window
-                    </label>
-                    <button className="btn-primary">Generate grid</button>
-                </form>
             </details>
         </AdminShell>
     );
 }
 
-function ScheduleControlBar({
-    date,
-    timezone,
-    dayStatus,
-    readyBlocks,
-    totalBlocks,
-    totalScheduledSeconds,
-    healthCriticalCount,
-    healthWarnCount,
-    activeLabel,
-    activeMeta,
-    nextLabel,
-    nextMeta,
-    coverageLabel,
-    setDayStatus,
+function DayStatusButton({
+    value,
+    label,
+    current,
+    liveTone = false,
 }: {
-    date: string;
-    timezone: string;
-    dayStatus: string;
-    readyBlocks: number;
-    totalBlocks: number;
-    totalScheduledSeconds: number;
-    healthCriticalCount: number;
-    healthWarnCount: number;
-    activeLabel: string;
-    activeMeta: string;
-    nextLabel: string;
-    nextMeta: string;
-    coverageLabel: string;
-    setDayStatus: (formData: FormData) => Promise<void>;
+    value: string;
+    label: string;
+    current: string;
+    liveTone?: boolean;
 }) {
-    const healthLabel = healthCriticalCount
-        ? `${healthCriticalCount} critical`
-        : healthWarnCount
-          ? `${healthWarnCount} warnings`
-          : 'Ready';
+    const active = current === value;
 
     return (
-        <section className="surface-panel mb-4 px-3 py-2">
-            <div className="grid gap-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-center">
-                <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-semibold">{date}</p>
-                        <StatusPill status={dayStatus} />
-                        <span className="text-xs text-muted">{timezone}</span>
-                    </div>
-                    <p className="mt-1 truncate text-xs text-muted">
-                        {readyBlocks}/{totalBlocks} ready · {formatTimecode(totalScheduledSeconds)}{' '}
-                        loaded · {coverageLabel}
-                    </p>
-                </div>
-                <CompactSignal label="Now" value={activeLabel} meta={activeMeta} />
-                <CompactSignal label="Next" value={nextLabel} meta={nextMeta} />
-                <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-                    <span
-                        className={[
-                            'rounded-md border px-2 py-1 text-xs font-semibold',
-                            healthCriticalCount
-                                ? 'border-danger-line bg-danger-soft text-danger-strong'
-                                : healthWarnCount
-                                  ? 'border-warn-line bg-warn-soft text-warn-strong'
-                                  : 'border-success-line bg-success-soft text-success-strong',
-                        ].join(' ')}
-                    >
-                        {healthLabel}
-                    </span>
-                    <a className="btn-primary min-h-8 px-2" href="#add-block">
-                        Add content
-                    </a>
-                    <details className="rounded-md border border-line bg-surface px-2 py-1.5">
-                        <summary className="cursor-pointer text-xs font-semibold">Day</summary>
-                        <form action={setDayStatus} className="mt-2 grid gap-2">
-                            <label className="flex min-h-8 items-center gap-2 rounded-md border border-line bg-surface px-2 text-xs font-medium">
-                                <input name="allow_warnings" type="checkbox" />
-                                Allow warnings
-                            </label>
-                            <div className="flex flex-wrap gap-2">
-                                <button
-                                    name="status"
-                                    value="draft"
-                                    className="btn-secondary min-h-8 px-2 text-xs"
-                                >
-                                    Draft
-                                </button>
-                                <button
-                                    name="status"
-                                    value="ready"
-                                    className="btn-secondary min-h-8 px-2 text-xs"
-                                >
-                                    Ready
-                                </button>
-                                <button
-                                    name="status"
-                                    value="active"
-                                    className="btn-primary min-h-8 px-2 text-xs"
-                                >
-                                    Active
-                                </button>
-                            </div>
-                        </form>
-                    </details>
-                </div>
-            </div>
-        </section>
+        <button
+            type="submit"
+            name="status"
+            value={value}
+            aria-pressed={active}
+            className={[
+                'min-h-7 rounded px-2.5 text-xs font-semibold transition-colors',
+                active
+                    ? liveTone
+                        ? 'bg-danger text-white shadow-tally-live'
+                        : 'bg-surface-selected-positive text-info-strong'
+                    : 'text-muted hover:bg-surface-high hover:text-ink',
+            ].join(' ')}
+        >
+            {label}
+        </button>
     );
 }
 
-function CompactSignal({ label, value, meta }: { label: string; value: string; meta: string }) {
-    return (
-        <div className="min-w-0 rounded-md border border-line bg-panel-soft px-3 py-2">
-            <p className="text-[10px] font-bold uppercase text-muted">{label}</p>
-            <p className="mt-0.5 truncate text-sm font-semibold">{value}</p>
-            <p className="truncate text-xs text-muted">{meta}</p>
-        </div>
-    );
+function shiftIsoDate(isoDate: string, deltaDays: number) {
+    const date = new Date(`${isoDate}T12:00:00Z`);
+
+    if (Number.isNaN(date.getTime())) {
+        return isoDate;
+    }
+    date.setUTCDate(date.getUTCDate() + deltaDays);
+
+    return date.toISOString().slice(0, 10);
 }
 
 function scheduleErrorHref(date: string, error: unknown, anchor = 'add-block') {

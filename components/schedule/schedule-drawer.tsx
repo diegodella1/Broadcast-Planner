@@ -1,8 +1,19 @@
 'use client';
 
-import { X } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import {
+    Clapperboard,
+    Clock,
+    Film,
+    Image as ImageIcon,
+    Megaphone,
+    Radio,
+    ShieldCheck,
+    Sparkles,
+    X,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
 
+import { SubmitButton } from '@/components/forms/submit-button';
 import {
     findScheduleConflicts,
     scheduleConflictMessage,
@@ -42,6 +53,16 @@ import {
 } from './schedule-drawer-fields';
 
 type BlockKind = BlockType | 'live';
+
+const KIND_ITEMS: Array<{ id: BlockKind; icon: typeof Film }> = [
+    { id: 'video', icon: Film },
+    { id: 'live', icon: Radio },
+    { id: 'slide', icon: Clapperboard },
+    { id: 'image', icon: ImageIcon },
+    { id: 'ad', icon: Megaphone },
+    { id: 'promo', icon: Sparkles },
+    { id: 'fallback', icon: ShieldCheck },
+];
 
 type BlockDrawerProps = {
     mode: DrawerMode;
@@ -239,291 +260,331 @@ export function BlockDrawer({
     }
 
     return (
-        <section className="surface-panel max-h-[calc(100vh-2rem)] overflow-y-auto">
-            <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
-                <div>
-                    <p className="eyebrow">{mode === 'add' ? 'Add Block' : 'Edit Block'}</p>
-                    <h2 className="mt-1 text-lg font-semibold">
+        <div className="flex h-full flex-col bg-surface">
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line bg-panel-soft px-5 py-4">
+                <div className="min-w-0">
+                    <p className="eyebrow text-accent-positive">
+                        {mode === 'add' ? 'Add Block' : 'Edit Block'}
+                    </p>
+                    <h2 className="mt-1 truncate font-display text-lg font-semibold text-ink">
                         {mode === 'add' ? 'Add content to the day' : block?.title}
                     </h2>
-                    <p className="mt-1 text-xs text-muted">
-                        {mode === 'add'
-                            ? 'Choose what plays, when it starts, and confirm what happens next.'
-                            : 'Change what plays, when it starts, or how long it stays on air.'}
-                    </p>
+                    <div className="mt-1.5 inline-flex items-center gap-1.5 rounded border border-line bg-surface px-2 py-0.5 font-technical text-xs text-info-strong">
+                        <Clock size={12} aria-hidden="true" />
+                        <span>
+                            {formatPlayoutTimeLabel(startSeconds, true)} →{' '}
+                            {formatPlayoutTimeLabel(endSeconds, true)}
+                        </span>
+                    </div>
                 </div>
                 <button
                     type="button"
                     onClick={onClose}
-                    className="grid h-8 w-8 place-items-center rounded-md border border-line bg-surface text-muted"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-line bg-surface text-muted hover:border-line-strong hover:bg-surface-high hover:text-ink"
                     aria-label="Close editor"
                 >
                     <X size={15} aria-hidden="true" />
                 </button>
             </div>
-            <form action={mode === 'add' ? createAction : updateAction} className="grid gap-4 p-4">
-                {block ? <input type="hidden" name="block_id" value={block.id} /> : null}
-                <input type="hidden" name="pre_roll_seconds" value="0" />
-                <input type="hidden" name="post_roll_seconds" value="0" />
-                <input type="hidden" name="hide_overlays" value={block?.hideOverlays ? 'on' : ''} />
-                <input
-                    type="hidden"
-                    name="fallback_asset_id"
-                    value={block?.fallbackAssetId ?? ''}
-                />
-                <input type="hidden" name="notes" value={block?.notes ?? ''} />
-                <input type="hidden" name="conflict_resolution" value={conflictResolution} />
-                <input type="hidden" name="duration_seconds" value={durationSeconds} />
-                <input
-                    type="hidden"
-                    name="previously_recorded_enabled"
-                    value={canConfigureRecordedBug && previouslyRecordedEnabled ? 'on' : ''}
-                />
-                <input
-                    type="hidden"
-                    name="previously_recorded_position"
-                    value={previouslyRecordedPosition}
-                />
 
-                <div className="rounded-md border border-line bg-panel-soft px-3 py-2">
-                    <p className="text-[10px] font-bold uppercase text-muted">Clock time · 24 h</p>
-                    <p className="mt-1 text-sm font-semibold tabular-nums">
-                        {formatPlayoutTimeLabel(startSeconds, true)} to{' '}
-                        {formatPlayoutTimeLabel(endSeconds, true)}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted">
-                        These are real clock times in 24-hour format, not video timecode.
-                    </p>
-                    {initialDurationSeconds ? (
-                        <p className="mt-0.5 text-xs text-muted">
-                            Selected clock range length:{' '}
-                            {formatDurationInput(initialDurationSeconds)}
+            <form
+                action={mode === 'add' ? createAction : updateAction}
+                className="flex min-h-0 flex-1 flex-col"
+            >
+                <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-5">
+                    {block ? <input type="hidden" name="block_id" value={block.id} /> : null}
+                    <input type="hidden" name="pre_roll_seconds" value="0" />
+                    <input type="hidden" name="post_roll_seconds" value="0" />
+                    <input
+                        type="hidden"
+                        name="hide_overlays"
+                        value={block?.hideOverlays ? 'on' : ''}
+                    />
+                    <input
+                        type="hidden"
+                        name="fallback_asset_id"
+                        value={block?.fallbackAssetId ?? ''}
+                    />
+                    <input type="hidden" name="notes" value={block?.notes ?? ''} />
+                    <input type="hidden" name="conflict_resolution" value={conflictResolution} />
+                    <input type="hidden" name="duration_seconds" value={durationSeconds} />
+                    <input
+                        type="hidden"
+                        name="previously_recorded_enabled"
+                        value={canConfigureRecordedBug && previouslyRecordedEnabled ? 'on' : ''}
+                    />
+                    <input
+                        type="hidden"
+                        name="previously_recorded_position"
+                        value={previouslyRecordedPosition}
+                    />
+                    <input type="hidden" name="block_type" value={hiddenBlockType} />
+                    <input type="hidden" name="asset_id" value={hiddenAssetId} />
+                    <input type="hidden" name="slide_id" value={hiddenSlideId} />
+                    <input
+                        type="hidden"
+                        name="live_source_type"
+                        value={isLiveKind ? liveSourceType : ''}
+                    />
+                    <input type="hidden" name="live_url" value={isLiveKind ? liveUrl : ''} />
+
+                    <div>
+                        <p className="technical-label text-[10px] text-muted">Content type</p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                            {KIND_ITEMS.map(({ id, icon: Icon }) => (
+                                <button
+                                    key={id}
+                                    type="button"
+                                    className={[
+                                        kind === id ? 'chip-active' : 'chip',
+                                        'min-h-8 px-2.5 text-xs',
+                                    ].join(' ')}
+                                    onClick={() => chooseKind(id)}
+                                >
+                                    <Icon size={13} aria-hidden="true" />
+                                    {id === 'live' ? 'Live' : typeLabel(id)}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {isLiveKind ? (
+                        <LiveObjectFields
+                            liveSourceType={liveSourceType}
+                            liveUrl={liveUrl}
+                            onSourceTypeChange={setLiveSourceType}
+                            onUrlChange={setLiveUrl}
+                        />
+                    ) : (
+                        <ContentPicker
+                            kind={kind}
+                            query={query}
+                            showName={showName}
+                            availableShows={availableShows}
+                            filteredOptions={filteredOptions}
+                            selectedValue={contentValue}
+                            onQueryChange={setQuery}
+                            onShowChange={setShowName}
+                            onChooseContent={chooseContent}
+                        />
+                    )}
+
+                    <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
+                        Block name
+                        <input
+                            name="title"
+                            required
+                            value={title}
+                            onChange={(event) => setTitle(event.target.value)}
+                            className="px-3 py-2 text-sm font-normal"
+                        />
+                    </label>
+
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="grid gap-1.5">
+                            <label
+                                className="text-xs font-semibold text-ink/85"
+                                htmlFor="block-clock-start"
+                            >
+                                Clock start (24 h)
+                            </label>
+                            <input
+                                id="block-clock-start"
+                                name="start_time"
+                                required
+                                value={startTime}
+                                onChange={(event) => setStartTime(event.target.value)}
+                                placeholder="13:30:00"
+                                aria-describedby="block-clock-start-help"
+                                className="px-3 py-2 font-technical text-sm font-normal"
+                            />
+                            <p
+                                id="block-clock-start-help"
+                                className="text-[11px] font-normal text-muted"
+                            >
+                                24 h clock: 09:00 = 9 AM, 13:00 = 1 PM.
+                            </p>
+                        </div>
+                        <div className="grid gap-1.5">
+                            <label
+                                className="text-xs font-semibold text-ink/85"
+                                htmlFor="block-duration"
+                            >
+                                Block duration
+                            </label>
+                            <input
+                                id="block-duration"
+                                required
+                                value={duration}
+                                onChange={(event) => setDuration(event.target.value)}
+                                placeholder="30s, 1m, 15m, 2h"
+                                aria-describedby="block-duration-help"
+                                className="px-3 py-2 font-technical text-sm font-normal"
+                            />
+                            <p
+                                id="block-duration-help"
+                                className="text-[11px] font-normal text-muted"
+                            >
+                                {initialDurationSeconds
+                                    ? `Selected range: ${formatDurationInput(initialDurationSeconds)}`
+                                    : 'Accepts 30s, 5m, 1h or HH:MM:SS.'}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+                        {[30, 60, 300, 900, 1800, 7200].map((seconds) => (
+                            <button
+                                key={seconds}
+                                type="button"
+                                className="btn-secondary min-h-8 px-2 font-technical text-xs"
+                                onClick={() => setDuration(formatDurationInput(seconds))}
+                            >
+                                {compactDurationLabel(seconds)}
+                            </button>
+                        ))}
+                    </div>
+
+                    {exceedsDay ? (
+                        <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-strong">
+                            This block runs past the 24 hour day. Shorten it or start earlier.
                         </p>
+                    ) : null}
+
+                    {selected?.durationSeconds ? (
+                        <p className="rounded-md border border-success-line bg-success-soft px-3 py-2 text-xs font-medium text-success-strong">
+                            Media duration detected: {formatDurationInput(selected.durationSeconds)}.
+                        </p>
+                    ) : null}
+
+                    {adTooLong ? (
+                        <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-strong">
+                            Ads can be at most 5 minutes. Shorten this block or use Promo/Video.
+                        </p>
+                    ) : null}
+
+                    <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
+                        Status
+                        <select
+                            name="status"
+                            value={status}
+                            onChange={(event) => setStatus(event.target.value as ProgramStatus)}
+                            className="px-3 py-2 text-sm font-normal"
+                        >
+                            <option value="draft">Draft</option>
+                            <option value="ready">Ready</option>
+                            <option value="active">Active</option>
+                            <option value="archived">Archived</option>
+                        </select>
+                    </label>
+
+                    {kind === 'video' ? (
+                        <details
+                            className="rounded-lg border border-line bg-panel-soft p-3"
+                            open={Boolean(reutersStreamUrl.trim())}
+                        >
+                            <summary className="cursor-pointer text-xs font-semibold text-ink">
+                                Reuters dynamic stream (optional)
+                            </summary>
+                            <div className="mt-3">
+                                <ReutersStreamFields
+                                    reutersStreamUrl={reutersStreamUrl}
+                                    reutersStreamLabel={reutersStreamLabel}
+                                    reutersStreamExpiresAt={reutersStreamExpiresAt}
+                                    title={title}
+                                    onUrlChange={setReutersStreamUrl}
+                                    onLabelChange={setReutersStreamLabel}
+                                    onExpiresAtChange={setReutersStreamExpiresAt}
+                                    onTitleChange={setTitle}
+                                />
+                            </div>
+                        </details>
+                    ) : null}
+
+                    {canConfigureRecordedBug ? (
+                        <details
+                            className="rounded-lg border border-line bg-panel-soft p-3"
+                            open={previouslyRecordedEnabled}
+                        >
+                            <summary className="cursor-pointer text-xs font-semibold text-ink">
+                                Previously Recorded bug overlay
+                            </summary>
+                            <div className="mt-3">
+                                <PreviouslyRecordedFields
+                                    enabled={previouslyRecordedEnabled}
+                                    position={previouslyRecordedPosition}
+                                    onEnabledChange={setPreviouslyRecordedEnabled}
+                                    onPositionChange={(value) =>
+                                        setPreviouslyRecordedPosition(
+                                            recordedBugPositionValue(value),
+                                        )
+                                    }
+                                />
+                            </div>
+                        </details>
+                    ) : null}
+
+                    {selected?.slideId ? (
+                        <a
+                            className="btn-secondary justify-center"
+                            href={slidePreviewHref(selected.slideId)}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            Preview Slide
+                        </a>
+                    ) : null}
+
+                    <ScheduleImpactPreview
+                        conflict={conflict}
+                        insertPreview={insertPreview}
+                        exceedsDay={exceedsDay}
+                    />
+
+                    {conflict?.hasConflict ? (
+                        <ConflictResolutionPanel
+                            conflict={conflict}
+                            conflictMessage={conflictMessage}
+                            conflictResolution={conflictResolution}
+                            onResolutionChange={setConflictResolution}
+                            onStartAfterConflict={(seconds) =>
+                                setStartTime(formatDurationInput(seconds))
+                            }
+                        />
+                    ) : null}
+
+                    {mode === 'edit' && block ? (
+                        <BlockEditActions
+                            date={date}
+                            block={block}
+                            resizeAction={resizeAction}
+                            archiveAction={archiveAction}
+                        />
                     ) : null}
                 </div>
 
-                <p className="text-[10px] font-bold uppercase text-muted">What plays</p>
-                <div className="grid grid-cols-3 gap-2">
-                    {(
-                        [
-                            'video',
-                            'live',
-                            'slide',
-                            'image',
-                            'ad',
-                            'promo',
-                            'fallback',
-                        ] as BlockKind[]
-                    ).map((item) => (
-                        <button
-                            key={item}
-                            type="button"
-                            className={
-                                kind === item ? 'chip-active justify-center' : 'chip justify-center'
-                            }
-                            onClick={() => chooseKind(item)}
-                        >
-                            {item === 'live' ? 'Live' : typeLabel(item)}
-                        </button>
-                    ))}
-                </div>
-
-                {isLiveKind ? (
-                    <LiveObjectFields
-                        liveSourceType={liveSourceType}
-                        liveUrl={liveUrl}
-                        onSourceTypeChange={setLiveSourceType}
-                        onUrlChange={setLiveUrl}
-                    />
-                ) : (
-                    <ContentPicker
-                        kind={kind}
-                        query={query}
-                        showName={showName}
-                        availableShows={availableShows}
-                        filteredOptions={filteredOptions}
-                        selectedValue={contentValue}
-                        onQueryChange={setQuery}
-                        onShowChange={setShowName}
-                        onChooseContent={chooseContent}
-                    />
-                )}
-
-                <label className="grid gap-1 text-xs font-semibold text-muted">
-                    Block name
-                    <input
-                        name="title"
-                        required
-                        value={title}
-                        onChange={(event) => setTitle(event.target.value)}
-                        className="border border-line px-3 py-2 text-sm font-normal text-ink"
-                    />
-                </label>
-
-                <div className="grid grid-cols-2 gap-3">
-                    <div className="grid gap-1">
-                        <label
-                            className="text-xs font-semibold text-muted"
-                            htmlFor="block-clock-start"
-                        >
-                            Clock start (24 h)
-                        </label>
-                        <input
-                            id="block-clock-start"
-                            name="start_time"
-                            required
-                            value={startTime}
-                            onChange={(event) => setStartTime(event.target.value)}
-                            placeholder="13:30:00"
-                            aria-describedby="block-clock-start-help"
-                            className="border border-line px-3 py-2 text-sm font-normal text-ink"
-                        />
-                        <p
-                            id="block-clock-start-help"
-                            className="text-[11px] font-normal text-muted"
-                        >
-                            Use 24 h clock time: 09:00 = 9 AM, 13:00 = 1 PM.
+                <div className="shrink-0 border-t border-line bg-panel-soft px-5 py-3.5">
+                    {!canSave ? (
+                        <p className="mb-2.5 rounded-md border border-warn-line bg-warn-soft px-3 py-2 text-xs font-semibold text-warn-strong">
+                            Select ready content and resolve timing issues before saving.
                         </p>
-                    </div>
-                    <label className="grid gap-1 text-xs font-semibold text-muted">
-                        Block duration
-                        <input
-                            required
-                            value={duration}
-                            onChange={(event) => setDuration(event.target.value)}
-                            placeholder="30s, 57s, 1m, 2h, 01:30:00"
-                            className="border border-line px-3 py-2 text-sm font-normal text-ink"
-                        />
-                    </label>
-                </div>
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                    {[30, 57, 60, 300, 1800, 7200].map((seconds) => (
-                        <button
-                            key={seconds}
-                            type="button"
-                            className="btn-secondary min-h-8 px-2 text-xs"
-                            onClick={() => setDuration(formatDurationInput(seconds))}
-                        >
-                            {compactDurationLabel(seconds)}
+                    ) : null}
+                    <div className="flex items-center gap-2">
+                        <button type="button" className="btn-secondary" onClick={onClose}>
+                            Cancel
                         </button>
-                    ))}
+                        <SubmitButton
+                            className="btn-primary flex-1 justify-center"
+                            disabled={!canSave}
+                            pendingLabel={mode === 'add' ? 'Adding block...' : 'Saving block...'}
+                        >
+                            {mode === 'add'
+                                ? `Add clock ${formatPlayoutTimeLabel(startSeconds, true)}-${formatPlayoutTimeLabel(endSeconds, true)}`
+                                : 'Save block'}
+                        </SubmitButton>
+                    </div>
                 </div>
-
-                {exceedsDay ? (
-                    <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm font-semibold text-danger-strong">
-                        This block runs past the 24 hour day. Shorten it or start earlier.
-                    </p>
-                ) : null}
-
-                {selected?.durationSeconds ? (
-                    <p className="rounded-md border border-success-line bg-success-soft px-3 py-2 text-xs font-semibold text-success-strong">
-                        Media duration detected: {formatDurationInput(selected.durationSeconds)}.
-                        The clock end is calculated from clock start plus block duration.
-                    </p>
-                ) : null}
-
-                {adTooLong ? (
-                    <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm font-semibold text-danger-strong">
-                        Ads can be at most 5 minutes. Shorten this block or use Promo/Video.
-                    </p>
-                ) : null}
-
-                {kind === 'video' ? (
-                    <ReutersStreamFields
-                        reutersStreamUrl={reutersStreamUrl}
-                        reutersStreamLabel={reutersStreamLabel}
-                        reutersStreamExpiresAt={reutersStreamExpiresAt}
-                        title={title}
-                        onUrlChange={setReutersStreamUrl}
-                        onLabelChange={setReutersStreamLabel}
-                        onExpiresAtChange={setReutersStreamExpiresAt}
-                        onTitleChange={setTitle}
-                    />
-                ) : null}
-
-                {canConfigureRecordedBug ? (
-                    <PreviouslyRecordedFields
-                        enabled={previouslyRecordedEnabled}
-                        position={previouslyRecordedPosition}
-                        onEnabledChange={setPreviouslyRecordedEnabled}
-                        onPositionChange={(value) =>
-                            setPreviouslyRecordedPosition(recordedBugPositionValue(value))
-                        }
-                    />
-                ) : null}
-
-                <label className="grid gap-1 text-xs font-semibold text-muted">
-                    Status
-                    <select
-                        name="status"
-                        value={status}
-                        onChange={(event) => setStatus(event.target.value as ProgramStatus)}
-                        className="border border-line px-3 py-2 text-sm font-normal text-ink"
-                    >
-                        <option value="draft">Draft</option>
-                        <option value="ready">Ready</option>
-                        <option value="active">Active</option>
-                        <option value="archived">Archived</option>
-                    </select>
-                </label>
-
-                <input type="hidden" name="block_type" value={hiddenBlockType} />
-                <input type="hidden" name="asset_id" value={hiddenAssetId} />
-                <input type="hidden" name="slide_id" value={hiddenSlideId} />
-                <input
-                    type="hidden"
-                    name="live_source_type"
-                    value={isLiveKind ? liveSourceType : ''}
-                />
-                <input type="hidden" name="live_url" value={isLiveKind ? liveUrl : ''} />
-
-                {selected?.slideId ? (
-                    <a
-                        className="btn-secondary justify-center"
-                        href={slidePreviewHref(selected.slideId)}
-                    >
-                        View Slide
-                    </a>
-                ) : null}
-
-                <ScheduleImpactPreview
-                    conflict={conflict}
-                    insertPreview={insertPreview}
-                    exceedsDay={exceedsDay}
-                />
-
-                {conflict?.hasConflict ? (
-                    <ConflictResolutionPanel
-                        conflict={conflict}
-                        conflictMessage={conflictMessage}
-                        conflictResolution={conflictResolution}
-                        onResolutionChange={setConflictResolution}
-                        onStartAfterConflict={(seconds) =>
-                            setStartTime(formatDurationInput(seconds))
-                        }
-                    />
-                ) : null}
-
-                {!canSave ? (
-                    <p className="rounded-md border border-warn-line bg-warn-soft px-3 py-2 text-sm font-semibold text-warn-strong">
-                        Select ready content and resolve timing issues before saving.
-                    </p>
-                ) : null}
-
-                <button className="btn-primary justify-center" disabled={!canSave}>
-                    {mode === 'add'
-                        ? `Add clock ${formatPlayoutTimeLabel(startSeconds, true)}-${formatPlayoutTimeLabel(endSeconds, true)}`
-                        : 'Save block'}
-                </button>
             </form>
-            {mode === 'edit' && block ? (
-                <BlockEditActions
-                    date={date}
-                    block={block}
-                    resizeAction={resizeAction}
-                    archiveAction={archiveAction}
-                />
-            ) : null}
-        </section>
+        </div>
     );
 }

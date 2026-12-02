@@ -1,13 +1,21 @@
-import { CircleUserRound, MonitorPlay, RadioTower, Tv } from 'lucide-react';
+import { CircleUserRound, ExternalLink, LogOut, Tv } from 'lucide-react';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 
-import { AdminNav } from '@/components/admin/admin-nav';
+import { AdminNav, type AdminNavLabels } from '@/components/admin/admin-nav';
+import { CommandPaletteTrigger, LiveTallyBar } from '@/components/admin/live-tally-bar';
+import { LocaleSwitcher } from '@/components/admin/locale-switcher';
 import { getBroadcastStatus } from '@/lib/admin/broadcast-status';
 import { requireAdmin, revokeCurrentOperatorSession, safeAdminReturnTo } from '@/lib/auth/auth';
+import { liveOutputHref } from '@/lib/auth/output-auth';
 import { PRODUCT_DESCRIPTOR, PRODUCT_NAME } from '@/lib/brand';
-import { formatPlayoutTimeLabel } from '@/lib/helpers/time';
+import {
+    isoDateInTimezone,
+    PLAYOUT_TIMEZONE,
+    secondsSinceMidnightInTimezone,
+} from '@/lib/helpers/time';
 
 import type { ReactNode } from 'react';
 
@@ -30,7 +38,50 @@ export async function AdminShell({
         }
         throw error;
     });
-    const status = await getBroadcastStatus();
+    const [status, tNav, tShell] = await Promise.all([
+        getBroadcastStatus(),
+        getTranslations('nav'),
+        getTranslations('shell'),
+    ]);
+    const today = isoDateInTimezone(new Date(), PLAYOUT_TIMEZONE);
+    const serverSeconds = secondsSinceMidnightInTimezone(new Date(), PLAYOUT_TIMEZONE);
+
+    const navLabels: AdminNavLabels = {
+        groups: {
+            controlRoom: tNav('groups.controlRoom'),
+            programming: tNav('groups.programming'),
+            library: tNav('groups.library'),
+            operations: tNav('groups.operations'),
+        },
+        cockpit: tNav('cockpit'),
+        todayRundown: tNav('todayRundown'),
+        calendar: tNav('calendar'),
+        assets: tNav('assets'),
+        slides: tNav('slides'),
+        guests: tNav('guests'),
+        music: tNav('music'),
+        settings: tNav('settings'),
+        output: tNav('output'),
+        liveConsole: tNav('liveConsole'),
+        health: tNav('health'),
+        runbook: tNav('runbook'),
+        audit: tNav('audit'),
+        menu: tShell('menu'),
+    };
+
+    const tallyLabels = {
+        onAir: tShell('onAir'),
+        standby: tShell('standby'),
+        now: tShell('now'),
+        next: tShell('next'),
+        fallback: tShell('fallback'),
+        health: tShell('health'),
+        day: tShell('day'),
+        nothingScheduled: tShell('nothingScheduled'),
+        statusUnavailable: tShell('statusUnavailable'),
+        noNextBlock: tShell('noNextBlock'),
+        missing: tShell('missing'),
+    };
 
     async function logout() {
         'use server';
@@ -40,83 +91,87 @@ export async function AdminShell({
 
     return (
         <div className="min-h-screen bg-panel text-ink">
-            <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-line bg-panel px-4 py-5 lg:block">
-                <Link
-                    href="/admin"
-                    className="flex items-center gap-3 rounded px-2 py-2 text-base font-semibold hover:bg-panel-soft"
-                >
-                    <span className="grid h-9 w-9 place-items-center rounded bg-accent-positive text-panel">
-                        <Tv size={18} aria-hidden="true" />
-                    </span>
-                    <span>
-                        <span className="block font-display leading-tight">{PRODUCT_NAME}</span>
-                        <span className="technical-label mt-1 block text-muted">
-                            {PRODUCT_DESCRIPTOR}
+            <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-line bg-panel-soft lg:flex">
+                <div className="shrink-0 border-b border-line px-4 py-3.5">
+                    <Link
+                        href="/admin"
+                        className="flex items-center gap-3 rounded-md px-1.5 py-1 hover:bg-surface"
+                    >
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-accent-positive text-panel shadow-accent-positive-glow-strong">
+                            <Tv size={18} aria-hidden="true" />
                         </span>
-                    </span>
-                </Link>
-                <AdminNav />
-                <div className="absolute bottom-5 left-4 right-4 border-t border-line pt-4 text-xs text-muted">
-                    <div className="flex items-center gap-2">
-                        <CircleUserRound size={22} className="text-accent-positive" />
-                        <div className="min-w-0">
+                        <span className="min-w-0">
+                            <span className="block truncate font-display text-[15px] font-bold leading-tight text-ink">
+                                {PRODUCT_NAME}
+                            </span>
+                            <span className="technical-label mt-0.5 block truncate text-[10px] text-muted">
+                                {PRODUCT_DESCRIPTOR}
+                            </span>
+                        </span>
+                    </Link>
+                </div>
+
+                <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+                    <AdminNav today={today} labels={navLabels} />
+                </div>
+
+                <div className="shrink-0 border-t border-line bg-panel/60 px-3.5 py-3 text-xs text-muted">
+                    <div className="flex items-center gap-2.5">
+                        <CircleUserRound
+                            size={20}
+                            className="shrink-0 text-accent-positive"
+                            aria-hidden="true"
+                        />
+                        <div className="min-w-0 flex-1">
                             <p className="truncate font-semibold text-ink">{session.displayName}</p>
-                            <p className="technical-label mt-0.5 truncate text-muted">
+                            <p className="technical-label truncate text-[10px] text-muted">
                                 {session.handle} · {session.role}
                             </p>
                         </div>
                     </div>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                        <Link
-                            href="/admin/output"
-                            className="inline-flex min-h-8 items-center gap-2 rounded border border-line bg-surface px-2 font-semibold text-ink hover:border-line-strong"
+                    <div className="mt-2.5 flex items-center gap-1.5">
+                        <a
+                            href={liveOutputHref(false)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface px-2 text-xs font-semibold text-ink hover:bg-surface-high"
                         >
-                            <MonitorPlay size={14} aria-hidden="true" />
-                            Open output
-                        </Link>
+                            <ExternalLink size={13} aria-hidden="true" />
+                            <span>{tShell('openOutput')}</span>
+                        </a>
                         <form action={logout}>
-                            <button className="inline-flex min-h-8 items-center rounded border border-line bg-surface px-2 font-semibold text-ink hover:border-line-strong">
-                                Logout
+                            <button
+                                className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-xs font-semibold text-muted hover:border-line-strong hover:bg-surface-high hover:text-ink"
+                                title={tShell('logout')}
+                            >
+                                <LogOut size={13} aria-hidden="true" />
+                                <span>{tShell('logout')}</span>
                             </button>
                         </form>
                     </div>
                 </div>
             </aside>
+
             <main className="min-w-0 lg:pl-64">
                 <header className="sticky top-0 z-30 border-b border-line bg-panel/95 px-4 backdrop-blur lg:px-5">
-                    <div className="flex min-h-16 items-center justify-between gap-3">
-                        <div className="min-w-0">
-                            <div className="flex items-center gap-3">
-                                <AdminNav mobile />
-                                <h1 className="truncate font-display text-xl font-semibold tracking-tight">
+                    <div className="flex min-h-[60px] items-center justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2.5">
+                                <AdminNav mobile today={today} labels={navLabels} />
+                                <h1 className="truncate font-display text-lg font-semibold tracking-tight text-ink sm:text-xl">
                                     {title}
                                 </h1>
                             </div>
                             {description ? (
-                                <p className="mt-0.5 hidden max-w-3xl truncate text-xs text-muted md:block lg:text-sm">
+                                <p className="mt-0.5 hidden max-w-3xl truncate text-xs text-muted md:block">
                                     {description}
                                 </p>
                             ) : null}
                         </div>
-                        <div className="flex min-w-0 items-center gap-2">
-                            <div
-                                className={[
-                                    'hidden min-h-8 items-center gap-2 rounded border px-3 sm:flex',
-                                    status.activeTitle
-                                        ? 'border-danger-line bg-danger-soft text-danger-strong'
-                                        : 'border-success-line bg-success-soft text-success-strong',
-                                ].join(' ')}
-                            >
-                                <span
-                                    className={[
-                                        'h-2 w-2 rounded-full',
-                                        status.activeTitle ? 'bg-danger' : 'bg-success',
-                                    ].join(' ')}
-                                />
-                                <span className="technical-label">
-                                    {status.activeTitle ? 'On air' : 'Standby'}
-                                </span>
-                            </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                            <CommandPaletteTrigger label={tShell('quickJump')} />
+                            <LocaleSwitcher />
                             {actions ? (
                                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                                     {actions}
@@ -125,82 +180,28 @@ export async function AdminShell({
                         </div>
                     </div>
                 </header>
-                <BroadcastStatusStrip status={status} />
-                <div className="admin-grid min-h-[calc(100vh-105px)] min-w-0 p-3 sm:p-4 xl:p-5">
+
+                <LiveTallyBar
+                    initial={{
+                        ok: status.ok,
+                        activeTitle: status.activeTitle,
+                        nextTitle: status.nextTitle,
+                        nextSeconds: status.nextSeconds,
+                        fallbackTitle: status.fallbackTitle,
+                        health: status.health,
+                        dayStatus: status.dayStatus,
+                        serverSeconds,
+                        timezone: PLAYOUT_TIMEZONE,
+                        elapsedInBlock: null,
+                        durationSeconds: null,
+                    }}
+                    labels={tallyLabels}
+                />
+
+                <div className="min-h-[calc(100vh-105px)] min-w-0 bg-panel p-3 sm:p-4 xl:p-5">
                     {children}
                 </div>
             </main>
-        </div>
-    );
-}
-
-function BroadcastStatusStrip({
-    status,
-}: {
-    status: Awaited<ReturnType<typeof getBroadcastStatus>>;
-}) {
-    const healthTone =
-        status.health === 'ok'
-            ? 'text-success'
-            : status.health === 'fail'
-              ? 'text-danger'
-              : 'text-warn';
-
-    return (
-        <section className="border-b border-line bg-surface px-4 py-1.5 lg:px-5">
-            <div className="flex min-h-8 flex-nowrap items-center gap-x-4 overflow-x-auto text-xs">
-                <RadioTower
-                    size={14}
-                    className="shrink-0 text-accent-positive"
-                    aria-hidden="true"
-                />
-                <StatusItem
-                    label="Now"
-                    value={
-                        status.ok
-                            ? (status.activeTitle ?? 'Nothing scheduled')
-                            : 'Status unavailable'
-                    }
-                    tone={status.activeTitle ? 'ok' : 'warn'}
-                />
-                <StatusItem
-                    label="Next"
-                    value={
-                        status.nextTitle && status.nextSeconds !== null
-                            ? `${formatPlayoutTimeLabel(status.nextSeconds)} · ${status.nextTitle}`
-                            : 'No next block'
-                    }
-                    tone={status.nextTitle ? 'neutral' : 'warn'}
-                />
-                <StatusItem
-                    label="Fallback"
-                    value={status.fallbackTitle ?? 'Missing'}
-                    tone={status.fallbackTitle ? 'ok' : 'warn'}
-                />
-                <div className="ml-auto flex min-w-fit items-center gap-3 font-semibold uppercase text-muted">
-                    <span className={healthTone}>Health {status.health}</span>
-                    <span>Day {status.dayStatus}</span>
-                </div>
-            </div>
-        </section>
-    );
-}
-
-function StatusItem({
-    label,
-    value,
-    tone,
-}: {
-    label: string;
-    value: string;
-    tone: 'neutral' | 'ok' | 'warn';
-}) {
-    const toneClass = tone === 'ok' ? 'text-success' : tone === 'warn' ? 'text-warn' : 'text-ink';
-
-    return (
-        <div className="flex min-w-0 items-center gap-1.5">
-            <p className="font-bold uppercase text-muted">{label}</p>
-            <p className={`max-w-[22rem] truncate font-semibold ${toneClass}`}>{value}</p>
         </div>
     );
 }

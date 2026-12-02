@@ -1,10 +1,15 @@
+import { ChevronDown, Eye, Plus, UserPlus } from 'lucide-react';
+
 import { AdminShell } from '@/components/admin/admin-shell';
+import { ConfirmSubmitButton } from '@/components/forms/confirm-submit-button';
 import { CsrfInput } from '@/components/forms/csrf-input';
 import { CsrfRefreshingForm } from '@/components/forms/csrf-refreshing-form';
+import { SubmitButton } from '@/components/forms/submit-button';
 import { MediaFilePicker } from '@/components/media/media-file-picker';
+import { EmptyState, Field, FormHeader, MetricTile } from '@/components/ui';
 import { StatusPill } from '@/components/ui/status-pill';
-import { EmptyState, Field, FormHeader } from '@/components/ui';
 import { getGuests, getSlides } from '@/lib/data';
+import { slidePreviewHref } from '@/lib/helpers/slide-preview';
 import {
     archiveGuest,
     archiveGuestPlate,
@@ -13,7 +18,6 @@ import {
     updateGuest,
     updateGuestPlate,
 } from '@/lib/mutations';
-import { slidePreviewHref } from '@/lib/helpers/slide-preview';
 
 import type { GuestStatus } from '@/lib/types';
 
@@ -91,66 +95,88 @@ export default async function GuestsPage() {
     return (
         <AdminShell
             title="Guests"
-            description="Editorial guest records used by the on-air guest lineup plate."
+            description="Editorial guest records and reusable Guest Lineup plates for on-air rotation."
         >
-            <section className="surface-panel mb-5 p-4">
-                <FormHeader
-                    title="Guest lineup source"
-                    detail="Guests marked Ready are shown by the Guest Lineup system slide. Drafts stay out of playout."
+            <section className="mb-5 grid gap-3 md:grid-cols-3">
+                <MetricTile
+                    label="Ready guests"
+                    value={String(readyGuests.length)}
+                    detail="Eligible for lineup plates"
+                    tone="ok"
                 />
-                <div className="mt-4 grid gap-3 md:grid-cols-3">
-                    <Metric label="Ready" value={String(readyGuests.length)} />
-                    <Metric label="Total" value={String(guests.length)} />
-                    <Metric label="Rotation" value="9s" />
-                </div>
-            </section>
-
-            <section className="mb-5">
-                <form action={addGuest} className="surface-panel grid gap-3 p-4 lg:grid-cols-4">
-                    <div className="lg:col-span-4">
-                        <FormHeader
-                            title="Add guest"
-                            detail="Use real photo URLs when possible. The plate falls back to initials if the image is missing."
-                        />
-                    </div>
-                    <GuestFields />
-                    <button className="btn-primary lg:col-span-4">Add guest</button>
-                </form>
-            </section>
-
-            <section className="surface-panel mb-5 p-4">
-                <FormHeader
-                    title="Guest plates"
-                    detail="Create individual Guest Lineup plates. Each plate keeps its own selected guests and order."
+                <MetricTile
+                    label="Total records"
+                    value={String(guests.length)}
+                    detail={`${guestPlates.length} lineup plate${guestPlates.length === 1 ? '' : 's'}`}
+                    tone="info"
                 />
-                <form action={addPlate} className="mt-4 grid gap-3 lg:grid-cols-[1fr_130px_130px]">
-                    <input
-                        name="title"
-                        required
-                        placeholder="Plate title"
-                        className="border border-line px-3 py-2 text-sm"
-                    />
-                    <input
-                        name="default_duration_seconds"
-                        type="number"
-                        min="1"
-                        defaultValue="30"
-                        className="border border-line px-3 py-2 text-sm"
-                    />
-                    <select
-                        name="status"
-                        defaultValue="ready"
-                        className="border border-line px-3 py-2 text-sm"
-                    >
-                        <option value="ready">Ready</option>
-                        <option value="draft">Draft</option>
-                    </select>
-                    <GuestCheckboxes guests={readyGuests} />
-                    <button className="btn-primary lg:col-span-3">Create guest plate</button>
-                </form>
+                <MetricTile
+                    label="Plate rotation"
+                    value="9s"
+                    detail="Per guest card on air"
+                />
             </section>
 
+            {/* Guest Lineup Plates — catalog first */}
             <section className="surface-panel mb-5 overflow-hidden">
+                <div className="border-b border-line bg-panel-soft p-4">
+                    <FormHeader
+                        title="Guest Lineup plates"
+                        detail="Create individual Guest Lineup plates. Each plate preserves its own selected guests and order."
+                    />
+                </div>
+                <details className="group border-b border-line" open={guestPlates.length === 0}>
+                    <summary className="flex cursor-pointer list-none items-center justify-between bg-surface px-4 py-3 text-sm font-semibold text-accent-positive hover:bg-surface-high marker:hidden">
+                        <span className="inline-flex items-center gap-2">
+                            <Plus size={15} aria-hidden="true" />
+                            New guest plate
+                        </span>
+                        <ChevronDown
+                            size={15}
+                            aria-hidden="true"
+                            className="text-muted transition-transform group-open:rotate-180"
+                        />
+                    </summary>
+                    <form
+                        action={addPlate}
+                        className="grid gap-3 border-t border-line bg-panel-soft p-4 lg:grid-cols-[1fr_140px_140px]"
+                    >
+                        <Field label="Plate title">
+                            <input
+                                name="title"
+                                required
+                                placeholder="Morning Show Lineup"
+                                className="px-3 py-2 text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="Duration (sec)">
+                            <input
+                                name="default_duration_seconds"
+                                type="number"
+                                min="1"
+                                defaultValue="30"
+                                className="px-3 py-2 font-technical text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="Status">
+                            <select
+                                name="status"
+                                defaultValue="ready"
+                                className="px-3 py-2 text-sm font-normal"
+                            >
+                                <option value="ready">Ready</option>
+                                <option value="draft">Draft</option>
+                            </select>
+                        </Field>
+                        <GuestCheckboxes guests={readyGuests} />
+                        <div className="lg:col-span-3">
+                            <SubmitButton className="btn-primary" pendingLabel="Creating plate...">
+                                Create guest plate
+                            </SubmitButton>
+                        </div>
+                    </form>
+                </details>
+
                 {guestPlates.map((plate) => {
                     const selectedIds = guestIdsFromMetadata(plate.metadata);
 
@@ -158,48 +184,65 @@ export default async function GuestsPage() {
                         <div key={plate.id} className="border-b border-line p-4 last:border-b-0">
                             <form
                                 action={savePlate}
-                                className="grid gap-3 lg:grid-cols-[1fr_130px_130px_90px]"
+                                className="grid gap-3 lg:grid-cols-[1fr_140px_140px_auto]"
                             >
                                 <input type="hidden" name="slide_id" value={plate.id} />
-                                <input
-                                    name="title"
-                                    required
-                                    defaultValue={plate.title}
-                                    className="border border-line px-3 py-2 text-sm"
-                                />
-                                <input
-                                    name="default_duration_seconds"
-                                    type="number"
-                                    min="1"
-                                    defaultValue={plate.defaultDurationSeconds ?? 30}
-                                    className="border border-line px-3 py-2 text-sm"
-                                />
-                                <select
-                                    name="status"
-                                    defaultValue={plate.status}
-                                    className="border border-line px-3 py-2 text-sm"
-                                >
-                                    <option value="ready">Ready</option>
-                                    <option value="draft">Draft</option>
-                                    <option value="archived">Archived</option>
-                                </select>
-                                <a
-                                    className="btn-secondary justify-center"
-                                    href={slidePreviewHref(plate.id)}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                >
-                                    View
-                                </a>
+                                <Field label="Plate title">
+                                    <input
+                                        name="title"
+                                        required
+                                        defaultValue={plate.title}
+                                        className="px-3 py-2 text-sm font-normal"
+                                    />
+                                </Field>
+                                <Field label="Duration (sec)">
+                                    <input
+                                        name="default_duration_seconds"
+                                        type="number"
+                                        min="1"
+                                        defaultValue={plate.defaultDurationSeconds ?? 30}
+                                        className="px-3 py-2 font-technical text-sm font-normal"
+                                    />
+                                </Field>
+                                <Field label="Status">
+                                    <select
+                                        name="status"
+                                        defaultValue={plate.status}
+                                        className="px-3 py-2 text-sm font-normal"
+                                    >
+                                        <option value="ready">Ready</option>
+                                        <option value="draft">Draft</option>
+                                        <option value="archived">Archived</option>
+                                    </select>
+                                </Field>
+                                <div className="flex items-end">
+                                    <a
+                                        className="btn-secondary w-full justify-center gap-1.5"
+                                        href={slidePreviewHref(plate.id)}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    >
+                                        <Eye size={14} aria-hidden="true" />
+                                        Preview
+                                    </a>
+                                </div>
                                 <GuestCheckboxes
                                     guests={selectableGuests}
                                     selectedIds={selectedIds}
                                 />
                                 <div className="flex flex-wrap gap-2 lg:col-span-4">
-                                    <button className="btn-primary">Save plate</button>
-                                    <button formAction={removePlate} className="btn-secondary">
+                                    <SubmitButton className="btn-primary" pendingLabel="Saving...">
+                                        Save plate
+                                    </SubmitButton>
+                                    <ConfirmSubmitButton
+                                        title={`Archive ${plate.title}?`}
+                                        message="Archive this Guest Lineup plate? It will be hidden from normal scheduling."
+                                        confirmLabel="Archive"
+                                        formAction={removePlate}
+                                        className="btn-danger"
+                                    >
                                         Archive
-                                    </button>
+                                    </ConfirmSubmitButton>
                                 </div>
                             </form>
                         </div>
@@ -208,69 +251,122 @@ export default async function GuestsPage() {
                 {guestPlates.length === 0 ? (
                     <div className="p-4">
                         <EmptyState title="No guest plates yet">
-                            Create one plate per lineup, then schedule it like any other graphic.
+                            Create one plate per lineup above, then schedule it like any other
+                            graphic.
                         </EmptyState>
                     </div>
                 ) : null}
             </section>
 
+            {/* Guest Directory — catalog first */}
             <section className="surface-panel overflow-hidden">
-                {guests.map((guest) => (
-                    <div key={guest.id} className="border-b border-line p-4 last:border-b-0">
-                        <form action={saveGuest} className="grid gap-3 lg:grid-cols-4">
-                            <input type="hidden" name="id" value={guest.id} />
-                            <div className="flex min-w-0 items-center gap-3 lg:col-span-4">
-                                <div
-                                    className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-panel-soft text-sm font-black"
-                                    style={{ border: `3px solid ${safeColor(guest.color)}` }}
-                                >
-                                    {guest.photoUrl ? (
-                                        <img
-                                            src={guest.photoUrl}
-                                            alt=""
-                                            className="h-full w-full object-cover"
-                                        />
-                                    ) : (
-                                        initialsFor(guest.name)
-                                    )}
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <p className="truncate font-semibold">{guest.name}</p>
-                                    <p className="truncate text-sm text-muted">
-                                        {[guest.role, guest.company, guest.program]
-                                            .filter(Boolean)
-                                            .join(' · ') || 'No details'}
-                                    </p>
-                                </div>
-                                <StatusPill status={guest.status} />
-                            </div>
-                            <GuestFields guest={guest} />
-                            <div className="flex flex-wrap gap-2 lg:col-span-4">
-                                <button className="btn-primary">Save</button>
-                                <button formAction={removeGuest} className="btn-secondary">
-                                    Archive
-                                </button>
-                            </div>
-                        </form>
-                        <div className="mt-4 grid gap-3 lg:grid-cols-2">
-                            <GuestMediaUploadForm
-                                guestId={guest.id}
-                                kind="photo"
-                                title={`${guest.name} photo`}
-                            />
-                            <GuestMediaUploadForm
-                                guestId={guest.id}
-                                kind="video"
-                                title={`${guest.name} video`}
-                            />
+                <div className="border-b border-line bg-panel-soft p-4">
+                    <FormHeader
+                        title="Guest directory"
+                        detail="Guests marked Ready appear in lineup pickers. Drafts stay out of playout."
+                    />
+                </div>
+                <details className="group border-b border-line" open={guests.length === 0}>
+                    <summary className="flex cursor-pointer list-none items-center justify-between bg-surface px-4 py-3 text-sm font-semibold text-accent-positive hover:bg-surface-high marker:hidden">
+                        <span className="inline-flex items-center gap-2">
+                            <UserPlus size={15} aria-hidden="true" />
+                            Add new guest
+                        </span>
+                        <ChevronDown
+                            size={15}
+                            aria-hidden="true"
+                            className="text-muted transition-transform group-open:rotate-180"
+                        />
+                    </summary>
+                    <form
+                        action={addGuest}
+                        className="grid gap-3 border-t border-line bg-panel-soft p-4 lg:grid-cols-4"
+                    >
+                        <GuestFields />
+                        <div className="lg:col-span-4">
+                            <SubmitButton className="btn-primary" pendingLabel="Adding guest...">
+                                Add guest
+                            </SubmitButton>
                         </div>
-                    </div>
+                    </form>
+                </details>
+
+                {guests.map((guest) => (
+                    <details
+                        key={guest.id}
+                        className="group border-b border-line last:border-b-0"
+                    >
+                        <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface-high marker:hidden">
+                            <div
+                                className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md bg-panel-soft text-xs font-black text-ink"
+                                style={{ border: `2px solid ${safeColor(guest.color)}` }}
+                            >
+                                {guest.photoUrl ? (
+                                    <img
+                                        src={guest.photoUrl}
+                                        alt=""
+                                        className="h-full w-full object-cover"
+                                    />
+                                ) : (
+                                    initialsFor(guest.name)
+                                )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate font-semibold text-ink">{guest.name}</p>
+                                <p className="truncate text-xs text-muted">
+                                    {[guest.role, guest.company, guest.program]
+                                        .filter(Boolean)
+                                        .join(' · ') || 'No details'}
+                                </p>
+                            </div>
+                            <StatusPill status={guest.status} />
+                            <span className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink group-open:bg-surface-selected-positive group-open:text-info-strong">
+                                Edit
+                                <ChevronDown
+                                    size={13}
+                                    aria-hidden="true"
+                                    className="transition-transform group-open:rotate-180"
+                                />
+                            </span>
+                        </summary>
+                        <div className="border-t border-line bg-panel-soft p-4">
+                            <form action={saveGuest} className="grid gap-3 lg:grid-cols-4">
+                                <input type="hidden" name="id" value={guest.id} />
+                                <GuestFields guest={guest} />
+                                <div className="flex flex-wrap gap-2 lg:col-span-4">
+                                    <SubmitButton className="btn-primary" pendingLabel="Saving...">
+                                        Save guest
+                                    </SubmitButton>
+                                    <ConfirmSubmitButton
+                                        title={`Archive ${guest.name}?`}
+                                        message="Archive this guest record? They will be removed from active lineup pickers."
+                                        confirmLabel="Archive"
+                                        formAction={removeGuest}
+                                        className="btn-danger"
+                                    >
+                                        Archive
+                                    </ConfirmSubmitButton>
+                                </div>
+                            </form>
+                            <div className="mt-4 grid gap-3 lg:grid-cols-2">
+                                <GuestMediaUploadForm
+                                    guestId={guest.id}
+                                    kind="photo"
+                                    title={`${guest.name} photo`}
+                                />
+                                <GuestMediaUploadForm
+                                    guestId={guest.id}
+                                    kind="video"
+                                    title={`${guest.name} video`}
+                                />
+                            </div>
+                        </div>
+                    </details>
                 ))}
                 {guests.length === 0 ? (
                     <div className="p-4">
                         <EmptyState title="No guests yet">
-                            Add the first guest, then create or schedule the Guest Lineup system
-                            slide.
+                            Add the first guest above, then create or schedule a Guest Lineup plate.
                         </EmptyState>
                     </div>
                 ) : null}
@@ -289,7 +385,7 @@ function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[
                     name="name"
                     required
                     defaultValue={guest?.name ?? ''}
-                    className="border border-line px-3 py-2 text-sm"
+                    className="px-3 py-2 text-sm font-normal"
                     placeholder="Guest name"
                 />
             </Field>
@@ -297,7 +393,7 @@ function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[
                 <input
                     name="role"
                     defaultValue={guest?.role ?? ''}
-                    className="border border-line px-3 py-2 text-sm"
+                    className="px-3 py-2 text-sm font-normal"
                     placeholder="Founder, analyst, host..."
                 />
             </Field>
@@ -305,7 +401,7 @@ function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[
                 <input
                     name="company"
                     defaultValue={guest?.company ?? ''}
-                    className="border border-line px-3 py-2 text-sm"
+                    className="px-3 py-2 text-sm font-normal"
                     placeholder="Company"
                 />
             </Field>
@@ -313,7 +409,7 @@ function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[
                 <select
                     name="status"
                     defaultValue={guest?.status ?? 'ready'}
-                    className="border border-line px-3 py-2 text-sm"
+                    className="px-3 py-2 text-sm font-normal"
                 >
                     <option value="ready">Ready</option>
                     <option value="draft">Draft</option>
@@ -324,7 +420,7 @@ function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[
                 <input
                     name="host"
                     defaultValue={guest?.host ?? ''}
-                    className="border border-line px-3 py-2 text-sm"
+                    className="px-3 py-2 text-sm font-normal"
                     placeholder="Broadcast Planner host"
                 />
             </Field>
@@ -332,7 +428,7 @@ function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[
                 <input
                     name="program"
                     defaultValue={guest?.program ?? ''}
-                    className="border border-line px-3 py-2 text-sm"
+                    className="px-3 py-2 text-sm font-normal"
                     placeholder="Opening Bell"
                 />
             </Field>
@@ -340,7 +436,7 @@ function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[
                 <select
                     name="category"
                     defaultValue={guest?.category ?? 'markets'}
-                    className="border border-line px-3 py-2 text-sm"
+                    className="px-3 py-2 text-sm font-normal"
                 >
                     {CATEGORIES.map((category) => (
                         <option key={category} value={category}>
@@ -349,12 +445,12 @@ function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[
                     ))}
                 </select>
             </Field>
-            <Field label="Appearance time" hint="24-hour clock from the browser datetime picker.">
+            <Field label="Appearance time" hint="24-hour clock from browser datetime picker.">
                 <input
                     name="appearance_at"
                     type="datetime-local"
                     defaultValue={toLocalInputValue(guest?.appearanceAt)}
-                    className="border border-line px-3 py-2 text-sm"
+                    className="px-3 py-2 font-technical text-sm font-normal"
                 />
             </Field>
             <Field label="Photo URL" className="lg:col-span-2">
@@ -362,7 +458,7 @@ function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[
                     name="photo_url"
                     type="url"
                     defaultValue={guest?.photoUrl ?? ''}
-                    className="border border-line px-3 py-2 text-sm"
+                    className="px-3 py-2 text-sm font-normal"
                     placeholder="https://... or upload below"
                 />
             </Field>
@@ -371,7 +467,7 @@ function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[
                     name="video_url"
                     type="url"
                     defaultValue={guest?.videoUrl ?? ''}
-                    className="border border-line px-3 py-2 text-sm"
+                    className="px-3 py-2 text-sm font-normal"
                     placeholder="https://... or upload below"
                 />
             </Field>
@@ -380,7 +476,7 @@ function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[
                     name="color"
                     type="color"
                     defaultValue={safeColor(guest?.color)}
-                    className="h-10 border border-line px-2 py-1"
+                    className="h-10 w-full cursor-pointer rounded-md border border-line-strong bg-surface px-1.5 py-1"
                 />
             </Field>
             <Field label="Order">
@@ -388,7 +484,7 @@ function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[
                     name="sort_order"
                     type="number"
                     defaultValue={guest?.sortOrder ?? 0}
-                    className="border border-line px-3 py-2 text-sm"
+                    className="px-3 py-2 font-technical text-sm font-normal"
                 />
             </Field>
         </>
@@ -405,20 +501,23 @@ function GuestCheckboxes({
     const selected = new Set(selectedIds);
 
     return (
-        <div className="grid gap-2 rounded-md border border-line bg-panel-soft p-3 lg:col-span-full">
-            <p className="text-xs font-bold uppercase text-muted">Guests in this plate</p>
+        <div className="grid gap-2.5 rounded-lg border border-line bg-surface p-3.5 lg:col-span-full">
+            <p className="technical-label text-[10px] text-muted">Guests in this plate</p>
             <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
                 {guests.map((guest) => (
-                    <label key={guest.id} className="flex min-w-0 items-center gap-2 text-sm">
+                    <label
+                        key={guest.id}
+                        className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md border border-line bg-panel-soft px-2.5 py-2 text-sm hover:border-line-strong hover:bg-surface-high"
+                    >
                         <input
                             type="checkbox"
                             name="guest_ids"
                             value={guest.id}
                             defaultChecked={selected.has(guest.id)}
                         />
-                        <span className="min-w-0 truncate">
+                        <span className="min-w-0 truncate text-ink">
                             {guest.name}{' '}
-                            <span className="text-muted">
+                            <span className="text-xs text-muted">
                                 {[
                                     guest.program,
                                     guest.category,
@@ -432,7 +531,7 @@ function GuestCheckboxes({
                 ))}
             </div>
             {guests.length === 0 ? (
-                <p className="text-sm text-muted">No ready guests yet.</p>
+                <p className="text-xs text-muted">No ready guests yet.</p>
             ) : null}
         </div>
     );
@@ -452,7 +551,7 @@ function GuestMediaUploadForm({
             action="/api/guests/upload"
             method="post"
             encType="multipart/form-data"
-            className="rounded-md border border-line bg-panel-soft p-3"
+            className="rounded-lg border border-line bg-surface p-3.5"
         >
             <CsrfInput />
             <input type="hidden" name="guest_id" value={guestId} />
@@ -475,15 +574,6 @@ function GuestMediaUploadForm({
                 </button>
             </div>
         </CsrfRefreshingForm>
-    );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="rounded-md border border-line bg-panel-soft p-3">
-            <p className="text-xs font-bold uppercase text-muted">{label}</p>
-            <p className="mt-1 text-2xl font-semibold">{value}</p>
-        </div>
     );
 }
 
@@ -554,5 +644,5 @@ function initialsFor(name: string) {
 }
 
 function safeColor(value?: string | null) {
-    return /^#[0-9a-f]{6}$/i.test(value ?? '') ? value! : '#f7931a';
+    return /^#[0-9a-f]{6}$/i.test(value ?? '') ? value! : '#38bdf8';
 }

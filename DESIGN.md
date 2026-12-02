@@ -1,71 +1,61 @@
-# Obsidian Broadcast — Admin Design System
+# Carbon Precision & Cyan-Tally — Admin Design System
 
-Updated 2026-07-29. Source references: `stitch_media_production_suite.zip`, especially
-`obsidian_broadcast/DESIGN.md`. This file is the implementation source of truth.
+Updated 2026-12-02. Implementation source of truth for the Broadcast Planner operator console.
 
 ## Direction
 
-Industrial broadcast instrument for operators working under time pressure. The interface favors
-fast scanning, explicit signal state and dense workspaces over decorative cards. Dark-only.
+Precision broadcast control instrument engineered for operators working under live time pressure.
+Dark-only carbon elevation layers with subtle top-edge lighting, crisp 1px borders, electric cyan
+interaction focus, and high-contrast physical tally indicators.
 
-Recognition anchor: persistent on-air strip, monospaced timecodes and edge-to-edge technical panels.
+Recognition anchor: persistent live Master Tally Bar (live clock + ON AIR tally + countdown),
+keyboard Command Palette (`⌘K`), monospaced tabular timecodes, and dense scannable rundowns.
 
 ## Tokens
 
-Tokens live as CSS variables in `app/globals.css` and are exposed through semantic Tailwind names.
-Component code must not introduce raw colors.
+Tokens live as CSS custom properties in `app/globals.css` and are exposed through semantic Tailwind
+names in `tailwind.config.ts`. Component code must not introduce raw hex or arbitrary color classes.
 
-| Role           | Value     | Usage                       |
-| -------------- | --------- | --------------------------- |
-| Floor          | `#0a0a0a` | App background, video stage |
-| Surface low    | `#131313` | Sidebar, rails              |
-| Surface        | `#1e1e1e` | Panels, controls            |
-| Surface high   | `#2a2a2a` | Hover and selected rows     |
-| Overlay        | `#353534` | Drawers, popovers           |
-| Primary        | `#8fb3ff` | Actions, focus, selection   |
-| Primary strong | `#4d8eff` | High-emphasis interaction   |
-| Secondary      | `#d0bcff` | Creative/graphics context   |
-| Ready          | `#10b981` | Healthy, ready, standby     |
-| Recording      | `#f59e0b` | Warning and recording       |
-| Live           | `#ef4444` | On-air and destructive only |
+| Role             | Value     | Usage                                    |
+| ---------------- | --------- | ---------------------------------------- |
+| Floor            | `#090b0e` | App canvas, deep stage                   |
+| Rail / Low       | `#101318` | Sidebar, secondary wells, table headers  |
+| Surface          | `#161b22` | Primary cards, panels, controls          |
+| Surface Elevated | `#1f2631` | Hover states, active rows, raised inputs |
+| Overlay          | `#283140` | Drawers, popovers, command palette       |
+| Primary (Cyan)   | `#38bdf8` | Primary actions, focus rings, selection  |
+| Primary Hover    | `#0ea5e9` | Active / hovered primary CTA             |
+| Creative         | `#a78bfa` | Graphics / slides / creative templates   |
+| Ready (Emerald)  | `#10b981` | Healthy, ready, standby                  |
+| Cue (Amber)      | `#f59e0b` | Warnings, gaps, review required          |
+| Tally Live (Red) | `#dc2626` | ON AIR tally & destructive only (white text `#ffffff`) |
 
-Green, amber and red are status colors. They must not represent ordinary navigation or primary
-actions.
+Status colors (emerald, amber, red) never represent ordinary navigation or standard actions.
+ON AIR / destructive surfaces always pair dark crimson (`#dc2626`) with crisp white text (`#ffffff`)
+or translucent `danger-soft` with bright `#fca5a5` text to guarantee WCAG AA/AAA contrast.
 
 ## Typography
 
-- Display: Hanken Grotesk 600–700 for page and panel titles.
-- UI: Inter 400–700 for controls and prose.
-- Technical: JetBrains Mono 400–700 for timecodes, identifiers and machine state.
-- Labels use uppercase, 11px, 0.08em tracking.
+- Display: **Space Grotesk** 500–700 for page titles, panel headings, and hero time readouts.
+- UI: **Plus Jakarta Sans** 400–700 for controls, labels, forms, and prose.
+- Technical: **JetBrains Mono** 400–700 (`tabular-nums`) for timecodes, clocks, durations, and IDs.
+- Eyebrows / technical labels: uppercase, 11px, `0.08em` tracking.
 
-## Layout
+## Layout & Affordances
 
-- Desktop: fixed 256px sidebar, 64px topbar and persistent status strip.
-- Workspaces use edge-to-edge panels separated by 1px borders.
-- 4px base rhythm; normal panel padding 12–16px.
-- Tablet: sidebar becomes a menu and secondary panels stack or become drawers.
-- Mobile is an access fallback, not the primary operating target.
-
-## Components
-
-- Panels use tonal separation and borders, not heavy shadows.
-- Tables and queues use dense 56–64px rows with a blue left edge for selection.
-- Inspectors open on the right and retain context.
-- Buttons use 4px radii; status chips may be pill-shaped.
-- Time-sensitive controls show their current state and require confirmation when destructive.
-- Empty states name the next valid action.
+- Desktop: fixed 256px sidebar, 60px topbar, live Master Tally Bar (`z-30`), and generous viewport-first workspace.
+- Strict z-index scale: sub-sticky `z-20`, topbar `z-30`, sidebar `z-40`, drawers/modals `z-50`, toasts `z-[70]`.
+- Every clickable surface shows `cursor-pointer`, distinct hover elevation/border shift, and visible cyan focus ring.
+- All destructive actions require an accessible `ConfirmDialog` (never `window.confirm()`).
+- All form fields render explicit visible `<label>` elements (never placeholder-only inputs).
+- All async form submits expose pending state via `SubmitButton` and user feedback via `Toast`.
 
 ## Motion and Accessibility
 
-- Motion is limited to live/recording pulses, drawer transitions and direct interaction feedback.
-- All animation is disabled by `prefers-reduced-motion`.
-- Focus uses the primary blue token and remains visible on every interactive element.
-- Preserve keyboard drag-and-drop, modal focus handling, semantic labels and WCAG AA contrast.
+- Motion is purposeful and brief (150–220ms ease-out), disabled globally under `prefers-reduced-motion: reduce`.
+- Keyboard navigation (`⌘K` command palette, `Esc` dismiss, focus traps in drawers/dialogs, keyboard DnD) is mandatory.
 
 ## Boundaries
 
 - Admin UI changes must not leak into `/output/*` broadcast plates.
-- Keep existing API, auth, server-action and route contracts unless a product change explicitly
-  requires otherwise.
-- No decorative controls without working behavior.
+- Preserve existing API, auth, server-action, i18n, and route contracts.

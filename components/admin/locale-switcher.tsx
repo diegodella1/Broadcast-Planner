@@ -24,7 +24,7 @@ export function LocaleSwitcher() {
         <div
             role="group"
             aria-label="Language"
-            className="inline-flex items-center gap-0.5 rounded-md bg-surface-elevated-2 p-0.5"
+            className="inline-flex h-8 items-center gap-0.5 rounded-md border border-line bg-surface p-0.5"
         >
             {locales.map((loc) => {
                 const active = loc === current;
@@ -36,11 +36,11 @@ export function LocaleSwitcher() {
                         onClick={() => switchTo(loc)}
                         aria-pressed={active}
                         className={clsx(
-                            'rounded px-2 py-1 text-xs font-medium uppercase tracking-wide transition-colors',
+                            'rounded px-2 py-1 font-technical text-[11px] font-semibold uppercase tracking-wide transition-colors',
                             'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-positive',
                             active
-                                ? 'bg-surface-selected-positive text-accent-positive'
-                                : 'text-white/60 hover:text-white/90',
+                                ? 'bg-surface-selected-positive text-info-strong'
+                                : 'text-muted hover:bg-surface-high hover:text-ink',
                         )}
                     >
                         {loc}

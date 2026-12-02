@@ -1,11 +1,24 @@
-import { Archive, CheckCircle2, CirclePlus, Eye, Library, Sparkles, Youtube } from 'lucide-react';
+import {
+    Archive,
+    ChevronDown,
+    CirclePlus,
+    Eye,
+    Plus,
+    Youtube,
+} from 'lucide-react';
+import { eq, ne } from 'drizzle-orm';
 
 import { AdminShell } from '@/components/admin/admin-shell';
+import { ConfirmSubmitButton } from '@/components/forms/confirm-submit-button';
+import { SubmitButton } from '@/components/forms/submit-button';
 import { FallbackSetsPanel } from '@/components/slides/fallback-sets-panel';
+import { EmptyState, Field, FormHeader, MetricTile } from '@/components/ui';
 import { StatusPill } from '@/components/ui/status-pill';
-import { EmptyState, FormHeader } from '@/components/ui';
 import { getAssets, getSlides } from '@/lib/data';
+import { getDb } from '@/lib/db/client';
+import { programBlocks, scheduledLayers } from '@/lib/db/schema';
 import { getGlobalFallbackCarousel } from '@/lib/fallback-carousel';
+import { slidePreviewHref } from '@/lib/helpers/slide-preview';
 import {
     activateFallbackCarouselSet,
     archiveSlideAsset,
@@ -16,12 +29,9 @@ import {
     saveFallbackCarouselSet,
     updateWeatherPlate,
 } from '@/lib/mutations';
-import { slidePreviewHref } from '@/lib/helpers/slide-preview';
 import { SLIDE_TEMPLATES, type SlideTemplateEntry } from '@/lib/slides/registry';
 import { getYouTubeSlideConfig, isYouTubeSlide } from '@/lib/slides/youtube';
-import { eq, ne } from 'drizzle-orm';
-import { getDb } from '@/lib/db/client';
-import { programBlocks, scheduledLayers } from '@/lib/db/schema';
+
 import type { SlideAsset } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -287,22 +297,34 @@ export default async function SlidesPage() {
 
     return (
         <AdminShell
-            title="Graphics"
-            description="Broadcast-ready plates grouped by what is current, missing, custom or legacy."
+            title="Graphics & Plates"
+            description="Broadcast-ready data plates, weather cards, YouTube slides and fallback carousels."
         >
-            <section className="mb-5 grid gap-3 md:grid-cols-4">
-                <MetricCard
-                    icon={Sparkles}
+            <section className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <MetricTile
                     label="Current templates"
-                    value={SLIDE_TEMPLATES.length}
+                    value={String(SLIDE_TEMPLATES.length)}
+                    detail="Supported system plates"
+                    tone="info"
                 />
-                <MetricCard
-                    icon={CheckCircle2}
+                <MetricTile
                     label="Ready in library"
-                    value={activeByTemplate.size}
+                    value={String(activeByTemplate.size)}
+                    detail="Initialized templates"
+                    tone="ok"
                 />
-                <MetricCard icon={CirclePlus} label="Missing" value={missingPresets.length} />
-                <MetricCard icon={Archive} label="Legacy active" value={legacySlides.length} />
+                <MetricTile
+                    label="Missing"
+                    value={String(missingPresets.length)}
+                    detail="Available to create"
+                    tone={missingPresets.length ? 'warn' : 'ok'}
+                />
+                <MetricTile
+                    label="Legacy active"
+                    value={String(legacySlides.length)}
+                    detail="Outside current set"
+                    tone={legacySlides.length ? 'warn' : 'neutral'}
+                />
             </section>
 
             <FallbackSetsPanel
@@ -318,20 +340,26 @@ export default async function SlidesPage() {
                 <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                     <FormHeader
                         title="Current system plates"
-                        detail="These are the supported plates for scheduling. Create missing plates once, then schedule them from the daily rundown."
+                        detail="Supported plates for daily scheduling. Create missing plates once, then schedule them from the rundown."
                     />
-                    <form action={addAllSystemSlides}>
-                        <button className="btn-primary">Create missing plates</button>
-                    </form>
+                    {missingPresets.length > 0 ? (
+                        <form action={addAllSystemSlides}>
+                            <SubmitButton className="btn-primary" pendingLabel="Creating...">
+                                Create missing plates ({missingPresets.length})
+                            </SubmitButton>
+                        </form>
+                    ) : null}
                 </div>
                 <div className="mt-5 grid gap-4">
                     {TEMPLATE_GROUPS.map((group) => (
                         <section
                             key={group.title}
-                            className="rounded-md border border-line bg-panel-soft p-3"
+                            className="rounded-lg border border-line bg-panel-soft p-3.5"
                         >
                             <div className="mb-3">
-                                <h2 className="text-sm font-semibold">{group.title}</h2>
+                                <h2 className="font-display text-sm font-semibold text-ink">
+                                    {group.title}
+                                </h2>
                                 <p className="text-xs text-muted">{group.detail}</p>
                             </div>
                             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -365,63 +393,93 @@ export default async function SlidesPage() {
                 </div>
             </section>
 
-            <section className="surface-panel mb-5 overflow-hidden">
-                <div className="border-b border-line p-4">
+            {/* Weather plates — catalog-first with collapsible creator */}
+            <section id="weather" className="surface-panel mb-5 overflow-hidden">
+                <div className="border-b border-line bg-panel-soft p-4">
                     <FormHeader
                         title="Weather plates"
-                        detail="Create multiple city-specific Weather plates. Each plate keeps its own city name, latitude and longitude."
+                        detail="City-specific Weather cards. Each plate stores its own city name, latitude and longitude."
                     />
                 </div>
-                <form
-                    action={addWeatherPlate}
-                    className="grid gap-3 border-b border-line p-4 lg:grid-cols-[1fr_1fr_130px_130px_110px_110px]"
-                >
-                    <input
-                        name="title"
-                        required
-                        placeholder="Plate title"
-                        className="border border-line px-3 py-2 text-sm"
-                    />
-                    <input
-                        name="location_name"
-                        required
-                        placeholder="City label"
-                        className="border border-line px-3 py-2 text-sm"
-                    />
-                    <input
-                        name="lat"
-                        required
-                        type="number"
-                        step="any"
-                        min="-90"
-                        max="90"
-                        placeholder="Lat"
-                        className="border border-line px-3 py-2 text-sm"
-                    />
-                    <input
-                        name="lon"
-                        required
-                        type="number"
-                        step="any"
-                        min="-180"
-                        max="180"
-                        placeholder="Lon"
-                        className="border border-line px-3 py-2 text-sm"
-                    />
-                    <input
-                        name="default_duration_seconds"
-                        type="number"
-                        min="1"
-                        defaultValue="30"
-                        className="border border-line px-3 py-2 text-sm"
-                        aria-label="Duration seconds"
-                    />
-                    <select name="status" className="border border-line px-3 py-2 text-sm">
-                        <option value="ready">Ready</option>
-                        <option value="draft">Draft</option>
-                    </select>
-                    <button className="btn-primary lg:col-span-6">Create weather plate</button>
-                </form>
+                <details className="group border-b border-line" open={weatherPlates.length === 0}>
+                    <summary className="flex cursor-pointer list-none items-center justify-between bg-surface px-4 py-3 text-sm font-semibold text-accent-positive hover:bg-surface-high marker:hidden">
+                        <span className="inline-flex items-center gap-2">
+                            <Plus size={15} aria-hidden="true" />
+                            New weather plate
+                        </span>
+                        <ChevronDown
+                            size={15}
+                            aria-hidden="true"
+                            className="text-muted transition-transform group-open:rotate-180"
+                        />
+                    </summary>
+                    <form
+                        action={addWeatherPlate}
+                        className="grid gap-3 border-t border-line bg-panel-soft p-4 md:grid-cols-2 lg:grid-cols-6"
+                    >
+                        <Field label="Plate title" className="lg:col-span-2">
+                            <input
+                                name="title"
+                                required
+                                placeholder="Buenos Aires Weather"
+                                className="px-3 py-2 text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="City label">
+                            <input
+                                name="location_name"
+                                required
+                                placeholder="Buenos Aires"
+                                className="px-3 py-2 text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="Latitude">
+                            <input
+                                name="lat"
+                                required
+                                type="number"
+                                step="any"
+                                min="-90"
+                                max="90"
+                                placeholder="-34.6037"
+                                className="px-3 py-2 font-technical text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="Longitude">
+                            <input
+                                name="lon"
+                                required
+                                type="number"
+                                step="any"
+                                min="-180"
+                                max="180"
+                                placeholder="-58.3816"
+                                className="px-3 py-2 font-technical text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="Duration (sec)">
+                            <input
+                                name="default_duration_seconds"
+                                type="number"
+                                min="1"
+                                defaultValue="30"
+                                className="px-3 py-2 font-technical text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="Status">
+                            <select name="status" className="px-3 py-2 text-sm font-normal">
+                                <option value="ready">Ready</option>
+                                <option value="draft">Draft</option>
+                            </select>
+                        </Field>
+                        <div className="flex items-end lg:col-span-5">
+                            <SubmitButton className="btn-primary" pendingLabel="Creating...">
+                                Create weather plate
+                            </SubmitButton>
+                        </div>
+                    </form>
+                </details>
+
                 {weatherPlates.map((slide) => (
                     <WeatherPlateRow
                         key={slide.id}
@@ -433,73 +491,103 @@ export default async function SlidesPage() {
                 {weatherPlates.length === 0 ? (
                     <div className="p-4">
                         <EmptyState title="No city weather plates">
-                            Create Buenos Aires, Miami, Madrid or any city with latitude and
-                            longitude.
+                            Create Buenos Aires, Miami, Madrid or any city above.
                         </EmptyState>
                     </div>
                 ) : null}
             </section>
 
+            {/* YouTube video slides */}
             <section className="surface-panel mb-5 overflow-hidden">
-                <div className="border-b border-line p-4">
+                <div className="border-b border-line bg-panel-soft p-4">
                     <FormHeader
                         title="YouTube video slides"
-                        detail="Create fullscreen YouTube slides for fallback loops, promos or scheduled blocks. Playback uses a clean embed with controls hidden."
+                        detail="Fullscreen YouTube slides for fallback loops, promos or scheduled blocks with clean controls-hidden embeds."
                     />
                 </div>
-                <form
-                    action={addYouTubeSlide}
-                    className="grid gap-3 border-b border-line p-4 lg:grid-cols-[1fr_1.6fr_120px_120px_110px_120px]"
-                >
-                    <input
-                        name="title"
-                        required
-                        placeholder="Slide title"
-                        className="border border-line px-3 py-2 text-sm"
-                    />
-                    <input
-                        name="youtube_url"
-                        required
-                        placeholder="YouTube URL or video ID"
-                        className="border border-line px-3 py-2 text-sm"
-                    />
-                    <select name="zoom" className="border border-line px-3 py-2 text-sm">
-                        <option value="1">Fullscreen</option>
-                        <option value="1.25">Zoom 1.25x</option>
-                    </select>
-                    <input
-                        name="default_duration_seconds"
-                        type="number"
-                        min="1"
-                        defaultValue="30"
-                        className="border border-line px-3 py-2 text-sm"
-                        aria-label="Duration seconds"
-                    />
-                    <input
-                        name="start_seconds"
-                        type="number"
-                        min="0"
-                        defaultValue="0"
-                        className="border border-line px-3 py-2 text-sm"
-                        aria-label="Start seconds"
-                    />
-                    <select name="status" className="border border-line px-3 py-2 text-sm">
-                        <option value="ready">Ready</option>
-                        <option value="draft">Draft</option>
-                    </select>
-                    <label className="inline-flex items-center gap-2 text-sm text-muted">
-                        <input name="muted" type="checkbox" defaultChecked />
-                        Muted autoplay
-                    </label>
-                    <label className="inline-flex items-center gap-2 text-sm text-muted">
-                        <input name="loop" type="checkbox" defaultChecked />
-                        Loop video
-                    </label>
-                    <button className="btn-primary gap-2 lg:col-span-4">
-                        <Youtube size={16} aria-hidden="true" />
-                        Create YouTube slide
-                    </button>
-                </form>
+                <details className="group border-b border-line" open={youtubeSlides.length === 0}>
+                    <summary className="flex cursor-pointer list-none items-center justify-between bg-surface px-4 py-3 text-sm font-semibold text-accent-positive hover:bg-surface-high marker:hidden">
+                        <span className="inline-flex items-center gap-2">
+                            <Youtube size={15} aria-hidden="true" />
+                            New YouTube slide
+                        </span>
+                        <ChevronDown
+                            size={15}
+                            aria-hidden="true"
+                            className="text-muted transition-transform group-open:rotate-180"
+                        />
+                    </summary>
+                    <form
+                        action={addYouTubeSlide}
+                        className="grid gap-3 border-t border-line bg-panel-soft p-4 md:grid-cols-2 lg:grid-cols-6"
+                    >
+                        <Field label="Slide title" className="lg:col-span-2">
+                            <input
+                                name="title"
+                                required
+                                placeholder="Earthcam Times Square"
+                                className="px-3 py-2 text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="YouTube URL or video ID" className="lg:col-span-2">
+                            <input
+                                name="youtube_url"
+                                required
+                                placeholder="https://www.youtube.com/watch?v=..."
+                                className="px-3 py-2 text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="Framing">
+                            <select name="zoom" className="px-3 py-2 text-sm font-normal">
+                                <option value="1">Fullscreen</option>
+                                <option value="1.25">Zoom 1.25x</option>
+                            </select>
+                        </Field>
+                        <Field label="Status">
+                            <select name="status" className="px-3 py-2 text-sm font-normal">
+                                <option value="ready">Ready</option>
+                                <option value="draft">Draft</option>
+                            </select>
+                        </Field>
+                        <Field label="Duration (sec)">
+                            <input
+                                name="default_duration_seconds"
+                                type="number"
+                                min="1"
+                                defaultValue="30"
+                                className="px-3 py-2 font-technical text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="Start offset (sec)">
+                            <input
+                                name="start_seconds"
+                                type="number"
+                                min="0"
+                                defaultValue="0"
+                                className="px-3 py-2 font-technical text-sm font-normal"
+                            />
+                        </Field>
+                        <div className="flex flex-wrap items-end gap-4 pb-2 lg:col-span-2">
+                            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
+                                <input name="muted" type="checkbox" defaultChecked />
+                                Muted autoplay
+                            </label>
+                            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
+                                <input name="loop" type="checkbox" defaultChecked />
+                                Loop video
+                            </label>
+                        </div>
+                        <div className="flex items-end lg:col-span-2">
+                            <SubmitButton
+                                className="btn-primary w-full gap-2"
+                                pendingLabel="Creating..."
+                            >
+                                <Youtube size={15} aria-hidden="true" />
+                                Create YouTube slide
+                            </SubmitButton>
+                        </div>
+                    </form>
+                </details>
                 {youtubeSlides.map((slide) => (
                     <SlideRow
                         key={slide.id}
@@ -511,97 +599,124 @@ export default async function SlidesPage() {
                 {youtubeSlides.length === 0 ? (
                     <div className="p-4">
                         <EmptyState title="No YouTube video slides">
-                            Add a YouTube link, choose fullscreen or 1.25x zoom, then add it to a
-                            fallback set like any other slide.
+                            Add a YouTube link above, then include it in any fallback set or
+                            scheduled block.
                         </EmptyState>
                     </div>
                 ) : null}
             </section>
 
-            {legacySlides.length > 0 && (
+            {legacySlides.length > 0 ? (
                 <section className="surface-panel mb-5 p-4">
                     <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                         <FormHeader
                             title="Legacy or extra plates"
-                            detail="These are active graphics that are not part of the current supported template set. Archive them if they are old News/Show/Video experiments or duplicates."
+                            detail="Active graphics outside the current supported template set. Archive old experiments or duplicates."
                         />
                         <form action={archiveLegacySlides}>
-                            <button className="btn-secondary">Archive legacy plates</button>
+                            <ConfirmSubmitButton
+                                title="Archive legacy plates?"
+                                message={`Archive all ${legacySlides.length} legacy plates? They will be hidden from normal scheduling.`}
+                                confirmLabel="Archive legacy"
+                                className="btn-danger"
+                            >
+                                Archive legacy plates
+                            </ConfirmSubmitButton>
                         </form>
                     </div>
-                    <div className="mt-4 grid gap-3">
+                    <div className="mt-4 divide-y divide-line overflow-hidden rounded-lg border border-line">
                         {legacySlides.map((slide) => (
                             <SlideRow key={slide.id} slide={slide} archiveSlide={archiveSlide} />
                         ))}
                     </div>
                 </section>
-            )}
+            ) : null}
 
-            <section className="mb-5">
-                <form
-                    action={addSlide}
-                    className="surface-panel grid gap-3 p-4 lg:grid-cols-[1fr_150px_120px_120px]"
-                >
-                    <div className="lg:col-span-4">
-                        <FormHeader
-                            title="Create custom graphic"
-                            detail="Use this for one-off images, controlled HTML or a manually-created template plate."
-                        />
-                    </div>
-                    <input
-                        name="title"
-                        required
-                        placeholder="Title"
-                        className="border border-line px-3 py-2 text-sm"
-                    />
-                    <select name="slide_type" className="border border-line px-3 py-2 text-sm">
-                        <option value="template">Template</option>
-                        <option value="image">Image</option>
-                    </select>
-                    <input
-                        name="default_duration_seconds"
-                        type="number"
-                        min="1"
-                        placeholder="Sec"
-                        className="border border-line px-3 py-2 text-sm"
-                    />
-                    <select name="status" className="border border-line px-3 py-2 text-sm">
-                        <option value="ready">Ready</option>
-                        <option value="draft">Draft</option>
-                    </select>
-                    <input
-                        name="image_url"
-                        placeholder="Image URL"
-                        className="border border-line px-3 py-2 text-sm lg:col-span-2"
-                    />
-                    <select
-                        name="template_id"
-                        className="border border-line px-3 py-2 text-sm lg:col-span-2"
-                        aria-label="Template (required when type is Template)"
-                    >
-                        <option value="">Choose template</option>
-                        {SLIDE_TEMPLATES.map((template) => (
-                            <option key={template.id} value={template.id}>
-                                {template.label}
-                            </option>
-                        ))}
-                    </select>
-                    <textarea
-                        name="content"
-                        placeholder="Visible text"
-                        className="min-h-24 border border-line px-3 py-2 text-sm lg:col-span-2"
-                    />
-                    <button className="btn-primary lg:col-span-4">Create custom graphic</button>
-                </form>
-            </section>
-
+            {/* Custom & archived graphics */}
             <section className="surface-panel overflow-hidden">
-                <div className="border-b border-line p-4">
+                <div className="border-b border-line bg-panel-soft p-4">
                     <FormHeader
                         title="Custom and archived graphics"
-                        detail="Custom graphics stay available here. Archived plates are hidden from normal scheduling."
+                        detail="One-off images, custom text slates and archived plates."
                     />
                 </div>
+                <details className="group border-b border-line">
+                    <summary className="flex cursor-pointer list-none items-center justify-between bg-surface px-4 py-3 text-sm font-semibold text-accent-positive hover:bg-surface-high marker:hidden">
+                        <span className="inline-flex items-center gap-2">
+                            <Plus size={15} aria-hidden="true" />
+                            Create custom graphic
+                        </span>
+                        <ChevronDown
+                            size={15}
+                            aria-hidden="true"
+                            className="text-muted transition-transform group-open:rotate-180"
+                        />
+                    </summary>
+                    <form
+                        action={addSlide}
+                        className="grid gap-3 border-t border-line bg-panel-soft p-4 md:grid-cols-2 lg:grid-cols-4"
+                    >
+                        <Field label="Title" className="lg:col-span-2">
+                            <input
+                                name="title"
+                                required
+                                placeholder="Graphic title"
+                                className="px-3 py-2 text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="Slide type">
+                            <select name="slide_type" className="px-3 py-2 text-sm font-normal">
+                                <option value="template">Template</option>
+                                <option value="image">Image</option>
+                            </select>
+                        </Field>
+                        <Field label="Status">
+                            <select name="status" className="px-3 py-2 text-sm font-normal">
+                                <option value="ready">Ready</option>
+                                <option value="draft">Draft</option>
+                            </select>
+                        </Field>
+                        <Field label="Duration (sec)">
+                            <input
+                                name="default_duration_seconds"
+                                type="number"
+                                min="1"
+                                placeholder="30"
+                                className="px-3 py-2 font-technical text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="Template (when type is Template)">
+                            <select name="template_id" className="px-3 py-2 text-sm font-normal">
+                                <option value="">Choose template</option>
+                                {SLIDE_TEMPLATES.map((template) => (
+                                    <option key={template.id} value={template.id}>
+                                        {template.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </Field>
+                        <Field label="Image URL" className="lg:col-span-2">
+                            <input
+                                name="image_url"
+                                placeholder="https://..."
+                                className="px-3 py-2 text-sm font-normal"
+                            />
+                        </Field>
+                        <Field label="Visible text" className="md:col-span-2 lg:col-span-4">
+                            <textarea
+                                name="content"
+                                placeholder="On-screen caption or body copy"
+                                className="min-h-20 px-3 py-2 text-sm font-normal"
+                            />
+                        </Field>
+                        <div className="md:col-span-2 lg:col-span-4">
+                            <SubmitButton className="btn-primary" pendingLabel="Creating...">
+                                Create custom graphic
+                            </SubmitButton>
+                        </div>
+                    </form>
+                </details>
+
                 {customSlides.map((slide) => (
                     <SlideRow
                         key={slide.id}
@@ -613,14 +728,14 @@ export default async function SlidesPage() {
                 {archivedSlides.map((slide) => (
                     <SlideRow key={slide.id} slide={slide} archiveSlide={archiveSlide} muted />
                 ))}
-                {customSlides.length === 0 && archivedSlides.length === 0 && (
+                {customSlides.length === 0 && archivedSlides.length === 0 ? (
                     <div className="p-4">
                         <EmptyState title="No custom graphics">
                             Current system plates are managed above. Custom one-offs will appear
                             here.
                         </EmptyState>
                     </div>
-                )}
+                ) : null}
             </section>
         </AdminShell>
     );
@@ -640,35 +755,44 @@ function SystemTemplateCard({
     archiveSlide: (formData: FormData) => Promise<void>;
 }) {
     return (
-        <div className="rounded-md border border-line bg-surface p-3">
-            <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <p className="font-semibold">{template.label}</p>
-                    <p className="mt-1 line-clamp-2 text-xs text-muted">{template.description}</p>
+        <div className="flex flex-col justify-between rounded-lg border border-line bg-surface p-3.5 transition-colors hover:border-line-strong">
+            <div>
+                <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <p className="font-display font-semibold text-ink">{template.label}</p>
+                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted">
+                            {template.description}
+                        </p>
+                    </div>
+                    <StatusPill status={slide ? slide.status : 'draft'} />
                 </div>
-                {slide ? <StatusPill status={slide.status} /> : <StatusPill status="draft" />}
+                <p className="mt-2.5 truncate font-technical text-[11px] text-subtle">
+                    {template.dataEndpoint ? template.dataEndpoint : 'Static template'}
+                </p>
             </div>
-            <p className="mt-3 text-xs text-muted">
-                {template.dataEndpoint ? `Data: ${template.dataEndpoint}` : 'Static template'}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3.5 flex flex-wrap gap-2 border-t border-line pt-3">
                 {slide ? (
                     <>
                         <a
-                            className="btn-secondary min-h-9 gap-2"
+                            className="btn-secondary min-h-8 gap-1.5 px-2.5 text-xs"
                             href={slidePreviewHref(slide.id)}
                             target="_blank"
                             rel="noreferrer"
                         >
-                            <Eye size={15} aria-hidden="true" />
-                            View
+                            <Eye size={14} aria-hidden="true" />
+                            Preview
                         </a>
                         <form action={archiveSlide}>
                             <input type="hidden" name="slide_id" value={slide.id} />
-                            <button className="btn-secondary min-h-9 gap-2">
-                                <Archive size={15} aria-hidden="true" />
+                            <ConfirmSubmitButton
+                                title={`Archive ${template.label}?`}
+                                message={`Archive "${slide.title}"? It will no longer appear in normal scheduling pickers.`}
+                                confirmLabel="Archive"
+                                className="btn-danger min-h-8 gap-1.5 px-2.5 text-xs"
+                            >
+                                <Archive size={14} aria-hidden="true" />
                                 Archive
-                            </button>
+                            </ConfirmSubmitButton>
                         </form>
                     </>
                 ) : (
@@ -685,10 +809,13 @@ function SystemTemplateCard({
                             value={preset?.content ?? `System slide: ${template.label}.`}
                         />
                         <input type="hidden" name="default_duration_seconds" value="30" />
-                        <button className="btn-primary min-h-9 gap-2">
-                            <CirclePlus size={15} aria-hidden="true" />
-                            Create
-                        </button>
+                        <SubmitButton
+                            className="btn-primary min-h-8 gap-1.5 px-2.5 text-xs"
+                            pendingLabel="Creating..."
+                        >
+                            <CirclePlus size={14} aria-hidden="true" />
+                            Create plate
+                        </SubmitButton>
                     </form>
                 )}
             </div>
@@ -710,77 +837,91 @@ function WeatherPlateRow({
     return (
         <form
             action={updateWeatherPlateAction}
-            className="grid gap-3 border-b border-line p-4 last:border-b-0 lg:grid-cols-[1fr_1fr_130px_130px_110px_110px_170px]"
+            className="grid gap-3 border-b border-line p-4 last:border-b-0 md:grid-cols-2 lg:grid-cols-6"
         >
             <input type="hidden" name="slide_id" value={slide.id} />
-            <input
-                name="title"
-                required
-                defaultValue={slide.title}
-                className="border border-line px-3 py-2 text-sm"
-                aria-label="Plate title"
-            />
-            <input
-                name="location_name"
-                required
-                defaultValue={weather.locationName}
-                className="border border-line px-3 py-2 text-sm"
-                aria-label="City label"
-            />
-            <input
-                name="lat"
-                required
-                type="number"
-                step="any"
-                min="-90"
-                max="90"
-                defaultValue={weather.lat}
-                className="border border-line px-3 py-2 text-sm"
-                aria-label="Latitude"
-            />
-            <input
-                name="lon"
-                required
-                type="number"
-                step="any"
-                min="-180"
-                max="180"
-                defaultValue={weather.lon}
-                className="border border-line px-3 py-2 text-sm"
-                aria-label="Longitude"
-            />
-            <input
-                name="default_duration_seconds"
-                type="number"
-                min="1"
-                defaultValue={slide.defaultDurationSeconds ?? 30}
-                className="border border-line px-3 py-2 text-sm"
-                aria-label="Duration seconds"
-            />
-            <select
-                name="status"
-                defaultValue={slide.status}
-                className="border border-line px-3 py-2 text-sm"
-                aria-label="Status"
-            >
-                <option value="ready">Ready</option>
-                <option value="draft">Draft</option>
-                <option value="archived">Archived</option>
-            </select>
-            <div className="flex flex-wrap gap-2 lg:justify-end">
+            <Field label="Plate title" className="lg:col-span-2">
+                <input
+                    name="title"
+                    required
+                    defaultValue={slide.title}
+                    className="px-3 py-2 text-sm font-normal"
+                />
+            </Field>
+            <Field label="City label">
+                <input
+                    name="location_name"
+                    required
+                    defaultValue={weather.locationName}
+                    className="px-3 py-2 text-sm font-normal"
+                />
+            </Field>
+            <Field label="Lat">
+                <input
+                    name="lat"
+                    required
+                    type="number"
+                    step="any"
+                    min="-90"
+                    max="90"
+                    defaultValue={weather.lat}
+                    className="px-3 py-2 font-technical text-sm font-normal"
+                />
+            </Field>
+            <Field label="Lon">
+                <input
+                    name="lon"
+                    required
+                    type="number"
+                    step="any"
+                    min="-180"
+                    max="180"
+                    defaultValue={weather.lon}
+                    className="px-3 py-2 font-technical text-sm font-normal"
+                />
+            </Field>
+            <Field label="Duration (sec)">
+                <input
+                    name="default_duration_seconds"
+                    type="number"
+                    min="1"
+                    defaultValue={slide.defaultDurationSeconds ?? 30}
+                    className="px-3 py-2 font-technical text-sm font-normal"
+                />
+            </Field>
+            <Field label="Status">
+                <select
+                    name="status"
+                    defaultValue={slide.status}
+                    className="px-3 py-2 text-sm font-normal"
+                >
+                    <option value="ready">Ready</option>
+                    <option value="draft">Draft</option>
+                    <option value="archived">Archived</option>
+                </select>
+            </Field>
+            <div className="flex flex-wrap items-end gap-2 lg:col-span-5 lg:justify-end">
                 <a
-                    className="btn-secondary min-h-9 gap-2"
+                    className="btn-secondary min-h-9 gap-1.5 text-xs"
                     href={slidePreviewHref(slide.id)}
                     target="_blank"
                     rel="noreferrer"
                 >
-                    <Eye size={15} aria-hidden="true" />
-                    View
+                    <Eye size={14} aria-hidden="true" />
+                    Preview
                 </a>
-                <button className="btn-secondary min-h-9">Save</button>
-                <button formAction={archiveSlide} className="btn-secondary min-h-9">
+                <SubmitButton className="btn-primary min-h-9 text-xs" pendingLabel="Saving...">
+                    Save
+                </SubmitButton>
+                <ConfirmSubmitButton
+                    title={`Archive ${slide.title}?`}
+                    message="Archive this weather plate? It will be hidden from normal scheduling."
+                    confirmLabel="Archive"
+                    formAction={archiveSlide}
+                    className="btn-danger min-h-9 text-xs"
+                >
                     Archive
-                </button>
+                </ConfirmSubmitButton>
             </div>
         </form>
     );
@@ -800,10 +941,10 @@ function SlideRow({
     const youtube = getYouTubeSlideConfig(slide);
 
     return (
-        <div className="grid gap-3 border-b border-line p-4 last:border-b-0 md:grid-cols-[1fr_120px_120px_180px] md:items-center">
-            <div className={muted ? 'opacity-60' : ''}>
-                <p className="font-semibold">{slide.title}</p>
-                <p className="text-sm text-muted">
+        <div className="grid gap-3 border-b border-line p-4 last:border-b-0 md:grid-cols-[minmax(0,1fr)_100px_110px_190px] md:items-center">
+            <div className={muted ? 'min-w-0 opacity-60' : 'min-w-0'}>
+                <p className="truncate font-semibold text-ink">{slide.title}</p>
+                <p className="mt-0.5 font-technical text-xs text-muted">
                     {youtube ? 'youtube' : slide.slideType}
                     {slide.templateId ? `/${slide.templateId}` : ''} ·{' '}
                     {slide.defaultDurationSeconds
@@ -811,39 +952,44 @@ function SlideRow({
                         : 'No duration'}
                     {youtube ? ` · ${youtube.zoom === 1.25 ? 'zoom 1.25x' : 'fullscreen'}` : ''}
                 </p>
-                {slide.content && (
-                    <p className="mt-1 line-clamp-1 text-sm text-muted">{slide.content}</p>
-                )}
+                {slide.content ? (
+                    <p className="mt-1 line-clamp-1 text-xs text-muted">{slide.content}</p>
+                ) : null}
                 {scheduled && !slide.templateId && !youtube ? (
-                    <p className="mt-2 rounded-md border border-warn-line bg-warn-soft px-2 py-1 text-xs font-semibold text-warn-strong">
+                    <p className="mt-2 rounded-md border border-warn-line bg-warn-soft px-2.5 py-1 text-xs font-semibold text-warn-strong">
                         Static custom slide is scheduled. Replace with a current template before
                         archiving.
                     </p>
                 ) : null}
             </div>
-            <span className="text-sm text-muted">
+            <span className="font-technical text-xs text-muted">
                 {youtube ? 'YouTube' : slide.imageUrl ? 'Image' : 'Text'}
             </span>
             <StatusPill status={slide.status} />
             <div className="flex flex-wrap gap-2 md:justify-end">
                 <a
-                    className="btn-secondary min-h-9 gap-2"
+                    className="btn-secondary min-h-8 gap-1.5 px-2.5 text-xs"
                     href={slidePreviewHref(slide.id)}
                     target="_blank"
                     rel="noreferrer"
                 >
-                    <Eye size={15} aria-hidden="true" />
-                    View
+                    <Eye size={14} aria-hidden="true" />
+                    Preview
                 </a>
-                {slide.status !== 'archived' && (
+                {slide.status !== 'archived' ? (
                     <form action={archiveSlide}>
                         <input type="hidden" name="slide_id" value={slide.id} />
-                        <button className="btn-secondary min-h-9 gap-2">
-                            <Archive size={15} aria-hidden="true" />
+                        <ConfirmSubmitButton
+                            title={`Archive ${slide.title}?`}
+                            message="Archive this graphic? It will no longer appear in normal scheduling."
+                            confirmLabel="Archive"
+                            className="btn-danger min-h-8 gap-1.5 px-2.5 text-xs"
+                        >
+                            <Archive size={14} aria-hidden="true" />
                             Archive
-                        </button>
+                        </ConfirmSubmitButton>
                     </form>
-                )}
+                ) : null}
             </div>
         </div>
     );
@@ -865,28 +1011,6 @@ function numberMetadata(value: unknown, fallback: number) {
     const parsed = Number(value);
 
     return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-function MetricCard({
-    icon: Icon,
-    label,
-    value,
-}: {
-    icon: typeof Library;
-    label: string;
-    value: number;
-}) {
-    return (
-        <div className="surface-panel flex items-center gap-3 p-4">
-            <div className="grid size-10 place-items-center rounded-md border border-line bg-panel-soft">
-                <Icon size={18} aria-hidden="true" />
-            </div>
-            <div>
-                <p className="text-xs font-semibold uppercase text-muted">{label}</p>
-                <p className="text-2xl font-semibold tabular-nums">{value}</p>
-            </div>
-        </div>
-    );
 }
 
 function isLegacySlide(slide: SlideAsset, currentTemplateIds: Set<string>) {

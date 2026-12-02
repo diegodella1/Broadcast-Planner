@@ -19,12 +19,43 @@
     }
   },
   "nav": {
+    "groups": {
+      "controlRoom": "Control Room",
+      "programming": "Programación",
+      "library": "Media y Placas",
+      "operations": "Operaciones"
+    },
+    "cockpit": "Cockpit",
+    "todayRundown": "Grilla de Hoy",
     "calendar": "Calendario",
-    "assets": "Assets",
-    "slides": "Slides",
-    "settings": "Settings",
-    "output": "Output",
+    "assets": "Biblioteca",
+    "slides": "Placas y Gráficos",
+    "guests": "Invitados",
+    "music": "Música de Fondo",
+    "settings": "Configuración",
+    "output": "Control de Salida",
+    "liveConsole": "Consola en Vivo",
+    "health": "Salud",
+    "runbook": "Runbook",
+    "audit": "Auditoría",
     "schedule": "Agenda"
+  },
+  "shell": {
+    "openOutput": "Salida Live",
+    "logout": "Salir",
+    "quickJump": "Ir rápido",
+    "onAir": "AL AIRE",
+    "standby": "STANDBY",
+    "now": "Ahora",
+    "next": "Siguiente",
+    "fallback": "Fallback",
+    "health": "Salud",
+    "day": "Día",
+    "nothingScheduled": "Sin programación",
+    "statusUnavailable": "Estado no disponible",
+    "noNextBlock": "Sin próximo bloque",
+    "missing": "Faltante",
+    "menu": "Menú"
   },
   "chrome": {
     "brand": "Broadcast Planner",

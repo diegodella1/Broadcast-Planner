@@ -1,13 +1,14 @@
 'use client';
 
-import { ExternalLink, Search } from 'lucide-react';
+import { Clock, ExternalLink, Search, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 
-import type { ContentOption } from './helpers';
-
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import type { ProgramBlock } from '@/lib/types';
 import type { ScheduleConflictResult } from '@/lib/scheduling/schedule-conflicts';
+
+import type { ContentOption } from './helpers';
 
 // ─── LiveObjectFields ─────────────────────────────────────────────────────────
 
@@ -25,20 +26,20 @@ export function LiveObjectFields({
     onUrlChange,
 }: LiveObjectFieldsProps) {
     return (
-        <div className="grid gap-3 rounded-md border border-info-line bg-info-soft p-3">
-            <p className="text-xs font-semibold text-info-strong">Live source</p>
-            <label className="grid gap-1 text-xs font-semibold text-muted">
+        <div className="grid gap-3 rounded-lg border border-danger-line bg-danger-soft/50 p-3.5">
+            <p className="technical-label text-[10px] text-danger-strong">Live source</p>
+            <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
                 Source
                 <select
                     value={liveSourceType}
                     onChange={(event) => onSourceTypeChange(event.target.value)}
-                    className="border border-line px-3 py-2 text-sm font-normal text-ink"
+                    className="px-3 py-2 text-sm font-normal"
                 >
                     <option value="youtube">YouTube</option>
                     <option value="hls">HLS</option>
                 </select>
             </label>
-            <label className="grid gap-1 text-xs font-semibold text-muted">
+            <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
                 Live URL
                 <input
                     value={liveUrl}
@@ -48,10 +49,10 @@ export function LiveObjectFields({
                             ? 'https://example.com/live.m3u8'
                             : 'https://www.youtube.com/watch?v=...'
                     }
-                    className="border border-line px-3 py-2 text-sm font-normal text-ink"
+                    className="px-3 py-2 text-sm font-normal"
                 />
             </label>
-            <p className="text-xs text-info-strong">
+            <p className="text-xs leading-5 text-muted">
                 Estimated duration is for planning only. Output stays on this live until auto-end or
                 an operator ends it.
             </p>
@@ -83,9 +84,8 @@ export function ReutersStreamFields({
     onTitleChange,
 }: ReutersStreamFieldsProps) {
     return (
-        <div className="grid gap-3 rounded-md border border-info-line bg-info-soft p-3">
-            <p className="text-xs font-semibold text-info-strong">Reuters dynamic stream</p>
-            <label className="grid gap-1 text-xs font-semibold text-muted">
+        <div className="grid gap-3">
+            <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
                 HLS or RTMP URL
                 <input
                     name="reuters_stream_url"
@@ -98,27 +98,27 @@ export function ReutersStreamFields({
                         }
                     }}
                     placeholder="https://...m3u8 or rtmp://..."
-                    className="border border-line px-3 py-2 text-sm font-normal text-ink"
+                    className="px-3 py-2 text-sm font-normal"
                 />
             </label>
             <div className="grid gap-3 md:grid-cols-2">
-                <label className="grid gap-1 text-xs font-semibold text-muted">
+                <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
                     Stream label
                     <input
                         name="reuters_stream_label"
                         value={reutersStreamLabel}
                         onChange={(event) => onLabelChange(event.target.value)}
-                        className="border border-line px-3 py-2 text-sm font-normal text-ink"
+                        className="px-3 py-2 text-sm font-normal"
                     />
                 </label>
-                <label className="grid gap-1 text-xs font-semibold text-muted">
+                <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
                     Expires at
                     <input
                         name="reuters_stream_expires_at"
                         type="datetime-local"
                         value={reutersStreamExpiresAt}
                         onChange={(event) => onExpiresAtChange(event.target.value)}
-                        className="border border-line px-3 py-2 text-sm font-normal text-ink"
+                        className="px-3 py-2 text-sm font-normal"
                     />
                 </label>
             </div>
@@ -142,21 +142,21 @@ export function PreviouslyRecordedFields({
     onPositionChange,
 }: PreviouslyRecordedFieldsProps) {
     return (
-        <div className="grid gap-3 rounded-md border border-line bg-panel-soft p-3">
-            <label className="flex items-center gap-2 text-sm font-semibold text-ink">
+        <div className="grid gap-3">
+            <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
                 <input
                     type="checkbox"
                     checked={enabled}
                     onChange={(event) => onEnabledChange(event.target.checked)}
                 />
-                Previously Recorded bug
+                Show &ldquo;Previously Recorded&rdquo; bug on air
             </label>
-            <label className="grid gap-1 text-xs font-semibold text-muted">
+            <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
                 Screen position
                 <select
                     value={position}
                     onChange={(event) => onPositionChange(event.target.value)}
-                    className="border border-line px-3 py-2 text-sm font-normal text-ink"
+                    className="px-3 py-2 text-sm font-normal"
                 >
                     <option value="top_right">Top right</option>
                     <option value="top_left">Top left</option>
@@ -188,15 +188,15 @@ export function ConflictResolutionPanel({
     onStartAfterConflict,
 }: ConflictResolutionPanelProps) {
     return (
-        <div className="rounded-md border border-warn-line bg-warn-soft px-3 py-2 text-sm text-warn-strong">
+        <div className="rounded-lg border border-warn-line bg-warn-soft px-3.5 py-3 text-sm text-warn-strong">
             <p className="font-semibold">{conflictMessage}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2.5 flex flex-wrap gap-2">
                 <button
                     type="button"
                     className={
                         conflictResolution === 'insert_shift'
-                            ? 'btn-primary min-h-8 px-2'
-                            : 'btn-secondary min-h-8 px-2'
+                            ? 'btn-primary min-h-8 px-2.5 text-xs'
+                            : 'btn-secondary min-h-8 px-2.5 text-xs'
                     }
                     onClick={() => onResolutionChange('insert_shift')}
                 >
@@ -205,7 +205,7 @@ export function ConflictResolutionPanel({
                 {conflict.suggestedStartSeconds !== null ? (
                     <button
                         type="button"
-                        className="btn-secondary min-h-8 px-2"
+                        className="btn-secondary min-h-8 px-2.5 text-xs"
                         onClick={() => onStartAfterConflict(conflict.suggestedStartSeconds!)}
                     >
                         Start after conflict
@@ -215,8 +215,8 @@ export function ConflictResolutionPanel({
                     type="button"
                     className={
                         conflictResolution === 'archive_conflicts'
-                            ? 'btn-primary min-h-8 px-2'
-                            : 'btn-secondary min-h-8 px-2'
+                            ? 'btn-primary min-h-8 px-2.5 text-xs'
+                            : 'btn-secondary min-h-8 px-2.5 text-xs'
                     }
                     onClick={() => onResolutionChange('archive_conflicts')}
                 >
@@ -226,8 +226,8 @@ export function ConflictResolutionPanel({
                     type="button"
                     className={
                         conflictResolution === 'strict'
-                            ? 'btn-primary min-h-8 px-2'
-                            : 'btn-secondary min-h-8 px-2'
+                            ? 'btn-primary min-h-8 px-2.5 text-xs'
+                            : 'btn-secondary min-h-8 px-2.5 text-xs'
                     }
                     onClick={() => onResolutionChange('strict')}
                 >
@@ -254,46 +254,69 @@ export function BlockEditActions({
     archiveAction,
 }: BlockEditActionsProps) {
     const [isPending, startTransition] = useTransition();
+    const [confirmOpen, setConfirmOpen] = useState(false);
 
     return (
-        <div className="grid gap-2 border-t border-line p-4">
-            <button
-                type="button"
-                className="btn-secondary justify-center"
-                disabled={isPending}
-                onClick={() =>
-                    startTransition(async () => {
-                        await resizeAction({
-                            blockId: block.id,
-                            durationSeconds: block.durationSeconds + 300,
-                        });
-                    })
+        <>
+            <div className="grid gap-2 border-t border-line pt-4">
+                <p className="technical-label text-[10px] text-muted">Block actions</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                    <button
+                        type="button"
+                        className="btn-secondary justify-center"
+                        disabled={isPending}
+                        onClick={() =>
+                            startTransition(async () => {
+                                await resizeAction({
+                                    blockId: block.id,
+                                    durationSeconds: block.durationSeconds + 300,
+                                });
+                            })
+                        }
+                    >
+                        <Clock size={14} aria-hidden="true" />
+                        Add 5 minutes
+                    </button>
+                    <Link
+                        className="btn-secondary justify-center"
+                        href={`/admin/schedule/${date}/blocks/${block.id}`}
+                    >
+                        <ExternalLink size={14} aria-hidden="true" />
+                        Advanced Settings
+                    </Link>
+                </div>
+                <button
+                    type="button"
+                    className="btn-danger justify-center"
+                    disabled={isPending}
+                    onClick={() => setConfirmOpen(true)}
+                >
+                    <Trash2 size={14} aria-hidden="true" />
+                    Remove from Rundown
+                </button>
+            </div>
+
+            <ConfirmDialog
+                open={confirmOpen}
+                title="Remove from rundown?"
+                description={
+                    <>
+                        Archive <strong>{block.title}</strong> and remove it from this day&apos;s
+                        schedule?
+                    </>
                 }
-            >
-                Add 5 minutes
-            </button>
-            <button
-                type="button"
-                className="btn-danger justify-center"
-                disabled={isPending}
-                onClick={() => {
-                    if (window.confirm(`Remove "${block.title}" from the rundown?`)) {
-                        startTransition(async () => {
-                            await archiveAction({ blockId: block.id });
-                        });
-                    }
+                confirmLabel="Remove block"
+                tone="danger"
+                pending={isPending}
+                onCancel={() => setConfirmOpen(false)}
+                onConfirm={() => {
+                    startTransition(async () => {
+                        await archiveAction({ blockId: block.id });
+                        setConfirmOpen(false);
+                    });
                 }}
-            >
-                Remove from Rundown
-            </button>
-            <Link
-                className="btn-secondary justify-center"
-                href={`/admin/schedule/${date}/blocks/${block.id}`}
-            >
-                <ExternalLink size={15} aria-hidden="true" />
-                Advanced Settings
-            </Link>
-        </div>
+            />
+        </>
     );
 }
 
@@ -323,8 +346,8 @@ export function ContentPicker({
     onChooseContent,
 }: ContentPickerProps) {
     return (
-        <>
-            <label className="grid gap-1 text-xs font-semibold text-muted">
+        <div className="grid gap-2.5">
+            <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
                 Find ready content
                 <span className="relative">
                     <Search
@@ -336,18 +359,18 @@ export function ContentPicker({
                         value={query}
                         onChange={(event) => onQueryChange(event.target.value)}
                         placeholder="Title or show"
-                        className="border border-line px-9 py-2 text-sm font-normal text-ink"
+                        className="px-9 py-2 text-sm font-normal"
                     />
                 </span>
             </label>
 
             {kind === 'video' && availableShows.length ? (
-                <label className="grid gap-1 text-xs font-semibold text-muted">
+                <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
                     Show
                     <select
                         value={showName}
                         onChange={(event) => onShowChange(event.target.value)}
-                        className="border border-line px-3 py-2 text-sm font-normal text-ink"
+                        className="px-3 py-2 text-sm font-normal"
                     >
                         <option value="">All shows</option>
                         {availableShows.map((show) => (
@@ -359,32 +382,36 @@ export function ContentPicker({
                 </label>
             ) : null}
 
-            <div className="grid max-h-56 gap-2 overflow-y-auto rounded-md border border-line bg-panel-soft p-2">
-                {filteredOptions.map((option) => (
-                    <button
-                        key={option.value}
-                        type="button"
-                        className={[
-                            'rounded-md border px-3 py-2 text-left text-sm',
-                            selectedValue === option.value
-                                ? 'border-accent-positive bg-surface-selected-positive text-accent-positive'
-                                : 'border-line bg-surface text-ink hover:bg-panel',
-                        ].join(' ')}
-                        onClick={() => onChooseContent(option.value)}
-                    >
-                        <span className="block truncate font-semibold">{option.title}</span>
-                        <span className="mt-0.5 block truncate text-xs opacity-75">
-                            {option.meta}
-                        </span>
-                    </button>
-                ))}
+            <div className="grid max-h-56 gap-1.5 overflow-y-auto rounded-lg border border-line bg-panel-soft p-2">
+                {filteredOptions.map((option) => {
+                    const active = selectedValue === option.value;
+
+                    return (
+                        <button
+                            key={option.value}
+                            type="button"
+                            className={[
+                                'rounded-md border px-3 py-2 text-left text-sm transition-colors',
+                                active
+                                    ? 'border-accent-positive bg-surface-selected-positive text-info-strong'
+                                    : 'border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-high',
+                            ].join(' ')}
+                            onClick={() => onChooseContent(option.value)}
+                        >
+                            <span className="block truncate font-semibold">{option.title}</span>
+                            <span className="mt-0.5 block truncate font-technical text-[11px] text-muted">
+                                {option.meta}
+                            </span>
+                        </button>
+                    );
+                })}
                 {!filteredOptions.length ? (
-                    <p className="rounded-md border border-warn-line bg-warn-soft px-3 py-2 text-sm text-warn-strong">
-                        No ready content for this type. Add it in Library first, then come back
+                    <p className="rounded-md border border-warn-line bg-warn-soft px-3 py-2 text-xs font-medium text-warn-strong">
+                        No ready content for this type. Add it in Asset Library first, then return
                         here.
                     </p>
                 ) : null}
             </div>
-        </>
+        </div>
     );
 }

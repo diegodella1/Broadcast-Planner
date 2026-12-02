@@ -155,9 +155,9 @@ export default async function BlockPage({
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <Link
                     href={`/admin/schedule/${date}`}
-                    className="text-sm font-semibold text-zinc-600 hover:text-ink"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink"
                 >
-                    Back to programming day {date}
+                    ← Back to programming day {date}
                 </Link>
                 <div className="flex flex-wrap gap-2">
                     <Link className="btn-secondary" href={`/output/preview/${block.id}?debug=true`}>

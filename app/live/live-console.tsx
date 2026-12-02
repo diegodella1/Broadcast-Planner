@@ -1,7 +1,21 @@
 'use client';
 
-import { AlertTriangle, Clock, Eye, EyeOff, Radio, Send, Square, Type } from 'lucide-react';
+import {
+    AlertTriangle,
+    ArrowLeft,
+    Clock,
+    Eye,
+    EyeOff,
+    Radio,
+    Send,
+    Square,
+    Type,
+} from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { StatusPill } from '@/components/ui/status-pill';
 
 type LiveStatus = {
     currentAirDate: string;
@@ -51,6 +65,8 @@ export function LiveConsole() {
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
     const [pending, setPending] = useState(false);
+    const [confirmEndOpen, setConfirmEndOpen] = useState(false);
+
     const statusUrl = useMemo(() => {
         const params = new URLSearchParams();
 
@@ -150,7 +166,7 @@ export function LiveConsole() {
             if (!response.ok) {
                 throw new Error(payload.error || 'Could not send live');
             }
-            setMessage('Live sent');
+            setMessage('Live sent to output');
             setLiveUrl('');
             await refreshStatus();
         } catch (nextError) {
@@ -176,7 +192,8 @@ export function LiveConsole() {
             if (!response.ok) {
                 throw new Error(payload.error || 'Could not cancel live');
             }
-            setMessage('Live cancelled');
+            setMessage('Live ended — returning to scheduled programming');
+            setConfirmEndOpen(false);
             await refreshStatus();
         } catch (nextError) {
             setError(nextError instanceof Error ? nextError.message : 'Could not cancel live');
@@ -201,7 +218,7 @@ export function LiveConsole() {
             if (!response.ok) {
                 throw new Error(payload.error || 'Could not update lower third');
             }
-            setMessage(visible ? 'Lower third updated' : 'Lower third hidden');
+            setMessage(visible ? 'Lower third updated on air' : 'Lower third hidden');
             await refreshStatus();
         } catch (nextError) {
             setError(
@@ -232,18 +249,27 @@ export function LiveConsole() {
     const submitLabel = timingMode === 'now' ? 'Send live now' : 'Schedule live';
 
     return (
-        <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-5 px-5 py-6">
-            <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-5 bg-panel px-5 py-6 text-ink">
+            <header className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <p className="eyebrow text-signal">Live control</p>
-                    <h1 className="mt-2 text-3xl font-semibold">Live output</h1>
+                    <Link
+                        href="/admin"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink"
+                    >
+                        <ArrowLeft size={13} aria-hidden="true" />
+                        Back to Cockpit
+                    </Link>
+                    <p className="eyebrow mt-2 text-accent-positive">Live control</p>
+                    <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink">
+                        Live output console
+                    </h1>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
-                    <span className="inline-flex min-h-9 items-center gap-2 rounded-md border border-white/10 bg-surface-elevated-2 px-3">
-                        <Clock size={16} />
+                <div className="flex flex-wrap items-center gap-2 font-technical text-xs text-muted">
+                    <span className="inline-flex min-h-9 items-center gap-2 rounded-md border border-line bg-surface px-3 font-semibold text-info-strong">
+                        <Clock size={14} aria-hidden="true" />
                         {status.currentTime || '--:--:--'}
                     </span>
-                    <span className="inline-flex min-h-9 items-center rounded-md border border-white/10 bg-surface-elevated-2 px-3">
+                    <span className="inline-flex min-h-9 items-center rounded-md border border-line bg-surface px-3">
                         {status.timezone || 'playout'}
                     </span>
                 </div>
@@ -251,44 +277,44 @@ export function LiveConsole() {
 
             {error || message ? (
                 <div
+                    role="status"
+                    aria-live="polite"
                     className={[
-                        'rounded-md border px-4 py-3 text-sm font-semibold',
+                        'rounded-lg border px-4 py-3 text-sm font-semibold',
                         error
-                            ? 'border-red-400/30 bg-red-400/10 text-red-200'
-                            : 'border-emerald-400/25 bg-emerald-400/10 text-emerald-200',
+                            ? 'border-danger-line bg-danger-soft text-danger-strong'
+                            : 'border-success-line bg-success-soft text-success-strong',
                     ].join(' ')}
                 >
                     {error || message}
                 </div>
             ) : null}
 
-            <section className="surface-panel grid gap-4 p-4">
+            <section
+                className={[
+                    'surface-panel p-4',
+                    activeLive ? 'border-danger-line' : '',
+                ].join(' ')}
+            >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
-                        <p className="text-sm font-semibold">On air</p>
-                        <p className="mt-1 truncate text-2xl font-semibold">
+                        <p className="technical-label text-[10px] text-muted">Currently on air</p>
+                        <p className="mt-1 truncate font-display text-2xl font-semibold text-ink">
                             {status.active?.title || 'Fallback'}
                         </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span
-                            className={[
-                                'inline-flex min-h-9 items-center gap-2 rounded-md border px-3 text-sm font-bold',
-                                activeLive
-                                    ? 'border-emerald-400/25 bg-emerald-400/10 text-emerald-200'
-                                    : 'border-white/10 bg-white/5 text-muted',
-                            ].join(' ')}
-                        >
-                            <Radio size={16} />
-                            {activeLive ? 'Live' : 'Program'}
-                        </span>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <StatusPill
+                            status={activeLive ? 'on_air' : 'ready'}
+                            label={activeLive ? 'LIVE OVERRIDE' : 'PROGRAM'}
+                        />
                         <button
-                            className="btn-danger"
+                            className="btn-live"
                             disabled={isBusy || !activeLive}
                             type="button"
-                            onClick={() => void cancelLive()}
+                            onClick={() => setConfirmEndOpen(true)}
                         >
-                            <Square size={16} />
+                            <Square size={14} aria-hidden="true" />
                             End live
                         </button>
                     </div>
@@ -297,21 +323,21 @@ export function LiveConsole() {
 
             <div className="grid gap-5 lg:grid-cols-[1.25fr_0.75fr]">
                 <form
-                    className="surface-panel grid gap-4 p-4"
+                    className="surface-panel grid gap-4 p-5"
                     onSubmit={(event) => void sendLive(event)}
                 >
                     <div className="flex items-center gap-2">
-                        <Send size={18} className="text-accent-positive" />
-                        <h2 className="text-lg font-semibold">Send live</h2>
+                        <Send size={17} className="text-accent-positive" aria-hidden="true" />
+                        <h2 className="font-display text-lg font-semibold text-ink">Send live</h2>
                     </div>
 
-                    <div className="grid grid-cols-2 rounded-md border border-line bg-panel p-1">
+                    <div className="grid grid-cols-2 rounded-md border border-line bg-panel-soft p-1">
                         <button
                             className={[
-                                'min-h-10 rounded px-3 text-sm font-semibold',
+                                'min-h-9 rounded px-3 text-sm font-semibold transition-colors',
                                 timingMode === 'now'
-                                    ? 'bg-accent-positive text-surface-elevated-1'
-                                    : 'text-muted hover:bg-white/5 hover:text-white',
+                                    ? 'bg-accent-positive text-panel'
+                                    : 'text-muted hover:bg-surface-high hover:text-ink',
                             ].join(' ')}
                             type="button"
                             onClick={() => setTimingMode('now')}
@@ -320,10 +346,10 @@ export function LiveConsole() {
                         </button>
                         <button
                             className={[
-                                'min-h-10 rounded px-3 text-sm font-semibold',
+                                'min-h-9 rounded px-3 text-sm font-semibold transition-colors',
                                 timingMode === 'future'
-                                    ? 'bg-accent-positive text-surface-elevated-1'
-                                    : 'text-muted hover:bg-white/5 hover:text-white',
+                                    ? 'bg-accent-positive text-panel'
+                                    : 'text-muted hover:bg-surface-high hover:text-ink',
                             ].join(' ')}
                             type="button"
                             onClick={() => setTimingMode('future')}
@@ -332,10 +358,10 @@ export function LiveConsole() {
                         </button>
                     </div>
 
-                    <label className="grid gap-1 text-sm font-semibold">
+                    <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
                         Live URL
                         <input
-                            className="border border-line px-3 py-2"
+                            className="px-3 py-2 text-sm font-normal"
                             required
                             placeholder={
                                 liveSourceType === 'youtube'
@@ -348,20 +374,20 @@ export function LiveConsole() {
                     </label>
 
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <label className="grid gap-1 text-sm font-semibold">
+                        <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
                             Title
                             <input
-                                className="border border-line px-3 py-2"
+                                className="px-3 py-2 text-sm font-normal"
                                 placeholder="Live"
                                 value={title}
                                 onChange={(event) => setTitle(event.target.value)}
                             />
                         </label>
 
-                        <label className="grid gap-1 text-sm font-semibold">
+                        <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
                             Source
                             <select
-                                className="border border-line px-3 py-2"
+                                className="px-3 py-2 text-sm font-normal"
                                 value={liveSourceType}
                                 onChange={(event) =>
                                     setLiveSourceType(
@@ -377,20 +403,20 @@ export function LiveConsole() {
 
                     {timingMode === 'future' ? (
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <label className="grid gap-1 text-sm font-semibold">
+                            <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
                                 Date
                                 <input
-                                    className="border border-line px-3 py-2"
+                                    className="px-3 py-2 font-technical text-sm font-normal"
                                     required
                                     type="date"
                                     value={date}
                                     onChange={(event) => setDate(event.target.value)}
                                 />
                             </label>
-                            <label className="grid gap-1 text-sm font-semibold">
+                            <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
                                 Time
                                 <input
-                                    className="border border-line px-3 py-2"
+                                    className="px-3 py-2 font-technical text-sm font-normal"
                                     required
                                     type="time"
                                     value={startTime}
@@ -401,60 +427,71 @@ export function LiveConsole() {
                     ) : null}
 
                     {affected.length ? (
-                        <div className="rounded-md border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100">
+                        <div className="rounded-lg border border-warn-line bg-warn-soft p-3 text-xs text-warn-strong">
                             <p className="flex items-center gap-2 font-semibold">
-                                <AlertTriangle size={16} />
+                                <AlertTriangle size={15} aria-hidden="true" />
                                 Overrides programming from {scheduledLabel}
                             </p>
-                            <p className="mt-1 text-amber-100/75">
+                            <p className="mt-1 text-ink/80">
                                 {affected.length} block{affected.length === 1 ? '' : 's'} affected
                             </p>
                         </div>
                     ) : null}
 
-                    <button className="btn-primary min-h-12" disabled={isBusy} type="submit">
-                        <Send size={16} />
-                        {submitLabel}
+                    <button className="btn-primary min-h-11" disabled={isBusy} type="submit">
+                        <Radio size={15} aria-hidden="true" />
+                        {isBusy ? 'Sending...' : submitLabel}
                     </button>
                 </form>
 
-                <section className="surface-panel grid content-start gap-4 p-4">
+                <section className="surface-panel grid content-start gap-4 p-5">
                     <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
-                            <Type size={18} className="text-accent-positive" />
-                            <h2 className="text-lg font-semibold">Lower third</h2>
+                            <Type size={17} className="text-accent-positive" aria-hidden="true" />
+                            <h2 className="font-display text-lg font-semibold text-ink">
+                                Lower third
+                            </h2>
                         </div>
-                        <span
-                            className={[
-                                'rounded-md border px-2.5 py-1 text-xs font-bold',
-                                lowerThirdVisible
-                                    ? 'border-emerald-400/25 bg-emerald-400/10 text-emerald-200'
-                                    : 'border-white/10 bg-white/5 text-muted',
-                            ].join(' ')}
-                        >
-                            {lowerThirdVisible ? 'On' : 'Off'}
-                        </span>
+                        <StatusPill
+                            status={lowerThirdVisible ? 'ready' : 'draft'}
+                            label={lowerThirdVisible ? 'Visible' : 'Hidden'}
+                        />
                     </div>
 
-                    <label className="grid gap-1 text-sm font-semibold">
-                        Text
+                    <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
+                        On-air text
                         <input
-                            className="border border-line px-3 py-2"
+                            className="px-3 py-2 text-sm font-normal"
                             disabled={!activeLive || isBusy}
-                            placeholder="Lower third text"
+                            placeholder="Breaking headline or speaker name"
                             value={lowerThirdText}
                             onChange={(event) => setLowerThirdText(event.target.value)}
                         />
                     </label>
 
-                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+                    {/* Live chyron preview */}
+                    <div className="rounded-lg border border-line bg-panel p-3">
+                        <p className="technical-label text-[9px] text-subtle">Chyron preview</p>
+                        <div
+                            className={[
+                                'mt-2 rounded border-l-4 px-3 py-2 text-xs font-semibold transition-opacity',
+                                lowerThirdVisible
+                                    ? 'border-l-danger bg-surface text-ink opacity-100'
+                                    : 'border-l-line-strong bg-panel-soft text-muted opacity-65',
+                            ].join(' ')}
+                        >
+                            {lowerThirdText.trim() || 'Lower third text appears here'}
+                        </div>
+                    </div>
+
+                    <div className="grid gap-2">
                         <button
                             className="btn-secondary"
                             disabled={!activeLive || isBusy}
                             type="button"
                             onClick={() => void updateLowerThird(true)}
                         >
-                            <Type size={16} />
+                            <Type size={15} aria-hidden="true" />
                             Apply text
                         </button>
                         <button
@@ -463,18 +500,33 @@ export function LiveConsole() {
                             type="button"
                             onClick={() => void updateLowerThird(!lowerThirdVisible)}
                         >
-                            {lowerThirdVisible ? <EyeOff size={16} /> : <Eye size={16} />}
+                            {lowerThirdVisible ? (
+                                <EyeOff size={15} aria-hidden="true" />
+                            ) : (
+                                <Eye size={15} aria-hidden="true" />
+                            )}
                             {lowerThirdVisible ? 'Hide lower third' : 'Show lower third'}
                         </button>
                     </div>
 
                     {!activeLive ? (
-                        <p className="text-sm text-muted">
-                            Lower third controls unlock during live.
+                        <p className="text-xs leading-5 text-muted">
+                            Lower third controls unlock automatically while a live stream is on air.
                         </p>
                     ) : null}
                 </section>
             </div>
+
+            <ConfirmDialog
+                open={confirmEndOpen}
+                title="End live stream?"
+                description="Ending this live override will immediately return browser playout to the scheduled rundown or fallback carousel."
+                confirmLabel="End live"
+                tone="danger"
+                pending={isBusy}
+                onCancel={() => setConfirmEndOpen(false)}
+                onConfirm={() => void cancelLive()}
+            />
         </main>
     );
 }

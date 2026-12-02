@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
 import { AdminShell } from '@/components/admin/admin-shell';
@@ -34,31 +35,37 @@ export default async function AdminHealthPage() {
             <section className="surface-panel overflow-hidden">
                 <div className="border-b border-line bg-panel-soft px-4 py-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h2 className="font-semibold">Readiness checklist</h2>
-                        <p className="text-sm text-muted">
+                        <h2 className="font-display text-base font-semibold text-ink">
+                            Readiness checklist
+                        </h2>
+                        <p className="font-technical text-xs text-muted">
                             {failed} failing · {degraded} degraded · {checks.length} checks · uptime{' '}
                             {report.uptime}s
                         </p>
                     </div>
-                    <p className="mt-1 text-sm text-muted">
-                        Green checks are fine. Yellow checks should be reviewed. Red checks block
+                    <p className="mt-1 text-xs text-muted">
+                        Green checks are ready. Amber checks should be reviewed. Red checks block
                         production.
                     </p>
                 </div>
-                {checks.map((check) => (
-                    <HealthRow key={check.id} check={check} />
-                ))}
+                <div className="divide-y divide-line">
+                    {checks.map((check) => (
+                        <HealthRow key={check.id} check={check} />
+                    ))}
+                </div>
             </section>
 
             <section className="surface-panel mt-5 p-5">
                 <p className="eyebrow text-accent-positive">Go Live Drill</p>
-                <h2 className="mt-2 text-2xl font-semibold">Browser output certification</h2>
-                <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
+                <h2 className="mt-1.5 font-display text-xl font-semibold text-ink">
+                    Browser output certification
+                </h2>
+                <p className="mt-1.5 max-w-3xl text-sm leading-6 text-muted">
                     Run this on the actual OBS/vMix capture machine before trusting the browser
                     output path. A normal Chrome test is useful, but it does not certify the capture
                     runtime.
                 </p>
-                <ol className="mt-4 grid gap-2 text-sm text-muted md:grid-cols-2">
+                <ol className="mt-4 grid gap-2.5 text-sm text-ink/90 md:grid-cols-2">
                     {[
                         'Today has an active program day and a block covering the current playout time.',
                         'Open Browser Output from Admin Output on the capture machine.',
@@ -67,9 +74,15 @@ export default async function AdminHealthPage() {
                         'Open a slide block or preview and confirm it renders in the capture runtime.',
                         'Force or simulate bad media and confirm approved fallback appears.',
                         'Confirm debug output shows low drift: currentTime within 2 seconds of expectedOffset.',
-                    ].map((item) => (
-                        <li key={item} className="rounded-md border border-line bg-panel-soft p-3">
-                            {item}
+                    ].map((item, index) => (
+                        <li
+                            key={item}
+                            className="flex gap-3 rounded-lg border border-line bg-panel-soft p-3.5"
+                        >
+                            <span className="grid h-6 w-6 shrink-0 place-items-center rounded border border-info-line bg-info-soft font-technical text-xs font-bold text-info-strong">
+                                {index + 1}
+                            </span>
+                            <span className="leading-5 text-muted">{item}</span>
                         </li>
                     ))}
                 </ol>
@@ -81,15 +94,21 @@ export default async function AdminHealthPage() {
 function HealthRow({ check }: { check: OperatorHealthCheck }) {
     const content = (
         <>
-            <p className="font-semibold">{check.label}</p>
-            <ClearStateBadge
-                tone={
-                    check.status === 'ok' ? 'ok' : check.status === 'degraded' ? 'warn' : 'danger'
-                }
-            >
-                {statusLabel(check.status)}
-            </ClearStateBadge>
+            <p className="font-semibold text-ink">{check.label}</p>
             <div>
+                <ClearStateBadge
+                    tone={
+                        check.status === 'ok'
+                            ? 'ok'
+                            : check.status === 'degraded'
+                              ? 'warn'
+                              : 'danger'
+                    }
+                >
+                    {statusLabel(check.status)}
+                </ClearStateBadge>
+            </div>
+            <div className="min-w-0">
                 <p className="text-sm leading-6 text-muted">{check.message}</p>
                 {check.status !== 'ok' ? (
                     <div className="mt-2">
@@ -102,13 +121,18 @@ function HealthRow({ check }: { check: OperatorHealthCheck }) {
                     </div>
                 ) : null}
             </div>
+            {check.href ? (
+                <span className="hidden items-center justify-end text-muted md:flex">
+                    <ArrowRight size={15} aria-hidden="true" />
+                </span>
+            ) : null}
         </>
     );
     const className =
-        'grid gap-2 border-b border-line p-4 last:border-b-0 md:grid-cols-[180px_120px_minmax(0,1fr)]';
+        'grid gap-3 p-4 md:grid-cols-[180px_140px_minmax(0,1fr)_24px] md:items-start';
 
     return check.href ? (
-        <Link href={check.href} className={`${className} hover:bg-panel-soft`}>
+        <Link href={check.href} className={`${className} transition-colors hover:bg-surface-high`}>
             {content}
         </Link>
     ) : (
@@ -138,7 +162,7 @@ function healthAction(check: OperatorHealthCheck) {
     }
 
     if (check.id === 'storage') {
-        return 'Create or verify the required Supabase storage buckets.';
+        return 'Create or verify the required storage buckets.';
     }
 
     if (check.id === 'env') {

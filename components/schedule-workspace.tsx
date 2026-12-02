@@ -9,9 +9,9 @@ import {
 } from '@dnd-kit/core';
 import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { Plus } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 
+import { SlideOverDrawer } from '@/components/ui/drawer';
 import { analyzeSchedule } from '@/lib/scheduling/schedule-health';
 import { formatTimecode } from '@/lib/helpers/time';
 import type { ProgramBlock, ScheduleBundle } from '@/lib/types';
@@ -211,43 +211,21 @@ export function ScheduleWorkspace({
         [archiveAction],
     );
 
-    const editor = drawerOpen ? (
-        <BlockEditorModal onClose={() => setDrawerOpen(false)}>
-            <BlockDrawer
-                key={`${drawerMode}-${selectedBlock?.id ?? 'new'}-${initialContentValue ?? ''}-${pendingStartTime ?? ''}-${pendingDurationSeconds ?? ''}`}
-                mode={drawerMode}
-                date={date}
-                schedule={schedule}
-                blocks={activeBlocks}
-                block={drawerMode === 'edit' ? selectedBlock : null}
-                options={options}
-                createAction={createAction}
-                updateAction={updateAction}
-                resizeAction={resizeAction}
-                archiveAction={archiveAction}
-                initialContentValue={drawerMode === 'add' ? initialContentValue : undefined}
-                initialFilters={drawerMode === 'add' ? initialFilters : undefined}
-                initialStartTime={drawerMode === 'add' ? pendingStartTime : null}
-                initialDurationSeconds={drawerMode === 'add' ? pendingDurationSeconds : null}
-                onClose={() => setDrawerOpen(false)}
-            />
-        </BlockEditorModal>
-    ) : null;
-
     return (
         <section
             id="add-block"
-            className="mb-5 grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_340px]"
+            className="mb-5 grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]"
         >
             <div className="surface-panel min-w-0 overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
-                    <div>
-                        <p className="technical-label text-accent-positive">Timeline workspace</p>
-                        <h2 className="mt-1 font-display text-xl font-semibold">Rundown</h2>
-                        <p className="mt-1 text-sm text-muted">
-                            {formatScheduleDate(date, schedule.day?.timezone)} ·{' '}
-                            {schedule.day?.timezone ?? 'Schedule timezone'}
-                        </p>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3">
+                    <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h2 className="font-display text-lg font-semibold text-ink">Rundown</h2>
+                            <span className="font-technical text-xs text-muted">
+                                {formatScheduleDate(date, schedule.day?.timezone)} ·{' '}
+                                {schedule.day?.timezone ?? 'Schedule timezone'}
+                            </span>
+                        </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                         <button className="btn-primary" type="button" onClick={() => openAdd()}>
@@ -277,7 +255,7 @@ export function ScheduleWorkspace({
                 />
             </div>
 
-            <aside className="min-w-0 xl:max-h-[calc(100vh-150px)] xl:overflow-y-auto">
+            <aside className="min-w-0 xl:sticky xl:top-[76px] xl:max-h-[calc(100vh-92px)] xl:self-start xl:overflow-y-auto">
                 <RundownControls
                     date={date}
                     schedule={schedule}
@@ -293,92 +271,37 @@ export function ScheduleWorkspace({
                     onArchive={handleArchive}
                 />
             </aside>
+
             <div className="min-w-0 xl:col-span-2">
                 <BulkCardLoopPanel schedule={schedule} action={bulkCreateAction} />
             </div>
-            {editor}
-        </section>
-    );
-}
 
-function BlockEditorModal({ children, onClose }: { children: ReactNode; onClose: () => void }) {
-    const dialogRef = useRef<HTMLDivElement>(null);
-    const onCloseRef = useRef(onClose);
-
-    useEffect(() => {
-        onCloseRef.current = onClose;
-    }, [onClose]);
-
-    useEffect(() => {
-        const dialog = dialogRef.current;
-        const previouslyFocused = document.activeElement as HTMLElement | null;
-
-        dialog?.focus();
-
-        function handleKeyDown(event: KeyboardEvent) {
-            if (event.key === 'Escape') {
-                onCloseRef.current();
-
-                return;
-            }
-
-            if (event.key !== 'Tab' || !dialog) {
-                return;
-            }
-
-            const focusable = Array.from(
-                dialog.querySelectorAll<HTMLElement>(
-                    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-                ),
-            );
-
-            if (!focusable.length) {
-                event.preventDefault();
-
-                return;
-            }
-
-            const first = focusable[0]!;
-            const last = focusable[focusable.length - 1]!;
-
-            if (event.shiftKey && document.activeElement === first) {
-                event.preventDefault();
-                last.focus();
-            } else if (!event.shiftKey && document.activeElement === last) {
-                event.preventDefault();
-                first.focus();
-            }
-        }
-
-        document.addEventListener('keydown', handleKeyDown);
-
-        return () => {
-            document.removeEventListener('keydown', handleKeyDown);
-            previouslyFocused?.focus();
-        };
-    }, []);
-
-    return (
-        <div
-            className="fixed inset-0 z-[100] flex justify-end bg-black/70 backdrop-blur-sm"
-            role="presentation"
-            onMouseDown={(event) => {
-                if (event.target === event.currentTarget) {
-                    onClose();
-                }
-            }}
-        >
-            <div
-                ref={dialogRef}
-                className="h-full w-full max-w-xl overflow-y-auto border-l border-line-strong bg-surface shadow-2xl"
-                role="dialog"
-                aria-modal="true"
-                aria-label="Block editor"
-                tabIndex={-1}
+            <SlideOverDrawer
+                open={drawerOpen}
+                onClose={() => setDrawerOpen(false)}
+                label="Block editor"
+                widthClass="max-w-xl"
             >
-                {children}
-            </div>
-        </div>
+                <BlockDrawer
+                    key={`${drawerMode}-${selectedBlock?.id ?? 'new'}-${initialContentValue ?? ''}-${pendingStartTime ?? ''}-${pendingDurationSeconds ?? ''}`}
+                    mode={drawerMode}
+                    date={date}
+                    schedule={schedule}
+                    blocks={activeBlocks}
+                    block={drawerMode === 'edit' ? selectedBlock : null}
+                    options={options}
+                    createAction={createAction}
+                    updateAction={updateAction}
+                    resizeAction={resizeAction}
+                    archiveAction={archiveAction}
+                    initialContentValue={drawerMode === 'add' ? initialContentValue : undefined}
+                    initialFilters={drawerMode === 'add' ? initialFilters : undefined}
+                    initialStartTime={drawerMode === 'add' ? pendingStartTime : null}
+                    initialDurationSeconds={drawerMode === 'add' ? pendingDurationSeconds : null}
+                    onClose={() => setDrawerOpen(false)}
+                />
+            </SlideOverDrawer>
+        </section>
     );
 }
 
@@ -398,18 +321,18 @@ function CreatedBlockNotice({ date, schedule, block }: CreatedBlockNoticeProps) 
     return (
         <div
             aria-live="polite"
-            className="border-b border-accent-positive bg-surface-selected-positive px-4 py-3 text-sm text-accent-positive"
+            className="border-b border-info-line bg-info-soft px-4 py-3 text-sm text-info-strong"
         >
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase">Block Added</p>
-                    <p className="mt-1 truncate font-semibold text-ink">{block.title}</p>
-                    <p className="mt-0.5 text-xs text-muted">
+                    <p className="technical-label text-[10px] text-accent-positive">Block Added</p>
+                    <p className="mt-0.5 truncate font-semibold text-ink">{block.title}</p>
+                    <p className="mt-0.5 font-technical text-xs text-muted">
                         {blockRange} · {durationLabel} · {assetLabel}
                     </p>
                 </div>
                 <a
-                    className="btn-secondary min-h-8 px-2"
+                    className="btn-secondary min-h-8 px-2.5 text-xs"
                     href={`/admin/schedule/${date}/blocks/${block.id}`}
                 >
                     Advanced Settings

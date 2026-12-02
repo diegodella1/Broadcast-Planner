@@ -1,5 +1,8 @@
+import { ChevronDown } from 'lucide-react';
+
 import { AdminShell } from '@/components/admin/admin-shell';
 import { EmptyState, Field, StatusBanner } from '@/components/ui';
+import { StatusPill } from '@/components/ui/status-pill';
 import { getAuditEvents } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
@@ -30,13 +33,13 @@ export default async function AuditPage({
                 detail="Prepare Tomorrow approvals record the operator handle and role, the previous commitments and every added block. Other events may retain operational actor labels."
             />
 
-            <section className="my-5 rounded-lg border border-line bg-surface p-3">
-                <form className="grid gap-3 md:grid-cols-[1fr_1fr_120px]" action="/admin/audit">
+            <section className="surface-panel mb-5 p-4">
+                <form className="grid gap-3 md:grid-cols-[1fr_1fr_130px]" action="/admin/audit">
                     <Field label="Action">
                         <select
                             name="action"
                             defaultValue={params.action ?? ''}
-                            className="border border-line px-3 py-2 text-sm font-normal text-ink"
+                            className="px-3 py-2 text-sm font-normal"
                         >
                             <option value="">Any action</option>
                             {actions.map((action) => (
@@ -50,7 +53,7 @@ export default async function AuditPage({
                         <select
                             name="entity"
                             defaultValue={params.entity ?? ''}
-                            className="border border-line px-3 py-2 text-sm font-normal text-ink"
+                            className="px-3 py-2 text-sm font-normal"
                         >
                             <option value="">Any entity</option>
                             {entities.map((entity) => (
@@ -65,40 +68,53 @@ export default async function AuditPage({
             </section>
 
             <div className="surface-panel overflow-hidden">
-                {events.map((event) => (
-                    <article
-                        key={event.id}
-                        className="grid gap-3 border-b border-line p-4 last:border-b-0 md:grid-cols-[190px_1fr_110px]"
-                    >
-                        <div>
-                            <p className="text-sm font-semibold">{formatDate(event.createdAt)}</p>
-                            <p className="mt-1 text-xs text-muted">{event.actor}</p>
-                        </div>
-                        <div className="min-w-0">
-                            <p className="font-semibold">{event.action}</p>
-                            <p className="mt-1 text-sm text-muted">
-                                {event.entityType}
-                                {event.entityId ? ` · ${event.entityId}` : ''}
-                            </p>
-                            <pre className="mt-2 max-h-32 overflow-auto rounded-md bg-panel-soft p-2 text-xs text-muted">
-                                {JSON.stringify(event.metadata, null, 2)}
-                            </pre>
-                        </div>
-                        <span
-                            className={
-                                event.result === 'failure'
-                                    ? 'h-fit rounded-full border border-danger-line bg-danger-soft px-3 py-1 text-center text-xs font-semibold text-danger-strong'
-                                    : 'h-fit rounded-full border border-success-line bg-success-soft px-3 py-1 text-center text-xs font-semibold text-success-strong'
-                            }
+                <div className="divide-y divide-line">
+                    {events.map((event) => (
+                        <article
+                            key={event.id}
+                            className="grid gap-3 px-4 py-3.5 md:grid-cols-[190px_minmax(0,1fr)_110px]"
                         >
-                            {event.result}
-                        </span>
-                    </article>
-                ))}
+                            <div>
+                                <p className="font-technical text-xs font-semibold text-ink">
+                                    {formatDate(event.createdAt)}
+                                </p>
+                                <p className="mt-1 font-technical text-[11px] text-muted">
+                                    {event.actor}
+                                </p>
+                            </div>
+                            <div className="min-w-0">
+                                <p className="font-semibold text-ink">{event.action}</p>
+                                <p className="mt-0.5 font-technical text-xs text-muted">
+                                    {event.entityType}
+                                    {event.entityId ? ` · ${event.entityId}` : ''}
+                                </p>
+                                <details className="group mt-2">
+                                    <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-accent-positive hover:underline marker:hidden">
+                                        <span>Metadata</span>
+                                        <ChevronDown
+                                            size={12}
+                                            aria-hidden="true"
+                                            className="transition-transform group-open:rotate-180"
+                                        />
+                                    </summary>
+                                    <pre className="mt-2 max-h-40 overflow-auto rounded-md border border-line bg-panel-soft p-2.5 font-technical text-[11px] text-muted">
+                                        {JSON.stringify(event.metadata, null, 2)}
+                                    </pre>
+                                </details>
+                            </div>
+                            <div className="md:flex md:justify-end">
+                                <StatusPill
+                                    status={event.result === 'failure' ? 'failed' : 'ready'}
+                                    label={event.result}
+                                />
+                            </div>
+                        </article>
+                    ))}
+                </div>
                 {events.length === 0 ? (
                     <div className="p-4">
                         <EmptyState title="No audit events">
-                            Change filters or perform an admin action.
+                            Change filters or perform an admin action to record an audit event.
                         </EmptyState>
                     </div>
                 ) : null}

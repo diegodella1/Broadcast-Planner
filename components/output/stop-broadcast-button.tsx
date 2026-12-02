@@ -1,6 +1,9 @@
 'use client';
 
-import { useTransition } from 'react';
+import { Square } from 'lucide-react';
+import { useState, useTransition } from 'react';
+
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 interface StopBroadcastButtonProps {
     action: () => Promise<void>;
@@ -15,25 +18,38 @@ export function StopBroadcastButton({
     label,
     confirmMessage,
 }: StopBroadcastButtonProps) {
+    const [open, setOpen] = useState(false);
     const [isPending, startTransition] = useTransition();
 
-    function handleClick() {
-        if (!confirm(confirmMessage)) {
-            return;
-        }
+    function handleConfirm() {
         startTransition(async () => {
             await action();
+            setOpen(false);
         });
     }
 
     return (
-        <button
-            type="button"
-            onClick={handleClick}
-            disabled={disabled || isPending}
-            className="w-full rounded-md bg-accent-live px-3 py-2 text-xs font-semibold text-accent-live-text transition-colors hover:bg-accent-live/80 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-            {isPending ? '...' : label}
-        </button>
+        <>
+            <button
+                type="button"
+                onClick={() => setOpen(true)}
+                disabled={disabled || isPending}
+                className="btn-live w-full justify-center"
+            >
+                <Square size={14} aria-hidden="true" />
+                <span>{isPending ? 'Stopping...' : label}</span>
+            </button>
+
+            <ConfirmDialog
+                open={open}
+                title={label}
+                description={confirmMessage}
+                confirmLabel={label}
+                tone="danger"
+                pending={isPending}
+                onCancel={() => setOpen(false)}
+                onConfirm={handleConfirm}
+            />
+        </>
     );
 }

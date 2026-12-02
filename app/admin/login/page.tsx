@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { RadioTower, ShieldCheck } from 'lucide-react';
 
+import { SubmitButton } from '@/components/forms/submit-button';
 import {
     ADMIN_BOOTSTRAP_COOKIE,
     ADMIN_SESSION_COOKIE,
@@ -94,61 +95,75 @@ export default async function LoginPage({
             <section className="admin-grid relative hidden overflow-hidden border-r border-line p-12 lg:flex lg:flex-col lg:justify-between">
                 <div>
                     <div className="inline-flex items-center gap-3">
-                        <span className="grid h-10 w-10 place-items-center rounded bg-accent-positive text-panel">
-                            <RadioTower size={20} />
+                        <span className="grid h-10 w-10 place-items-center rounded-md bg-accent-positive text-panel shadow-accent-positive-glow-strong">
+                            <RadioTower size={20} aria-hidden="true" />
                         </span>
                         <div>
-                            <p className="font-display text-lg font-semibold">{PRODUCT_NAME}</p>
-                            <p className="technical-label text-muted">{PRODUCT_DESCRIPTOR}</p>
+                            <p className="font-display text-lg font-bold text-ink">
+                                {PRODUCT_NAME}
+                            </p>
+                            <p className="technical-label text-[10px] text-muted">
+                                {PRODUCT_DESCRIPTOR}
+                            </p>
                         </div>
                     </div>
                 </div>
                 <div className="max-w-2xl">
-                    <p className="technical-label text-accent-positive">Operator access</p>
-                    <h1 className="mt-4 font-display text-5xl font-semibold leading-[1.05] tracking-tight">
+                    <p className="eyebrow text-accent-positive">Operator access</p>
+                    <h1 className="mt-4 font-display text-5xl font-semibold leading-[1.06] tracking-tight text-ink">
                         Precision starts before the signal goes live.
                     </h1>
                     <p className="mt-5 max-w-xl text-base leading-7 text-muted">
-                        Secure control for programming, media verification and browser playout.
+                        Unified control room for daily programming, media verification and live
+                        browser playout.
                     </p>
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted">
-                    <ShieldCheck size={17} className="text-success" />
+                    <ShieldCheck size={17} className="text-success-strong" aria-hidden="true" />
                     Authenticated operator sessions · audited critical actions
                 </div>
             </section>
-            <section className="grid place-items-center bg-surface px-6 py-12">
+
+            <section className="grid place-items-center bg-panel-soft px-6 py-12">
                 <form
                     action={login}
-                    className="w-full max-w-sm border border-line bg-surface-elevated-2 p-6"
+                    className="surface-panel w-full max-w-sm p-6 shadow-elevated"
                 >
-                    <p className="technical-label text-accent-positive">{t('eyebrow')}</p>
-                    <h2 className="mt-2 font-display text-2xl font-semibold">{t('title')}</h2>
-                    <p className="mt-2 text-sm leading-6 text-muted">{t('body')}</p>
-                    <label className="mt-6 block text-sm font-medium">
+                    <p className="eyebrow text-accent-positive">{t('eyebrow')}</p>
+                    <h2 className="mt-2 font-display text-2xl font-semibold text-ink">
+                        {t('title')}
+                    </h2>
+                    <p className="mt-1.5 text-sm leading-6 text-muted">{t('body')}</p>
+
+                    <label className="mt-6 grid gap-1.5 text-xs font-semibold text-ink/85">
                         Operator handle
                         <input
                             name="handle"
-                            className="mt-2 w-full border border-line px-3 py-2"
+                            className="px-3 py-2 text-sm font-normal"
                             placeholder="operator"
                             autoComplete="username"
                         />
-                        <span className="mt-1 block text-xs text-muted">
+                        <span className="text-[11px] font-normal text-muted">
                             Leave blank only for emergency bootstrap-token login.
                         </span>
                     </label>
-                    <label className="mt-6 block text-sm font-medium">
+
+                    <label className="mt-4 grid gap-1.5 text-xs font-semibold text-ink/85">
                         {t('tokenLabel')}
                         <input
                             name="token"
                             type="password"
-                            className="mt-2 w-full border border-line px-3 py-2"
+                            className="px-3 py-2 text-sm font-normal"
                             autoComplete="current-password"
                         />
                     </label>
+
                     <input type="hidden" name="return_to" value={returnTo} />
                     <LoginNotice params={params} errorText={t('errorInvalid')} />
-                    <button className="btn-primary mt-5 w-full">{t('submit')}</button>
+
+                    <SubmitButton className="btn-primary mt-5 w-full" pendingLabel="Signing in...">
+                        {t('submit')}
+                    </SubmitButton>
                 </form>
             </section>
         </main>
@@ -164,7 +179,7 @@ function LoginNotice({
 }) {
     if (params.logged_out) {
         return (
-            <p className="mt-3 rounded-md border border-accent-positive/40 bg-surface-selected-positive px-3 py-2 text-sm text-accent-positive">
+            <p className="mt-3 rounded-md border border-info-line bg-info-soft px-3 py-2 text-xs font-semibold text-info-strong">
                 Signed out.
             </p>
         );
@@ -176,7 +191,7 @@ function LoginNotice({
 
     if (params.error === 'rate') {
         return (
-            <p className="mt-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger-strong">
+            <p className="mt-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-strong">
                 Too many attempts. Wait a minute and try again.
             </p>
         );
@@ -184,14 +199,14 @@ function LoginNotice({
 
     if (params.error === 'backend') {
         return (
-            <p className="mt-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger-strong">
+            <p className="mt-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-strong">
                 Login service is temporarily unavailable. Check server configuration and try again.
             </p>
         );
     }
 
     return (
-        <p className="mt-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger-strong">
+        <p className="mt-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-strong">
             {errorText}
         </p>
     );

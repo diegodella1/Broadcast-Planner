@@ -1,27 +1,30 @@
 import type { Metadata } from 'next';
-import localFont from 'next/font/local';
+import { JetBrains_Mono, Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
+
+import { CommandPalette } from '@/components/ui/command-palette';
+import { ToastProvider } from '@/components/ui/toast';
 import { PRODUCT_DESCRIPTION, PRODUCT_NAME } from '@/lib/brand';
 import './globals.css';
 
-const hanken = localFont({
-    src: './fonts/hanken.woff2',
-    weight: '400 700',
+const spaceGrotesk = Space_Grotesk({
+    subsets: ['latin'],
+    weight: ['500', '600', '700'],
     display: 'swap',
-    variable: '--font-hanken',
+    variable: '--font-display',
 });
 
-const inter = localFont({
-    src: './fonts/inter.woff2',
-    weight: '400 700',
+const plusJakarta = Plus_Jakarta_Sans({
+    subsets: ['latin'],
+    weight: ['400', '500', '600', '700'],
     display: 'swap',
-    variable: '--font-inter',
+    variable: '--font-sans',
 });
 
-const jetbrainsMono = localFont({
-    src: './fonts/jetbrains-mono.woff2',
-    weight: '400 700',
+const jetbrainsMono = JetBrains_Mono({
+    subsets: ['latin'],
+    weight: ['400', '500', '600', '700'],
     display: 'swap',
     variable: '--font-jetbrains-mono',
 });
@@ -42,10 +45,15 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     return (
         <html
             lang={locale}
-            className={`${hanken.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+            className={`${spaceGrotesk.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
         >
             <body>
-                <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>
+                <NextIntlClientProvider messages={messages}>
+                    <ToastProvider>
+                        {children}
+                        <CommandPalette />
+                    </ToastProvider>
+                </NextIntlClientProvider>
             </body>
         </html>
     );

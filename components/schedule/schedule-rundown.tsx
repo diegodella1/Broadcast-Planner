@@ -3,9 +3,11 @@
 import { closestCenter, DndContext, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Archive, Copy, GripVertical, Pencil } from 'lucide-react';
+import { Archive, ArrowDown, ArrowUp, Copy, GripVertical, Pencil } from 'lucide-react';
+import { useState } from 'react';
 
 import { PlayoutTime } from '@/components/output/playout-time';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Timecode } from '@/components/ui/timecode';
 import type { ProgramBlock, ScheduleBundle } from '@/lib/types';
@@ -41,39 +43,83 @@ export function RundownControls({
     onDuplicate,
     onArchive,
 }: RundownControlsProps) {
+    const [pendingArchive, setPendingArchive] = useState<ProgramBlock | null>(null);
+
     if (!blocks.length) {
         return null;
     }
 
     return (
-        <details className="surface-panel mt-4 overflow-hidden" open>
-            <summary className="cursor-pointer border-b border-line px-4 py-3 text-sm font-semibold">
-                Rundown Controls
-            </summary>
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-                <SortableContext items={displayOrderedIds} strategy={verticalListSortingStrategy}>
-                    <div className="divide-y divide-line">
-                        {blocks.map((block, index) => (
-                            <CompactRundownRow
-                                key={block.id}
-                                block={block}
-                                date={date}
-                                schedule={schedule}
-                                selected={selectedBlockId === block.id}
-                                disabled={disabled}
-                                canMoveUp={index > 0}
-                                canMoveDown={index < blocks.length - 1}
-                                onSelect={() => onSelect(block.id)}
-                                onMoveUp={() => onMoveByButton(block.id, -1)}
-                                onMoveDown={() => onMoveByButton(block.id, 1)}
-                                onDuplicate={() => onDuplicate(block.id)}
-                                onArchive={() => onArchive(block.id)}
-                            />
-                        ))}
+        <>
+            <section className="surface-panel overflow-hidden">
+                <div className="flex items-center justify-between border-b border-line bg-panel-soft px-4 py-3">
+                    <div>
+                        <h3 className="font-display text-sm font-semibold text-ink">
+                            Rundown Controls
+                        </h3>
+                        <p className="mt-0.5 text-[11px] text-muted">
+                            Drag handle to reorder or quick-edit blocks.
+                        </p>
                     </div>
-                </SortableContext>
-            </DndContext>
-        </details>
+                    <span className="rounded border border-line bg-surface px-2 py-0.5 font-technical text-[11px] text-muted">
+                        {blocks.length}
+                    </span>
+                </div>
+                <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={onDragEnd}
+                >
+                    <SortableContext
+                        items={displayOrderedIds}
+                        strategy={verticalListSortingStrategy}
+                    >
+                        <div className="divide-y divide-line">
+                            {blocks.map((block, index) => (
+                                <CompactRundownRow
+                                    key={block.id}
+                                    block={block}
+                                    date={date}
+                                    schedule={schedule}
+                                    selected={selectedBlockId === block.id}
+                                    disabled={disabled}
+                                    canMoveUp={index > 0}
+                                    canMoveDown={index < blocks.length - 1}
+                                    onSelect={() => onSelect(block.id)}
+                                    onMoveUp={() => onMoveByButton(block.id, -1)}
+                                    onMoveDown={() => onMoveByButton(block.id, 1)}
+                                    onDuplicate={() => onDuplicate(block.id)}
+                                    onRequestArchive={() => setPendingArchive(block)}
+                                />
+                            ))}
+                        </div>
+                    </SortableContext>
+                </DndContext>
+            </section>
+
+            <ConfirmDialog
+                open={Boolean(pendingArchive)}
+                title="Remove block from rundown?"
+                description={
+                    pendingArchive ? (
+                        <>
+                            <strong>{pendingArchive.title}</strong> will be archived and removed
+                            from this broadcast day.
+                        </>
+                    ) : null
+                }
+                confirmLabel="Remove block"
+                tone="danger"
+                pending={disabled}
+                onCancel={() => setPendingArchive(null)}
+                onConfirm={() => {
+                    if (pendingArchive) {
+                        onArchive(pendingArchive.id);
+                    }
+                    setPendingArchive(null);
+                }}
+            />
+        </>
     );
 }
 
@@ -89,7 +135,7 @@ type CompactRundownRowProps = {
     onMoveUp: () => void;
     onMoveDown: () => void;
     onDuplicate: () => void;
-    onArchive: () => void;
+    onRequestArchive: () => void;
 };
 
 function CompactRundownRow({
@@ -104,7 +150,7 @@ function CompactRundownRow({
     onMoveUp,
     onMoveDown,
     onDuplicate,
-    onArchive,
+    onRequestArchive,
 }: CompactRundownRowProps) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
         id: block.id,
@@ -116,24 +162,32 @@ function CompactRundownRow({
             ref={setNodeRef}
             style={{ transform: CSS.Transform.toString(transform), transition }}
             className={[
-                'grid gap-2 p-3 text-sm',
-                selected ? 'bg-surface-selected-positive' : 'bg-panel',
-                isDragging ? 'relative z-20 shadow-lg' : '',
+                'grid gap-2 p-3 text-sm transition-colors',
+                selected
+                    ? 'border-l-2 border-l-accent-positive bg-surface-selected-positive'
+                    : 'bg-surface hover:bg-surface-high/60',
+                isDragging ? 'relative z-20 rounded-md shadow-elevated ring-1 ring-accent-positive' : '',
             ].join(' ')}
         >
             <div className="flex min-w-0 items-start gap-2">
                 <button
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-line bg-surface text-muted"
+                    type="button"
+                    className="grid h-8 w-8 shrink-0 cursor-grab place-items-center rounded-md border border-line bg-panel-soft text-muted hover:border-line-strong hover:text-ink active:cursor-grabbing"
                     disabled={disabled}
                     aria-label={`Drag ${block.title}`}
+                    title="Drag to reorder"
                     {...attributes}
                     {...listeners}
                 >
                     <GripVertical size={15} aria-hidden="true" />
                 </button>
-                <button type="button" onClick={onSelect} className="min-w-0 flex-1 text-left">
-                    <span className="block truncate font-semibold">{block.title}</span>
-                    <span className="block truncate text-xs text-muted">
+                <button
+                    type="button"
+                    onClick={onSelect}
+                    className="min-w-0 flex-1 rounded text-left hover:text-info-strong"
+                >
+                    <span className="block truncate font-semibold text-ink">{block.title}</span>
+                    <span className="mt-0.5 block truncate font-technical text-[11px] text-muted">
                         <PlayoutTime airDate={date} seconds={block.startTimeSeconds} /> ·{' '}
                         <Timecode seconds={block.durationSeconds} /> ·{' '}
                         {blockAssetLabel(schedule, block)}
@@ -141,44 +195,58 @@ function CompactRundownRow({
                 </button>
                 <StatusPill status={block.status} />
             </div>
-            <div className="flex flex-wrap items-center gap-2 pl-10">
+            <div className="flex flex-wrap items-center gap-1.5 pl-10">
                 <button
-                    className="btn-secondary min-h-8 px-2"
+                    type="button"
+                    className="inline-flex h-7 items-center gap-1 rounded border border-line bg-panel-soft px-2 text-xs font-medium text-muted hover:border-line-strong hover:bg-surface-high hover:text-ink disabled:opacity-35"
                     disabled={disabled || !canMoveUp}
                     onClick={onMoveUp}
+                    title="Move earlier"
                 >
+                    <ArrowUp size={12} aria-hidden="true" />
                     Up
                 </button>
                 <button
-                    className="btn-secondary min-h-8 px-2"
+                    type="button"
+                    className="inline-flex h-7 items-center gap-1 rounded border border-line bg-panel-soft px-2 text-xs font-medium text-muted hover:border-line-strong hover:bg-surface-high hover:text-ink disabled:opacity-35"
                     disabled={disabled || !canMoveDown}
                     onClick={onMoveDown}
+                    title="Move later"
                 >
+                    <ArrowDown size={12} aria-hidden="true" />
                     Down
                 </button>
-                <button
-                    className="grid h-8 w-8 place-items-center rounded-md border border-line bg-surface"
-                    disabled={disabled}
-                    onClick={onDuplicate}
-                    aria-label={`Duplicate ${block.title}`}
-                >
-                    <Copy size={14} aria-hidden="true" />
-                </button>
-                <button
-                    className="grid h-8 w-8 place-items-center rounded-md border border-line bg-surface"
-                    disabled={disabled}
-                    onClick={onArchive}
-                    aria-label={`Remove ${block.title}`}
-                >
-                    <Archive size={14} aria-hidden="true" />
-                </button>
-                <button
-                    className="grid h-8 w-8 place-items-center rounded-md border border-line bg-surface"
-                    onClick={onSelect}
-                    aria-label={`Edit ${block.title}`}
-                >
-                    <Pencil size={14} aria-hidden="true" />
-                </button>
+                <div className="ml-auto flex items-center gap-1">
+                    <button
+                        type="button"
+                        className="grid h-7 w-7 place-items-center rounded border border-line bg-panel-soft text-muted hover:border-line-strong hover:bg-surface-high hover:text-ink"
+                        disabled={disabled}
+                        onClick={onDuplicate}
+                        aria-label={`Duplicate ${block.title}`}
+                        title="Duplicate block"
+                    >
+                        <Copy size={13} aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        className="grid h-7 w-7 place-items-center rounded border border-line bg-panel-soft text-muted hover:border-line-strong hover:bg-surface-high hover:text-ink"
+                        onClick={onSelect}
+                        aria-label={`Edit ${block.title}`}
+                        title="Edit block"
+                    >
+                        <Pencil size={13} aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        className="grid h-7 w-7 place-items-center rounded border border-line bg-panel-soft text-muted hover:border-danger-line hover:bg-danger-soft hover:text-danger-strong"
+                        disabled={disabled}
+                        onClick={onRequestArchive}
+                        aria-label={`Remove ${block.title}`}
+                        title="Remove block"
+                    >
+                        <Archive size={13} aria-hidden="true" />
+                    </button>
+                </div>
             </div>
         </div>
     );

@@ -2,26 +2,59 @@
 
 import {
     CalendarDays,
-    ChevronDown,
+    Clapperboard,
+    ClipboardCheck,
     HeartPulse,
+    History,
     LayoutDashboard,
+    ListVideo,
+    Menu,
     MonitorPlay,
     Music,
-    PackageOpen,
-    RadioTower,
+    Radio,
+    Settings,
+    Users,
     Video,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+
+import { SlideOverDrawer } from '@/components/ui/drawer';
 
 import type { LucideIcon } from 'lucide-react';
 
+export type AdminNavLabels = {
+    groups: {
+        controlRoom: string;
+        programming: string;
+        library: string;
+        operations: string;
+    };
+    cockpit: string;
+    todayRundown: string;
+    calendar: string;
+    assets: string;
+    slides: string;
+    guests: string;
+    music: string;
+    settings: string;
+    output: string;
+    liveConsole: string;
+    health: string;
+    runbook: string;
+    audit: string;
+    menu: string;
+};
+
 type NavItem = {
+    key: string;
     label: string;
     href: string;
     icon: LucideIcon;
     match?: 'exact';
     activePaths?: string[];
+    badge?: string;
 };
 
 type NavGroup = {
@@ -29,131 +62,250 @@ type NavGroup = {
     items: NavItem[];
 };
 
-export const navGroups: NavGroup[] = [
-    {
-        label: 'Workspace',
-        items: [
-            { label: 'Cockpit', href: '/admin', icon: LayoutDashboard, match: 'exact' },
-            {
-                label: 'Prepare',
-                href: '/admin/prepare',
-                icon: PackageOpen,
-                activePaths: ['/admin/assets', '/admin/slides', '/admin/guests', '/admin/music'],
-            },
-            {
-                label: 'Program',
-                href: '/admin/program',
-                icon: CalendarDays,
-                activePaths: ['/admin/calendar', '/admin/schedule'],
-            },
-            {
-                label: 'Operate',
-                href: '/admin/operate',
-                icon: RadioTower,
-                activePaths: ['/admin/output', '/admin/health', '/admin/runbook', '/admin/audit'],
-            },
-        ],
+const defaultLabels: AdminNavLabels = {
+    groups: {
+        controlRoom: 'Control Room',
+        programming: 'Programming',
+        library: 'Media & Plates',
+        operations: 'Operations',
     },
-    {
-        label: 'Systems',
-        items: [
-            { label: 'Output', href: '/admin/output', icon: MonitorPlay },
-            { label: 'Music', href: '/admin/music', icon: Music },
-            { label: 'Library', href: '/admin/assets', icon: Video },
-            { label: 'Health', href: '/admin/health', icon: HeartPulse },
-        ],
-    },
-];
+    cockpit: 'Cockpit',
+    todayRundown: "Today's Rundown",
+    calendar: 'Calendar',
+    assets: 'Asset Library',
+    slides: 'Graphics & Plates',
+    guests: 'Guests',
+    music: 'Music Bed',
+    settings: 'Settings',
+    output: 'Output Control',
+    liveConsole: 'Live Console',
+    health: 'Health',
+    runbook: 'Runbook',
+    audit: 'Audit Trail',
+    menu: 'Menu',
+};
 
-export function AdminNav({ mobile = false }: { mobile?: boolean }) {
+function buildNavGroups(today: string, labels: AdminNavLabels): NavGroup[] {
+    return [
+        {
+            label: labels.groups.controlRoom,
+            items: [
+                {
+                    key: 'cockpit',
+                    label: labels.cockpit,
+                    href: '/admin',
+                    icon: LayoutDashboard,
+                    match: 'exact',
+                    activePaths: ['/admin/operate'],
+                },
+                {
+                    key: 'output',
+                    label: labels.output,
+                    href: '/admin/output',
+                    icon: MonitorPlay,
+                },
+                {
+                    key: 'live',
+                    label: labels.liveConsole,
+                    href: '/live',
+                    icon: Radio,
+                    badge: 'LIVE',
+                },
+            ],
+        },
+        {
+            label: labels.groups.programming,
+            items: [
+                {
+                    key: 'today',
+                    label: labels.todayRundown,
+                    href: `/admin/schedule/${today}`,
+                    icon: ListVideo,
+                    activePaths: ['/admin/schedule', '/admin/program'],
+                },
+                {
+                    key: 'calendar',
+                    label: labels.calendar,
+                    href: '/admin/calendar',
+                    icon: CalendarDays,
+                },
+            ],
+        },
+        {
+            label: labels.groups.library,
+            items: [
+                {
+                    key: 'assets',
+                    label: labels.assets,
+                    href: '/admin/assets',
+                    icon: Video,
+                    activePaths: ['/admin/prepare'],
+                },
+                {
+                    key: 'slides',
+                    label: labels.slides,
+                    href: '/admin/slides',
+                    icon: Clapperboard,
+                },
+                {
+                    key: 'guests',
+                    label: labels.guests,
+                    href: '/admin/guests',
+                    icon: Users,
+                },
+                {
+                    key: 'music',
+                    label: labels.music,
+                    href: '/admin/music',
+                    icon: Music,
+                },
+            ],
+        },
+        {
+            label: labels.groups.operations,
+            items: [
+                {
+                    key: 'health',
+                    label: labels.health,
+                    href: '/admin/health',
+                    icon: HeartPulse,
+                },
+                {
+                    key: 'runbook',
+                    label: labels.runbook,
+                    href: `/admin/runbook/${today}`,
+                    icon: ClipboardCheck,
+                    activePaths: ['/admin/runbook'],
+                },
+                {
+                    key: 'audit',
+                    label: labels.audit,
+                    href: '/admin/audit',
+                    icon: History,
+                },
+                {
+                    key: 'settings',
+                    label: labels.settings,
+                    href: '/admin/settings',
+                    icon: Settings,
+                },
+            ],
+        },
+    ];
+}
+
+export function AdminNav({
+    mobile = false,
+    today,
+    labels = defaultLabels,
+}: {
+    mobile?: boolean;
+    today: string;
+    labels?: AdminNavLabels;
+}) {
     const pathname = usePathname();
-    const activeHref = findActiveHref(pathname);
-
-    const links = mobile ? navGroups.flatMap((group) => group.items) : null;
+    const [mobileOpen, setMobileOpen] = useState(false);
+    const navGroups = buildNavGroups(today, labels);
+    const activeHref = findActiveHref(pathname, navGroups);
 
     if (mobile) {
-        const activeItem = links!.find(({ href }) => href === activeHref);
-
         return (
-            <nav className="relative lg:hidden" aria-label="Admin sections">
-                <details className="group">
-                    <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded border border-line bg-surface-elevated-2 px-3 text-sm font-semibold text-ink marker:hidden">
-                        {activeItem ? <activeItem.icon size={16} aria-hidden="true" /> : null}
-                        <span>{activeItem?.label ?? 'Navigation'}</span>
-                        <ChevronDown
-                            size={15}
-                            aria-hidden="true"
-                            className="ml-auto transition-transform group-open:rotate-180"
-                        />
-                    </summary>
-                    <div className="absolute right-0 top-12 z-50 grid w-72 gap-4 rounded border border-line-strong bg-surface-elevated-2 p-3 shadow-2xl">
+            <div className="lg:hidden">
+                <button
+                    type="button"
+                    onClick={() => setMobileOpen(true)}
+                    className="inline-flex h-9 items-center gap-2 rounded-md border border-line-strong bg-surface px-2.5 text-sm font-semibold text-ink hover:bg-surface-high"
+                    aria-label={labels.menu}
+                >
+                    <Menu size={16} aria-hidden="true" />
+                    <span className="hidden sm:inline">{labels.menu}</span>
+                </button>
+                <SlideOverDrawer
+                    open={mobileOpen}
+                    onClose={() => setMobileOpen(false)}
+                    label="Admin sections"
+                    eyebrow="Navigation"
+                    title="Broadcast Planner"
+                    side="left"
+                    widthClass="max-w-xs"
+                >
+                    <nav className="grid gap-5 p-4" aria-label="Admin sections mobile">
                         {navGroups.map((group) => (
-                            <section key={group.label}>
-                                <p className="technical-label px-2 text-muted">{group.label}</p>
-                                <div className="mt-1 grid gap-1">
-                                    {group.items.map(({ label, href, icon: Icon }) => {
-                                        const active = href === activeHref;
-
-                                        return (
-                                            <Link
-                                                key={href}
-                                                href={href}
-                                                aria-current={active ? 'page' : undefined}
-                                                className={[
-                                                    'flex min-h-10 items-center gap-3 rounded px-3 text-sm font-semibold',
-                                                    active
-                                                        ? 'bg-surface-selected-positive text-accent-positive'
-                                                        : 'text-muted hover:bg-panel-soft hover:text-ink',
-                                                ].join(' ')}
-                                            >
-                                                <Icon size={17} aria-hidden="true" />
-                                                {label}
-                                            </Link>
-                                        );
-                                    })}
-                                </div>
-                            </section>
+                            <NavGroupSection
+                                key={group.label}
+                                group={group}
+                                activeHref={activeHref}
+                                onNavigate={() => setMobileOpen(false)}
+                            />
                         ))}
-                    </div>
-                </details>
-            </nav>
+                    </nav>
+                </SlideOverDrawer>
+            </div>
         );
     }
 
     return (
-        <nav className="mt-7 grid gap-5" aria-label="Admin sections">
+        <nav className="mt-5 grid gap-5" aria-label="Admin sections">
             {navGroups.map((group) => (
-                <section key={group.label}>
-                    <p className="technical-label px-3 text-muted">{group.label}</p>
-                    <div className="mt-2 grid gap-1">
-                        {group.items.map(({ label, href, icon: Icon }) => {
-                            const active = href === activeHref;
-
-                            return (
-                                <Link
-                                    key={href}
-                                    href={href}
-                                    aria-current={active ? 'page' : undefined}
-                                    className={[
-                                        'flex min-h-10 items-center gap-3 rounded px-3 text-sm font-semibold',
-                                        active
-                                            ? 'border-l-2 border-accent-positive bg-surface-selected-positive text-accent-positive'
-                                            : 'border-l-2 border-transparent text-muted hover:bg-panel-soft hover:text-ink',
-                                    ].join(' ')}
-                                >
-                                    <Icon size={17} aria-hidden="true" />
-                                    <span>{label}</span>
-                                </Link>
-                            );
-                        })}
-                    </div>
-                </section>
+                <NavGroupSection key={group.label} group={group} activeHref={activeHref} />
             ))}
         </nav>
     );
 }
 
-function findActiveHref(pathname: string): string | null {
+function NavGroupSection({
+    group,
+    activeHref,
+    onNavigate,
+}: {
+    group: NavGroup;
+    activeHref: string | null;
+    onNavigate?: () => void;
+}) {
+    return (
+        <section>
+            <p className="technical-label px-2.5 text-[10px] text-subtle">{group.label}</p>
+            <div className="mt-1.5 grid gap-0.5">
+                {group.items.map(({ key, label, href, icon: Icon, badge }) => {
+                    const active = href === activeHref;
+
+                    return (
+                        <Link
+                            key={key}
+                            href={href}
+                            {...(onNavigate ? { onClick: onNavigate } : {})}
+                            aria-current={active ? 'page' : undefined}
+                            className={[
+                                'group flex min-h-9 items-center gap-2.5 rounded-md border-l-2 px-2.5 text-[13px] font-medium',
+                                active
+                                    ? 'border-accent-positive bg-surface-selected-positive font-semibold text-info-strong'
+                                    : 'border-transparent text-muted hover:bg-surface hover:text-ink',
+                            ].join(' ')}
+                        >
+                            <Icon
+                                size={15}
+                                aria-hidden="true"
+                                className={
+                                    active
+                                        ? 'shrink-0 text-accent-positive'
+                                        : 'shrink-0 text-subtle group-hover:text-ink'
+                                }
+                            />
+                            <span className="min-w-0 flex-1 truncate">{label}</span>
+                            {badge ? (
+                                <span className="rounded border border-danger-line bg-danger-soft px-1.5 py-0.5 font-technical text-[9px] font-bold text-danger-strong">
+                                    {badge}
+                                </span>
+                            ) : null}
+                        </Link>
+                    );
+                })}
+            </div>
+        </section>
+    );
+}
+
+function findActiveHref(pathname: string, navGroups: NavGroup[]): string | null {
     for (const group of navGroups) {
         for (const item of group.items) {
             if (pathname === item.href.split('?')[0]) {
