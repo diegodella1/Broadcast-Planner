@@ -31,3 +31,9 @@ Delivery claims are persisted before sending. A failed or ambiguous send is not 
 Local tests cover bilingual intents, refusal of controls, missing data, fixed-ad summaries, disabled adapters, private destinations, authorized users and bot-loop filtering. A SQLite test covers durable duplicate suppression. Real Telegram/Slack delivery and replies remain pending until private test destinations and credentials are authorized.
 
 Disable either channel in Settings and save. No worker restart is required. Stop the worker entirely with `sudo systemctl stop broadcast-planner-assistant.service` to disable both. To roll back the worker, stop it, repoint `assistant` to a previous directory under `assistant-releases`, then restart only after checking web compatibility. Web and browser output continue independently. The additive delivery table can remain on rollback.
+
+## Private rehearsal access
+
+Use `https://rehearsal-broadcast-planner.diegodella.ar/admin/settings` and the dedicated `dubai-admin` account. The private gate and named admin credentials are in the server's owner-only `/home/diego/.local/share/broadcast-planner-rehearsal/shared/access.txt`. The `dubai-producer` account remains an operator for the demo and cannot read or change assistant configuration. Never commit or attach the access file.
+
+To remove the optional web features while retaining the public-login correction, deploy `feat/dubai-private-rehearsal` through `scripts/deploy_rehearsal.sh` with the existing isolated bindings; stop the assistant service first. The additive settings and delivery tables can remain. Do not use an unverified intermediate release as a rollback target.

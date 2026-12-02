@@ -35,10 +35,27 @@ const page = await context.newPage();
 try {
     await page.goto('/admin/settings');
     await page.locator('input[name=handle]').fill('dubai-admin');
-    await page.locator('input[name=token]').fill(secrets['Admin token']);
+    await page
+        .locator('input[name=token]')
+        .fill(secrets['Admin token'])
+        .catch(() => {
+            throw new Error('Credential input unavailable');
+        });
     await page.locator('form button').click();
     await page.waitForURL(`${base}/admin/settings`);
     const panel = page.getByRole('region', { name: 'Operations assistant settings' });
+    async function save(form) {
+        const refreshed = page.waitForResponse(
+            (r) => r.url().endsWith('/api/assistant/settings') && r.request().method() === 'GET',
+        );
+        const saved = page.waitForResponse(
+            (r) => r.url().endsWith('/api/assistant/settings') && r.request().method() === 'POST',
+        );
+        await form.getByRole('button', { name: 'Save configuration' }).click();
+        assert.equal((await saved).ok(), true, 'Settings save must succeed');
+        await (await refreshed).finished();
+        await form.getByRole('button', { name: 'Save configuration' }).waitFor();
+    }
     const fakeToken = 'synthetic-disabled-token-no-provider';
     for (const channel of ['telegram', 'slack']) {
         const form = panel
@@ -52,7 +69,7 @@ try {
             .getByLabel('Authorized user IDs (comma-separated)')
             .fill(channel === 'telegram' ? '123456789' : 'U123456789');
         if (channel === 'slack') await form.getByLabel('Workspace ID').fill('T123456789');
-        await form.getByRole('button', { name: 'Save configuration' }).click();
+        await save(form);
         await form.getByText('Credential: configured', { exact: true }).waitFor();
         assert.equal(await form.getByLabel('Bot token').inputValue(), '');
         let response = await context.request.get('/api/assistant/settings');
@@ -61,14 +78,15 @@ try {
         await page.reload();
         await form.getByText('Credential: configured', { exact: true }).waitFor();
         assert.equal(await form.getByLabel('Enable this channel').isChecked(), false);
-        await form.getByRole('button', { name: 'Save configuration' }).click();
+        await save(form);
         await panel.getByRole('status').filter({ hasText: 'configuration saved' }).waitFor();
+        await form.getByRole('button', { name: 'Save configuration' }).waitFor();
         await form.getByText('Credential: configured', { exact: true }).waitFor();
         await form.getByLabel(/Remove stored token/).check();
         await form.getByLabel(/Private .* ID/).fill('');
         await form.getByLabel('Authorized user IDs (comma-separated)').fill('');
         if (channel === 'slack') await form.getByLabel('Workspace ID').fill('');
-        await form.getByRole('button', { name: 'Save configuration' }).click();
+        await save(form);
         await form.getByText('Credential: not configured', { exact: true }).waitFor();
     }
     const final = await (await context.request.get('/api/assistant/settings')).json();
@@ -83,7 +101,12 @@ try {
     const op = await operator.newPage();
     await op.goto('/admin/settings');
     await op.locator('input[name=handle]').fill('dubai-producer');
-    await op.locator('input[name=token]').fill(secrets['Operator token']);
+    await op
+        .locator('input[name=token]')
+        .fill(secrets['Operator token'])
+        .catch(() => {
+            throw new Error('Credential input unavailable');
+        });
     await op.locator('form button').click();
     await op.waitForURL(`${base}/admin/settings`);
     assert.equal((await operator.request.get('/api/assistant/settings')).status(), 403);
