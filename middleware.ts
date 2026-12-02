@@ -44,10 +44,10 @@ export function middleware(request: NextRequest) {
         return withCsrfCookie(
             request,
             withSecurityHeaders(
-                new NextResponse(null, {
-                    status: 308,
-                    headers: { Location: `${url.pathname}${url.search}` },
-                }),
+                NextResponse.redirect(
+                    publicRedirectUrl(request, `${url.pathname}${url.search}`),
+                    308,
+                ),
             ),
         );
     }
@@ -84,13 +84,11 @@ export function middleware(request: NextRequest) {
     const query = new URLSearchParams({
         return_to: `${request.nextUrl.pathname}${request.nextUrl.search}`,
     });
+
     return withCsrfCookie(
         request,
         withSecurityHeaders(
-            new NextResponse(null, {
-                status: 307,
-                headers: { Location: `/admin/login?${query}` },
-            }),
+            NextResponse.redirect(publicRedirectUrl(request, `/admin/login?${query}`), 307),
         ),
     );
 }
@@ -98,6 +96,21 @@ export function middleware(request: NextRequest) {
 export const config = {
     matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };
+
+function publicRedirectUrl(request: NextRequest, path: string) {
+    const origin =
+        originFromEnv(process.env.APP_BASE_URL) ||
+        originFromEnv(process.env.NEXT_PUBLIC_APP_BASE_URL);
+
+    if (origin) {
+        return new URL(path, origin);
+    }
+    const url = new URL(path, request.nextUrl.origin);
+    url.host = request.headers.get('host') ?? request.nextUrl.host;
+    url.protocol = requestIsHttps(request) ? 'https:' : 'http:';
+
+    return url;
+}
 
 function redirectPublicHttpToHttps(request: NextRequest) {
     if (!['GET', 'HEAD'].includes(request.method)) {
