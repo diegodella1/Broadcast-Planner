@@ -6,7 +6,9 @@ import { CSRF_COOKIE, INTERNAL_CSRF_HEADER } from '@/lib/auth/csrf-constants';
 export function middleware(request: NextRequest) {
     if (
         process.env.REHEARSAL_MODE === 'true' &&
-        !['localhost', '127.0.0.1'].includes((request.headers.get('host') ?? '').split(':')[0] ?? '')
+        !['localhost', '127.0.0.1'].includes(
+            (request.headers.get('host') ?? '').split(':')[0] ?? '',
+        )
     ) {
         const expected = process.env.REHEARSAL_ACCESS_TOKEN;
         const supplied = request.headers.get('authorization');
