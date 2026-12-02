@@ -1,4 +1,6 @@
 import { getTranslations } from 'next-intl/server';
+import { DirectOutputPanel } from '@/components/output/direct-output-panel';
+import { getCsrfToken } from '@/lib/auth/csrf';
 
 import { AdminShell } from '@/components/admin/admin-shell';
 import { OutputMonitorPanel } from '@/components/output/output-monitor-panel';
@@ -176,6 +178,7 @@ export default async function AdminOutputPage() {
 
     return (
         <AdminShell title={t('chrome.output')} description={t('schedule.broadcast')}>
+            <DirectOutputPanel csrf={await getCsrfToken()} />
             {healthReport.status !== 'ok' ? (
                 <StatusBanner
                     tone={healthReport.status === 'fail' ? 'danger' : 'warn'}
