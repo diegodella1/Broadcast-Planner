@@ -28,7 +28,7 @@ describe('read-only operations assistant', () => {
                 additions: [],
                 pending: [{ start: 0, end: 300, reason: 'none' }],
                 conflicts: [],
-            } as Parameters<typeof proposalNotice>[0],
+            } as unknown as Parameters<typeof proposalNotice>[0],
             'https://example.test/admin/program',
         );
         expect(text).toContain('1 gaps still pending');

@@ -1,7 +1,8 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { telegramAdapter } from './telegram.mjs';
+import { slackAdapter } from './slack.mjs';
 
-const adapters = [telegramAdapter(process.env)].filter(Boolean);
+const adapters = [telegramAdapter(process.env), slackAdapter(process.env)].filter(Boolean);
 if (!adapters.length) process.exit(0);
 const base = process.env.ASSISTANT_APP_URL ?? 'http://127.0.0.1:3496';
 if (
