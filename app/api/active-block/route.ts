@@ -6,6 +6,7 @@ import { isOutputRequestAllowed, outputAccessDeniedReason } from '@/lib/auth/out
 import { findActiveSchedule } from '@/lib/scheduling/scheduler';
 import { secondsSinceMidnightInTimezone } from '@/lib/helpers/time';
 import { getLiveObjectConfig } from '@/lib/live-object';
+import { operationalNow } from '@/lib/rehearsal/clock';
 import type { ProgramStatus, BlockCategory } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
             return NextResponse.json({ error: outputAccessDeniedReason() }, { status: 401 });
         }
 
-        const now = new Date();
+        const now = await operationalNow();
         const bundle = await getLiveSchedule(now);
         const active = findActiveSchedule(bundle, secondsSinceMidnightInTimezone(now));
 

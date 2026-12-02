@@ -39,7 +39,7 @@ values = {
     'REHEARSAL_ACCESS_TOKEN': gate_token, 'REHEARSAL_MODE': 'true', 'REHEARSAL_INSTANCE_ID': instance,
     'PLANNER_TOMORROW_ENABLED': 'true', 'PLANNER_AI_MODE': 'off',
     'DIRECT_OUTPUT_ENABLED': 'false', 'TELEGRAM_ENABLED': 'false', 'SLACK_ENABLED': 'false',
-    'APP_BASE_URL': origin, 'NEXT_PUBLIC_APP_BASE_URL': origin, 'PORT': '3462', 'HOSTNAME': '127.0.0.1',
+    'APP_BASE_URL': origin, 'NEXT_PUBLIC_APP_BASE_URL': origin, 'PORT': '3496', 'HOSTNAME': '127.0.0.1',
 }
 env.write_text(''.join(f'{k}={v}\n' for k, v in values.items()))
 env.chmod(0o600)

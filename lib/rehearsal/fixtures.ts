@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { getAtomicDb } from '../db/client';
 import { requireRehearsal, setRehearsalClock } from './clock';
+import { formatTimecode } from '../helpers/time';
 
 export const REHEARSAL_ASSETS = {
     night: '10000000-0000-4000-8000-000000000001',
@@ -29,7 +30,7 @@ export async function resetRehearsal(actor: string, onlyIfEmpty = false) {
                 .prepare(
                     `INSERT INTO media_assets
             (id,title,source_type,media_kind,asset_type,url,storage_bucket,storage_path,duration_seconds,status,playback_kind,metadata_status,playback_readiness_status,lifecycle_state,metadata,created_at,updated_at)
-            VALUES(?,?,'uploaded','video',?,?, 'video-assets',?,?,'ready','video_file','ready','ready','reviewed',?,?,?)`,
+            VALUES(?,?,'uploaded','video',?,?, 'small-media-assets',?,?,'ready','video_file','ready','ready','reviewed',?,?,?)`,
                 )
                 .bind(
                     id,
@@ -67,9 +68,20 @@ export async function resetRehearsal(actor: string, onlyIfEmpty = false) {
                 db
                     .prepare(
                         `INSERT INTO program_blocks(id,program_day_id,title,block_type,category,asset_id,start_time,start_time_seconds,duration_seconds,status,metadata,created_at,updated_at)
-            VALUES(?,?,?,?,'broadcast',?,'00:00:00',?,?,'ready','{}',?,?)`,
+            VALUES(?,?,?,?,'broadcast',?,?,?,?,'ready','{}',?,?)`,
                     )
-                    .bind(randomUUID(), dayId, title, type, assetId, start, duration, now, now),
+                    .bind(
+                        randomUUID(),
+                        dayId,
+                        title,
+                        type,
+                        assetId,
+                        formatTimecode(start),
+                        start,
+                        duration,
+                        now,
+                        now,
+                    ),
             );
 
         // Fixed commitments cover the day, with exactly two five-minute gaps tomorrow.

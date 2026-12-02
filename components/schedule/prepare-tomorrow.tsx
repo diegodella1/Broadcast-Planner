@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { formatTimecode } from '@/lib/helpers/time';
 import type { TomorrowPlan } from '@/lib/scheduling/tomorrow';
 import type { Ranking } from '@/lib/assistant/provider';
@@ -16,6 +17,7 @@ export function PrepareTomorrow({
     rehearsal: boolean;
 }) {
     const [proposal, setProposal] = useState<Proposal | null>(null);
+    const router = useRouter();
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
     const [preview, setPreview] = useState<string | null>(null);
@@ -46,6 +48,7 @@ export function PrepareTomorrow({
                     `Approved ${result.added} blocks. Existing commitments unchanged. Recorded in Audit.`,
                 );
                 setProposal(null);
+                router.refresh();
             } else if (action === 'reset') {
                 window.location.reload();
             } else {
@@ -131,9 +134,7 @@ export function PrepareTomorrow({
                                         {a.title}{' '}
                                         <button
                                             className="underline"
-                                            onClick={() =>
-                                                setPreview(`/api/media/assets/${a.assetId}`)
-                                            }
+                                            onClick={() => setPreview(a.previewUrl)}
                                         >
                                             Preview candidate
                                         </button>

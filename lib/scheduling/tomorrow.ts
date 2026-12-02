@@ -5,6 +5,7 @@ import type { MediaAsset, ProgramBlock, ScheduleBundle } from '../types';
 export type Gap = { start: number; end: number };
 export type Addition = {
     assetId: string;
+    previewUrl: string;
     title: string;
     startTimeSeconds: number;
     durationSeconds: number;
@@ -117,6 +118,7 @@ export function buildTomorrowPlan(bundle: ScheduleBundle, rankedIds: string[] = 
             }
             additions.push({
                 assetId: candidate.id,
+                previewUrl: candidate.url!,
                 title: candidate.title,
                 startTimeSeconds: cursor,
                 durationSeconds: candidate.durationSeconds!,
