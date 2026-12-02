@@ -1,0 +1,16 @@
+{
+    "transport": "Private release over public HTTPS",
+    "role": "dubai-producer operator",
+    "edit": "title, description and video to ad persisted after reload",
+    "scheduledDeletion": "blocked",
+    "fallbackDeletion": "not requested",
+    "cancelDelete": "preserved file",
+    "confirmedDelete": "synthetic uploaded asset removed; media endpoint 404",
+    "originalFallback": "preserved",
+    "fallbackSelection": "select/remove covered by unit tests; existing selection not changed",
+    "clockAndSchedule": "unchanged",
+    "release": "20261202T201015Z-ba1547f-dirty-980401",
+    "focusedTests": 94,
+    "typecheck": "passed",
+    "productionBuild": "passed"
+}

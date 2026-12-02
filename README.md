@@ -91,9 +91,9 @@ Browser capture through OBS/vMix remains supported. Receiver acceptance is still
 
 ### Verification, release and shutdown
 
-Private web release verified on **December 2, 2026**: `20261202T175026Z-a9f2ea6-dirty-656007`. Separate assistant worker revision: `b60a57f`. The release identifier's dirty suffix reflects the isolated, uncommitted rehearsal binding configuration; secrets and local bindings are not published. Production was not redeployed as part of this delivery.
+Private web release verified on **December 2, 2026**: `20261202T201015Z-ba1547f-dirty-980401`. Separate assistant worker revision: `b60a57f`. The release identifier's dirty suffix reflects the isolated, uncommitted rehearsal binding configuration; secrets and local bindings are not published. Production was not redeployed as part of this delivery.
 
-Evidence includes the phase-1 test suite and browser exercises, plus 15 focused backend/auth/redirect tests, 9 Node adapter/encoder-policy tests, TypeScript, production build, SQLite duplicate suppression and authentication/audit/schema guards. Browser acceptance covered public login, backend credential lifecycle, operator access denial and capture-only playback. HTTP health responses were checked separately and are not treated as proof of receiver video or audio.
+Evidence includes the phase-1 test suite and browser exercises, plus 15 focused backend/auth/redirect tests, 9 Node adapter/encoder-policy tests, TypeScript, production build, SQLite duplicate suppression and authentication/audit/schema guards. Browser acceptance covered public login, backend credential lifecycle, operator access denial and capture-only playback. Library controls passed 94 focused tests and a public browser edit/reload/cancel/delete flow as an operator; existing fallback and scheduled media were preserved. HTTP health responses were checked separately and are not treated as proof of receiver video or audio.
 
 Disable Telegram or Slack independently in Settings. Stop `broadcast-planner-assistant.service` to stop the worker. Direct output remains gated by `DIRECT_OUTPUT_ENABLED=false`; an enabled installation must be stopped by an operator before stopping its encoder service. To remove optional web features, stop the assistant worker and deploy the phase-1 branch through the existing rehearsal release process with isolated bindings. Select only a verified release for rollback; application rollback does not undo data changes.
 
@@ -138,6 +138,8 @@ flowchart LR
 - **Block preview:** review individual content before it reaches the broadcast.
 
 ### 🎬 Media library and presentation
+
+The private rehearsal also includes operator controls to **edit asset details and type**, **select or remove a fallback video**, and **delete unreferenced assets with confirmation**. Open Library, select an asset, then use **Edit asset** in the inspector. Video, Ad, Promo and Fallback classifications reuse the existing media file; technical metadata remains server-detected. See the [Library operator guide](https://github.com/diegodella1/Broadcast-Planner/blob/feat/optional-output-assistant/docs/library-actions.md) for eligibility, protected deletions and rollback.
 
 - File uploads and media registration from compatible public URLs.
 - Media duration, format, and metadata inspection, plus playback readiness checks.

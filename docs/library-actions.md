@@ -27,6 +27,10 @@ For images, slides or a sequence with sound, follow **Build a fallback sequence 
 
 ## Verification
 
+Private release **20261202T201015Z-ba1547f-dirty-980401** passed the public HTTPS browser check with the `dubai-producer` operator: upload a synthetic clip, edit title/description/type to Ad, reload and verify persistence, cancel deletion and verify the file remains, then confirm deletion and verify the media endpoint returns 404. Scheduled-asset deletion was rejected. The existing fallback, clock and schedule were preserved. Run `scripts/rehearsal-library-edit-test.mjs` on the prepared rehearsal host for this focused flow; it cleans up only its own synthetic asset.
+
+**94 focused tests passed**, plus TypeScript, production build and authentication/audit/schema guards. See `docs/evidence/dubai-2026-12-02/library-actions.json`. The separate H.264 compatibility copy decoded frames in Chromium; this is not an OBS receiver test.
+
 Focused tests cover confirmation/cancel behavior, readiness, protected references, the absence of force deletion, authentication/CSRF, field preservation and clearing legacy fallback designations. Existing media mutation regression tests also pass.
 
 The private browser acceptance script is `scripts/rehearsal-library-test.mjs`. It uses a synthetic uploaded video and the named operator account, never resets the schedule, protects scheduled media, renders the selected video through the existing output with a no-active-block preview, then removes fallback and deletes only its own uploaded file. If a fallback is already selected, the test preserves it and verifies its playback without selecting or removing it; otherwise it exercises selection and removal using its own uploaded video. Browser receiver/OBS acceptance remains separate.
