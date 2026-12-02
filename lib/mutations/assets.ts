@@ -219,6 +219,7 @@ export async function updateMediaAsset(input: {
                     asset_type: input.assetType,
                     status: input.status,
                     lifecycle_state: input.lifecycleState ?? 'reviewed',
+                    fallback_loop: input.fallbackLoop === true,
                 },
             },
             async () => {
@@ -299,7 +300,11 @@ async function clearOtherFallbackLoops(activeAssetId: string): Promise<Result<vo
     try {
         const db = await getDb();
         const rows = await db
-            .select({ id: mediaAssets.id, metadata: mediaAssets.metadata })
+            .select({
+                id: mediaAssets.id,
+                metadata: mediaAssets.metadata,
+                assetType: mediaAssets.assetType,
+            })
             .from(mediaAssets);
 
         for (const row of rows) {
@@ -309,7 +314,11 @@ async function clearOtherFallbackLoops(activeAssetId: string): Promise<Result<vo
                     ? { ...(row.metadata as Record<string, unknown>) }
                     : {};
 
-            if (!id || id === activeAssetId || metadata.fallback_loop !== true) {
+            if (
+                !id ||
+                id === activeAssetId ||
+                (metadata.fallback_loop !== true && row.assetType !== 'fallback')
+            ) {
                 continue;
             }
             metadata.fallback_loop = false;
@@ -318,7 +327,11 @@ async function clearOtherFallbackLoops(activeAssetId: string): Promise<Result<vo
 
             await db
                 .update(mediaAssets)
-                .set({ metadata, updatedAt: new Date().toISOString() })
+                .set({
+                    metadata,
+                    ...(row.assetType === 'fallback' ? { assetType: 'video' } : {}),
+                    updatedAt: new Date().toISOString(),
+                })
                 .where(eq(mediaAssets.id, id));
         }
 

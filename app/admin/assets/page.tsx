@@ -1,3 +1,6 @@
+import { LibraryAssetActions } from '@/components/media/library-asset-actions';
+import { fallbackEligibility, isLibraryFallback } from '@/lib/media/library-actions';
+import { getCsrfToken } from '@/lib/auth/csrf';
 import { Film, FolderOpen, Link as LinkIcon, UploadCloud } from 'lucide-react';
 import Link from 'next/link';
 
@@ -21,10 +24,12 @@ export default async function AssetsPage({
         kind?: string;
         asset?: string;
         uploaded?: string;
+        deleted?: string;
     }>;
 }) {
     const params = await searchParams;
     const assets = await getAssets();
+    const csrf = await getCsrfToken();
     const query = params.q?.trim().toLowerCase() ?? '';
     const visibleAssets = assets.filter((asset) => {
         if (params.status && params.status !== 'all' && asset.status !== params.status) {
@@ -53,6 +58,7 @@ export default async function AssetsPage({
             description="Search, verify and inspect every source before it reaches the rundown."
             actions={<ButtonLink href="#ingest">Ingest media</ButtonLink>}
         >
+            {params.deleted ? <Notice tone="ok">Asset deleted from the library.</Notice> : null}
             {params.uploaded ? <Notice tone="ok">File uploaded and server-verified.</Notice> : null}
 
             <section className="mb-5 grid gap-3 md:grid-cols-3">
@@ -191,7 +197,12 @@ export default async function AssetsPage({
                                     <span className="truncate text-xs text-muted">
                                         {asset.playbackKind ?? asset.mediaKind}
                                     </span>
-                                    <StateBadge value={asset.status} />
+                                    <div className="flex flex-wrap gap-1">
+                                        <StateBadge value={asset.status} />
+                                        {isLibraryFallback(asset) ? (
+                                            <StateBadge value="fallback" />
+                                        ) : null}
+                                    </div>
                                 </Link>
                             ))}
                         </div>
@@ -256,6 +267,14 @@ export default async function AssetsPage({
                                     preserved.
                                 </p>
                             ) : null}
+                            <LibraryAssetActions
+                                key={selectedAsset.id + String(isLibraryFallback(selectedAsset))}
+                                id={selectedAsset.id}
+                                title={selectedAsset.title}
+                                csrf={csrf}
+                                fallback={isLibraryFallback(selectedAsset)}
+                                fallbackReason={fallbackEligibility(selectedAsset)}
+                            />
                             {selectedAsset.sourceType === 'public_url' &&
                             selectedAsset.status !== 'archived' ? (
                                 <div className="mt-5">
@@ -352,7 +371,7 @@ function assetHref(
     const next = { ...current, ...change };
 
     for (const [key, value] of Object.entries(next)) {
-        if (value && value !== 'all' && key !== 'uploaded') {
+        if (value && value !== 'all' && key !== 'uploaded' && key !== 'deleted') {
             params.set(key, value);
         }
     }
