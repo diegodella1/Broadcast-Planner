@@ -26,3 +26,25 @@ it('passes validated actions and returns a conflict when an asset is in use', as
     expect(mocks.role).toHaveBeenCalledWith(['admin', 'operator']);
     expect(mocks.action).toHaveBeenCalledWith({ id: 'asset-1', action: 'delete' });
 });
+
+it('validates edits and refuses manually supplied technical fields', async () => {
+    const data = {
+        id: 'asset-1',
+        action: 'edit',
+        title: 'Edited',
+        description: '',
+        assetType: 'ad',
+        orientation: 'auto',
+        updatedAt: '2026-12-02T00:00:00Z',
+    };
+    const make = (body: unknown) =>
+        new Request('https://test.invalid/api/assets/manage', {
+            method: 'POST',
+            body: JSON.stringify(body),
+        });
+    expect((await POST(make(data))).status).toBe(200);
+    expect(mocks.action).toHaveBeenCalledWith(data);
+    mocks.action.mockClear();
+    expect((await POST(make({ ...data, status: 'ready', durationSeconds: 1 }))).status).toBe(400);
+    expect(mocks.action).not.toHaveBeenCalled();
+});
