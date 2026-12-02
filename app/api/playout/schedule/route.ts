@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getLivePlaybackSchedule } from '@/lib/data';
 import { isOutputRequestAllowed, outputAccessDeniedReason } from '@/lib/auth/output-auth';
 import { secondsSinceMidnightInTimezone } from '@/lib/helpers/time';
+import { operationalNow } from '@/lib/rehearsal/clock';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,10 +18,12 @@ export async function GET(request: Request) {
             return NextResponse.json({ error: outputAccessDeniedReason() }, { status: 401 });
         }
 
+        const now = await operationalNow();
+
         return NextResponse.json(
             {
-                schedule: await getLivePlaybackSchedule(),
-                secondsOfDay: secondsSinceMidnightInTimezone(),
+                schedule: await getLivePlaybackSchedule(now),
+                secondsOfDay: secondsSinceMidnightInTimezone(now),
             },
             { headers: { 'Cache-Control': 'no-store' } },
         );

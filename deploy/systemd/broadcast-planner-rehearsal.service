@@ -1,0 +1,21 @@
+[Unit]
+Description=Broadcast Planner private rehearsal
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=diego
+WorkingDirectory=/home/diego/.local/share/broadcast-planner-rehearsal/current
+EnvironmentFile=/home/diego/.local/share/broadcast-planner-rehearsal/shared/.env
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+Environment=BROADCAST_PLANNER_SMOKE_STATUS_FILE=/home/diego/.local/share/broadcast-planner-rehearsal/shared/smoke-status.json
+UMask=0077
+ExecStartPre=/usr/bin/ffprobe -version
+ExecStart=/usr/bin/node /home/diego/.local/share/broadcast-planner-rehearsal/current/server.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

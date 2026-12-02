@@ -113,6 +113,10 @@ local_smoke() {
 }
 
 public_smoke() {
+    if [[ "${REHEARSAL_MODE:-}" == true ]]; then
+        python3 "$repo_dir/scripts/rehearsal_smoke.py" public
+        return
+    fi
     local public_base_url="${BROADCAST_PLANNER_PROD_BASE_URL:-${NEXT_PUBLIC_APP_BASE_URL:-}}"
 
     if [[ -z "$public_base_url" ]]; then
@@ -142,6 +146,9 @@ activate_release() {
     sudo systemctl reset-failed "$service_name" >/dev/null 2>&1 || true
     sudo systemctl restart "$service_name"
     wait_for_service
+    if [[ "${REHEARSAL_MODE:-}" == true ]]; then
+        python3 "$repo_dir/scripts/rehearsal_smoke.py" initialize
+    fi
     local_smoke
     public_smoke
 }

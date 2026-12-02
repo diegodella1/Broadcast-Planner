@@ -4,6 +4,23 @@ import { ADMIN_BOOTSTRAP_COOKIE, ADMIN_SESSION_COOKIE } from '@/lib/auth/auth-co
 import { CSRF_COOKIE, INTERNAL_CSRF_HEADER } from '@/lib/auth/csrf-constants';
 
 export function middleware(request: NextRequest) {
+    if (
+        process.env.REHEARSAL_MODE === 'true' &&
+        !['localhost', '127.0.0.1'].includes(request.nextUrl.hostname)
+    ) {
+        const expected = process.env.REHEARSAL_ACCESS_TOKEN;
+        const supplied = request.headers.get('authorization');
+
+        if (!expected || supplied !== `Basic ${btoa(`rehearsal:${expected}`)}`) {
+            return new NextResponse('Private rehearsal', {
+                status: 401,
+                headers: {
+                    'WWW-Authenticate': 'Basic realm="Broadcast Planner rehearsal"',
+                    'Cache-Control': 'no-store',
+                },
+            });
+        }
+    }
     const httpsRedirect = redirectPublicHttpToHttps(request);
 
     if (httpsRedirect) {

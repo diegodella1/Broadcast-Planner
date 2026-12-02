@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { composeChannelState, fallbackState } from '@/lib/output/channel-state';
 import { isOutputRequestAllowed, outputAccessDeniedReason } from '@/lib/auth/output-auth';
+import { operationalNow } from '@/lib/rehearsal/clock';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,14 +21,23 @@ export async function GET(request: Request) {
         const startAtParam = searchParams.get('startAt');
         const requestedStartAt = startAtParam === null ? null : Number(startAtParam);
         const state = await composeChannelState({
-            now: new Date(),
+            now: await operationalNow(),
             previewBlockId: searchParams.get('previewBlockId'),
             requestedStartAt,
             mediaAccessToken,
         });
 
-        return NextResponse.json(state, {
-            headers: { 'Cache-Control': 'public, max-age=1, stale-while-revalidate=2' },
+        const responseState =
+            process.env.REHEARSAL_MODE === 'true'
+                ? {
+                      ...state,
+                      rehearsalTime: state?.generatedAt,
+                      generatedAt: new Date().toISOString(),
+                  }
+                : state;
+
+        return NextResponse.json(responseState, {
+            headers: { 'Cache-Control': 'private, no-store' },
         });
     } catch (error) {
         const message = error instanceof Error ? error.message : 'Unknown error';
