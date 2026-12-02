@@ -1,6 +1,7 @@
 import { and, asc, eq, or, sql } from 'drizzle-orm';
 
 import { withKvCache } from '@/lib/helpers/kv-cache';
+import { operationalNow } from '@/lib/rehearsal/clock';
 import {
     isoDateInTimezone,
     PLAYOUT_TIMEZONE,
@@ -40,13 +41,18 @@ export type BroadcastStatus =
       };
 
 export async function getBroadcastStatus(): Promise<BroadcastStatus> {
+    if (process.env.REHEARSAL_MODE === 'true') {
+        return computeBroadcastStatus();
+    }
+
     return withKvCache(STATUS_CACHE_KEY, STATUS_TTL_SECONDS, computeBroadcastStatus);
 }
 
 async function computeBroadcastStatus(): Promise<BroadcastStatus> {
     try {
         const db = await getDb();
-        const today = isoDateInTimezone(new Date(), PLAYOUT_TIMEZONE);
+        const now = await operationalNow();
+        const today = isoDateInTimezone(now, PLAYOUT_TIMEZONE);
 
         const [dayRow, fallbackRow, carouselRow, healthStatus] = await Promise.all([
             db
@@ -87,7 +93,7 @@ async function computeBroadcastStatus(): Promise<BroadcastStatus> {
         ]);
 
         const timezone = dayRow?.timezone ?? PLAYOUT_TIMEZONE;
-        const nowSeconds = secondsSinceMidnightInTimezone(new Date(), timezone);
+        const nowSeconds = secondsSinceMidnightInTimezone(now, timezone);
         const dayStatus = dayRow?.status ?? 'draft';
         let activeTitle: string | null = null;
         let nextTitle: string | null = null;
