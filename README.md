@@ -289,3 +289,5 @@ See the [operator manual](https://broadcast-planner.diegodella.ar/manual) and [a
 Prepare Tomorrow proposes approved recordings for schedule gaps without moving existing commitments. An operator previews and approves; the server revalidates availability and applies additions with an audit record in one transaction. AI ranking is optional and disabled by default.
 
 See the [private Dubai rehearsal guide](docs/dubai-rehearsal.md) for isolation, a 90-second walkthrough, reset, rollback and actual test evidence. Browser playback has been verified; OBS receiver capture remains a separate manual acceptance check. This is supervised operation, without claims of unattended broadcasting or high availability.
+
+Optional, separately disabled extensions: [direct RTMPS output](docs/direct-output.md) and a [read-only Telegram/Slack operations assistant](docs/operations-assistant.md). See [verification and pending acceptance](docs/optional-verification.md). These integrations are not enabled in the Dubai phase-1 release.
