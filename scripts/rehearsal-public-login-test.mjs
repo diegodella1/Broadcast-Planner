@@ -41,7 +41,7 @@ try {
     assert.equal(new URL(page.url()).pathname, '/admin/login');
     await page.locator('input[name=handle]').fill('dubai-producer');
     await page.locator('input[name=token]').fill(secrets['Operator token']);
-    await page.locator('button[type=submit]').click();
+    await page.locator('form button').click();
     await page.waitForURL(`${base}/admin/program`);
     await page.getByRole('heading', { name: 'Prepare Tomorrow', exact: true }).waitFor();
     await writeFile(
