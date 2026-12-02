@@ -43,7 +43,7 @@ try {
     await page.locator('input[name=token]').fill(secrets['Operator token']);
     await page.locator('form button').click();
     await page.waitForURL(`${base}/admin/program`);
-    await page.getByRole('heading', { name: 'Prepare Tomorrow', exact: true }).waitFor();
+    await page.getByRole('region', { name: 'Prepare Tomorrow', exact: true }).waitFor();
     await writeFile(
         `${artifacts}/public-login.json`,
         JSON.stringify(
