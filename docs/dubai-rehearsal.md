@@ -55,3 +55,24 @@ node scripts/rehearsal-browser-test.mjs
 The browser test uses the private credentials file, executes two reset → propose → preview → approve flows as `dubai-producer`, and checks the expected block plus decoded video frames and audio at both clock checkpoints. Evidence is written to `/tmp/broadcast-planner-rehearsal-evidence` by default. It does not print tokens.
 
 Cloud AI requires explicit configuration of `PLANNER_AI_MODE=cloud`, `PLANNER_AI_CLOUD_AUTHORIZED=true`, an authorized key, HTTPS endpoint and model. Local AI requires an available local OpenAI-compatible endpoint and model. Neither mode is provisioned or represented as a real model in this rehearsal. Provider failure falls back to deterministic rules, never to another provider.
+
+## Verified delivery — December 2, 2026
+
+Private release: `20261202T155320Z-f7603c7-dirty-380850` (phase 1 only). The working-tree difference at build time was the isolated rehearsal binding configuration. The main channel was not redeployed.
+
+The rehearsal uses local Wrangler D1/R2/KV bindings on the existing host, persisted in its own state directory. These are isolated local bindings, not newly provisioned managed Cloudflare resources; this instance has no infrastructure redundancy.
+
+Passed: 12 focused unit tests; SQLite atomic rollback and stale-version tests; two complete browser runs as `dubai-producer` with reset, proposal, preview and approval; NIGHT and MORNING at 23:55/00:05 with decoded frames and nonzero audio; concurrent edit rejection; no-candidate pending gap; a local timeout fault fixture with rules and manual editing still available; continuous midnight transition from NIGHT to the approved FILL in the same output tab, without reload. AI returned to **off** after fault injection. The private public URL returns 401 without gate credentials.
+
+Structured browser results and two output screenshots are in [the evidence directory](evidence/dubai-2026-12-02/). The full local evidence set is `/tmp/broadcast-planner-rehearsal-evidence`.
+
+Pending: OBS capture on the user's computer, including actual picture/audio and two reset runs. OBS is available there, but no remote OBS access or receiver recording was supplied. This cannot be marked passed from browser tests.
+
+Additional commands:
+
+```bash
+node scripts/rehearsal-midnight-test.mjs
+node scripts/rehearsal-provider-timeout.mjs
+```
+
+The timeout script temporarily restarts only the rehearsal service, restores its original environment in `finally`, and never uses a real AI provider. Do not run it during a demonstration.

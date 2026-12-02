@@ -273,6 +273,12 @@ rollback() {
 
 case "$action" in
     deploy) deploy ;;
+    activate)
+        load_environment
+        candidate="$releases_dir/${2:?Release directory name required}"
+        [[ "${2}" != *'/'* && -f "$candidate/server.js" ]] || exit 2
+        activate_release "$candidate"
+        ;;
     rollback|--rollback) rollback ;;
     *) echo "Usage: $0 [deploy|rollback]" >&2; exit 2 ;;
 esac

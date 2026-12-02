@@ -30,7 +30,7 @@ try {
     await page.goto('/admin/login');
     await page.locator('input[name=handle]').fill('dubai-producer');
     await page.locator('input[name=token]').fill(access['Operator token']);
-    await page.locator('button[type=submit]').click();
+    await page.locator('form button').click();
     await page.waitForURL(/admin\/(calendar|program)/);
     await page.goto('/admin/program');
     await page.getByRole('button', { name: 'Detect gaps and propose' }).click();

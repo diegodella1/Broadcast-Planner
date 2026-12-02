@@ -1,0 +1,73 @@
+[
+  {
+    "checkpoint": "run-1-2355",
+    "title": "Rehearsal NIGHT",
+    "blockId": "e38ed00f-de30-49be-b515-6fdfca746ff0",
+    "kind": "mp4",
+    "audio": {
+      "peak": 0.12938717007637024,
+      "frames": 78,
+      "currentTime": 3310.061563,
+      "muted": false
+    }
+  },
+  {
+    "checkpoint": "run-1-0005",
+    "title": "Rehearsal MORNING",
+    "blockId": "693e8bef-e230-415d-9352-4dfd4909919a",
+    "kind": "mp4",
+    "audio": {
+      "peak": 0.25503605604171753,
+      "frames": 106,
+      "currentTime": 10.181512,
+      "muted": false
+    }
+  },
+  {
+    "run": 1,
+    "operator": "dubai-producer",
+    "role": "operator",
+    "approved": 2
+  },
+  {
+    "checkpoint": "run-2-2355",
+    "title": "Rehearsal NIGHT",
+    "blockId": "81464580-f40d-4f1a-84c8-b596a3d66a38",
+    "kind": "mp4",
+    "audio": {
+      "peak": 0.1299927532672882,
+      "frames": 116,
+      "currentTime": 3313.37619,
+      "muted": false
+    }
+  },
+  {
+    "checkpoint": "run-2-0005",
+    "title": "Rehearsal MORNING",
+    "blockId": "bc100ed1-a8dc-4227-8564-0f965013756e",
+    "kind": "mp4",
+    "audio": {
+      "peak": 0.12984749674797058,
+      "frames": 102,
+      "currentTime": 9.637052,
+      "muted": false
+    }
+  },
+  {
+    "run": 2,
+    "operator": "dubai-producer",
+    "role": "operator",
+    "approved": 2
+  },
+  {
+    "concurrentEdit": "rejected without partial approval",
+    "blocks": [
+      {
+        "count": 49
+      }
+    ]
+  },
+  {
+    "noCandidate": "gaps remain pending; approval disabled"
+  }
+]

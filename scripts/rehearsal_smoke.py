@@ -11,6 +11,7 @@ assert os.environ.get('REHEARSAL_MODE') == 'true'
 mode = sys.argv[1]
 jar = http.cookiejar.CookieJar()
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+opener.addheaders = [("User-Agent", "BroadcastPlanner-Rehearsal-Smoke/1.0")]
 if mode == 'initialize':
     base = os.environ['BROADCAST_PLANNER_LOCAL_BASE_URL']
     opener.open(base + '/admin/login').read()
@@ -22,7 +23,7 @@ if mode == 'initialize':
 else:
     base = os.environ['APP_BASE_URL']
     try:
-        urllib.request.urlopen(base + '/admin/login')
+        opener.open(base + '/admin/login')
         raise RuntimeError('Private gate is not enforced')
     except urllib.error.HTTPError as error:
         assert error.code == 401

@@ -100,7 +100,7 @@ try {
     await page.goto('/admin/login');
     await page.locator('input[name=handle]').fill('dubai-producer');
     await page.locator('input[name=token]').fill(secrets['Operator token']);
-    await page.locator('button[type=submit]').click();
+    await page.locator('form button').click();
     await page.waitForURL(/admin\/(calendar|program)/);
     for (let run = 1; run <= 2; run++) {
         await api('/api/rehearsal', { action: 'reset' });
@@ -111,7 +111,7 @@ try {
         await page.locator('video').evaluate((video) => video.play());
         await page.waitForFunction(() => document.querySelector('video')?.readyState >= 3);
         await page.getByRole('button', { name: 'Close preview' }).click();
-        await page.screenshot({ path: `${artifacts}/run-${run}-proposal.png` });
+        await page.screenshot({ fullPage: true, path: `${artifacts}/run-${run}-proposal.png` });
         page.once('dialog', (dialog) => dialog.accept());
         await page.getByRole('button', { name: 'Approve additions atomically' }).click();
         await page.getByRole('status').filter({ hasText: 'Approved 2 blocks' }).waitFor();
@@ -141,7 +141,7 @@ try {
     await page.getByRole('button', { name: 'Detect gaps and propose' }).click();
     await page.getByText(/No verified candidate fits/).first().waitFor();
     assert.equal(await page.getByRole('button', { name: 'Approve additions atomically' }).isDisabled(), true);
-    await page.screenshot({ path: `${artifacts}/no-candidate.png` });
+    await page.screenshot({ fullPage: true, path: `${artifacts}/no-candidate.png` });
     evidence.push({ noCandidate: 'gaps remain pending; approval disabled' });
     await api('/api/rehearsal', { action: 'reset' });
     await writeFile(`${artifacts}/results.json`, JSON.stringify(evidence, null, 2));
