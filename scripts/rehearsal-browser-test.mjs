@@ -163,7 +163,10 @@ try {
     );
     await page.screenshot({ fullPage: true, path: `${artifacts}/no-candidate.png` });
     evidence.push({ noCandidate: 'gaps remain pending; approval disabled' });
-    await api('/api/rehearsal', { action: 'reset' });
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByRole('button', { name: 'Reset rehearsal' }).click();
+    await page.getByText('Run the check to create a reviewable proposal.').waitFor();
+    evidence.push({ pendingProposalReset: 'operator reset from panel succeeded' });
     await writeFile(`${artifacts}/results.json`, JSON.stringify(evidence, null, 2));
     console.log(
         'PASS: two browser runs, reset, preview, operator approval, expected blocks with decoded video and audio at 23:55/00:05. OBS receiver verification still manual.',

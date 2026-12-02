@@ -32,7 +32,13 @@ export function PrepareTomorrow({
                 {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf },
-                    body: JSON.stringify({ action, id: proposal?.id, iso }),
+                    body: JSON.stringify(
+                        action === 'approve'
+                            ? { action, id: proposal?.id }
+                            : action === 'clock'
+                              ? { action, iso }
+                              : { action },
+                    ),
                 },
             );
             const result = await response.json();
