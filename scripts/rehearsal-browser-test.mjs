@@ -119,6 +119,15 @@ try {
         page.once('dialog', (dialog) => dialog.accept());
         await page.getByRole('button', { name: 'Approve additions atomically' }).click();
         await page.getByRole('status').filter({ hasText: 'Approved 2 blocks' }).waitFor();
+        await page.waitForFunction(() =>
+            [...document.querySelectorAll('li')].some(
+                (li) =>
+                    li.textContent.includes('FIXED AD') &&
+                    li.textContent.includes('08:00:00') &&
+                    li.textContent.includes('08:01:00'),
+            ),
+        );
+        evidence.push({ run, fixedAd: '08:00:00–08:01:00 unchanged' });
         for (const [iso, title, checkpoint] of [
             ['2026-12-11T07:55:00.000Z', 'NIGHT', '2355'],
             ['2026-12-11T08:05:00.000Z', 'MORNING', '0005'],
@@ -132,6 +141,13 @@ try {
         }
         evidence.push({ run, operator: 'dubai-producer', role: 'operator', approved: 2 });
     }
+    const audit = await context.newPage();
+    await audit.goto('/admin/audit?action=program_day.tomorrow_approved');
+    await audit.getByText('dubai-producer:operator', { exact: true }).first().waitFor();
+    await audit.locator('pre').filter({ hasText: 'fixed_blocks_unchanged' }).first().waitFor();
+    await audit.screenshot({ path: `${artifacts}/operator-audit.png`, fullPage: true });
+    await audit.close();
+    evidence.push({ audit: 'operator identity and added-block metadata visible in panel' });
     await api('/api/rehearsal', { action: 'reset' });
     await page.goto('/admin/program');
     const proposal = await api('/api/planner/tomorrow', { action: 'propose' });
