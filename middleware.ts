@@ -41,7 +41,15 @@ export function middleware(request: NextRequest) {
         const url = request.nextUrl.clone();
         url.pathname = request.nextUrl.pathname.replace(/^\/broadcast-planner/, '') || '/';
 
-        return withCsrfCookie(request, withSecurityHeaders(NextResponse.redirect(url, 308)));
+        return withCsrfCookie(
+            request,
+            withSecurityHeaders(
+                new NextResponse(null, {
+                    status: 308,
+                    headers: { Location: `${url.pathname}${url.search}` },
+                }),
+            ),
+        );
     }
 
     if (!isAdminProtectedPath(request.nextUrl.pathname)) {
@@ -73,12 +81,18 @@ export function middleware(request: NextRequest) {
     if (actual === expected) {
         return withSecurityHeaders(nextWithCsrfHeader(request));
     }
-    const url = request.nextUrl.clone();
-    url.pathname = '/admin/login';
-    url.search = '';
-    url.searchParams.set('return_to', `${request.nextUrl.pathname}${request.nextUrl.search}`);
-
-    return withCsrfCookie(request, withSecurityHeaders(NextResponse.redirect(url)));
+    const query = new URLSearchParams({
+        return_to: `${request.nextUrl.pathname}${request.nextUrl.search}`,
+    });
+    return withCsrfCookie(
+        request,
+        withSecurityHeaders(
+            new NextResponse(null, {
+                status: 307,
+                headers: { Location: `/admin/login?${query}` },
+            }),
+        ),
+    );
 }
 
 export const config = {
