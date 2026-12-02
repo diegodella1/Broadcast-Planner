@@ -40,7 +40,7 @@ Browser decode checks are automated separately. They do not establish that an ex
 
 **Reset rehearsal** in Program removes only the isolated rehearsal schedule and media records, rebuilds the two synthetic days and returns its clock to noon on December 10. It retains the independently provisioned operator and uploaded synthetic media. A database identity marker must match the rehearsal environment before reset or clock changes are allowed.
 
-The base release process is reused via `bash scripts/deploy_rehearsal.sh deploy`. To restore the previous application release, use `bash scripts/deploy_rehearsal.sh rollback`. Reset is separate from application rollback.
+The base release process is reused via `bash scripts/deploy_rehearsal.sh deploy`. Use `bash scripts/deploy_rehearsal.sh rollback` only when `previous` points to a verified release. To remove optional features while keeping the public-login correction, stop the assistant worker and deploy `feat/dubai-private-rehearsal` with the isolated bindings. Reset is separate from application rollback.
 
 To turn off the instance, stop `broadcast-planner-rehearsal.service`. Remove its dedicated ingress rule and DNS record if the private URL should also disappear. Do not stop the shared tunnel or the production service. Set `PLANNER_TOMORROW_ENABLED=false` and restart the rehearsal to disable proposals while retaining manual scheduling.
 
@@ -58,7 +58,7 @@ Cloud AI requires explicit configuration of `PLANNER_AI_MODE=cloud`, `PLANNER_AI
 
 ## Verified delivery — December 2, 2026
 
-Private release: `20261202T170244Z-26baf91-dirty-544152` (phase 1 only). The release uses the isolated rehearsal binding configuration; documentation and test-script updates are tracked separately from the runtime build. The main channel was not redeployed.
+Phase-1 acceptance release (historical): `20261202T170244Z-26baf91-dirty-544152` (phase 1 only). Check the private deployment root’s `current` link for the active release. The release uses the isolated rehearsal binding configuration; documentation and test-script updates are tracked separately from the runtime build. The main channel was not redeployed.
 
 The rehearsal uses local Wrangler D1/R2/KV bindings on the existing host, persisted in its own state directory. These are isolated local bindings, not newly provisioned managed Cloudflare resources; this instance has no infrastructure redundancy.
 
@@ -96,3 +96,5 @@ bash scripts/deploy_rehearsal.sh
 ```
 
 Do not commit the generated binding configuration or environment links. `--resume` preserves credentials and existing schedules, and requires the rehearsal database configuration. For a completely fresh host, run `prepare-rehearsal.py` without `--resume` in a dedicated checkout, generate/upload the synthetic media, install the rehearsal service template and provision its private DNS/ingress before releasing. No managed Cloudflare resources or production state are copied by these scripts.
+
+Public login regression: entering `/admin/program` without an operator session now redirects to the configured public origin, then returns to Program after named operator login. Verified in Chromium; see `public-login.json` in the evidence directory.
