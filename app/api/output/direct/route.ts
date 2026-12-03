@@ -5,11 +5,14 @@ import { verifyCsrfToken } from '@/lib/auth/csrf';
 import { directStatus, controlDirect } from '@/lib/output/direct-output';
 export async function GET() {
     try {
-        await requireRole(['admin', 'operator']);
+        const session = await requireRole(['admin', 'operator']);
 
-        return NextResponse.json(await directStatus(), {
-            headers: { 'Cache-Control': 'no-store' },
-        });
+        return NextResponse.json(
+            { ...(await directStatus()), canConfigure: session.role === 'admin' },
+            {
+                headers: { 'Cache-Control': 'no-store' },
+            },
+        );
     } catch {
         return NextResponse.json({ error: 'Access denied' }, { status: 403 });
     }
@@ -20,7 +23,14 @@ export async function POST(request: Request) {
         await verifyCsrfToken(request);
         const body = directRequestSchema.parse(await request.json());
 
-        return NextResponse.json(await controlDirect(body, `${session.handle}:${session.role}`));
+        if (body.action === 'configure' && session.role !== 'admin') {
+            return NextResponse.json({ error: 'Administrator access required' }, { status: 403 });
+        }
+
+        return NextResponse.json({
+            ...(await controlDirect(body, `${session.handle}:${session.role}`)),
+            canConfigure: session.role === 'admin',
+        });
     } catch {
         return NextResponse.json(
             {

@@ -9,10 +9,7 @@ import { LiveConsole } from './live-console';
 export const dynamic = 'force-dynamic';
 
 export default async function LivePage() {
-    const [tNav, tShell] = await Promise.all([
-        getTranslations('nav'),
-        getTranslations('shell'),
-    ]);
+    const [tNav, tShell] = await Promise.all([getTranslations('nav'), getTranslations('shell')]);
 
     return (
         <AdminShell

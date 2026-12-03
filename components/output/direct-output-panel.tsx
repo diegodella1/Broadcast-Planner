@@ -14,6 +14,7 @@ type Status = {
     destinationHost?: string;
     error?: string;
     desired?: string;
+    canConfigure?: boolean;
 };
 
 export function DirectOutputPanel({ csrf }: { csrf: string }) {
@@ -111,11 +112,7 @@ export function DirectOutputPanel({ csrf }: { csrf: string }) {
                 <div>
                     <p className="eyebrow text-accent-positive">Encoder</p>
                     <h2 className="mt-1 flex items-center gap-2 font-display text-xl font-semibold tracking-tight text-ink">
-                        <RadioTower
-                            size={18}
-                            className="text-accent-positive"
-                            aria-hidden="true"
-                        />
+                        <RadioTower size={18} className="text-accent-positive" aria-hidden="true" />
                         {t('directTitle')}
                     </h2>
                     <p className="mt-1 text-sm text-muted">{t('directDescription')}</p>
@@ -149,49 +146,51 @@ export function DirectOutputPanel({ csrf }: { csrf: string }) {
 
             {status?.enabled ? (
                 <div className="mt-4 space-y-4">
-                    <form
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            void send('configure', event.currentTarget);
-                        }}
-                        className="grid gap-3 rounded-lg border border-line bg-panel-soft p-4 sm:grid-cols-2"
-                    >
-                        <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
-                            {t('endpoint')}
-                            <input
-                                aria-label={t('endpoint')}
-                                autoComplete="off"
-                                spellCheck={false}
-                                type="url"
-                                name="endpoint"
-                                placeholder="rtmps://server/live"
-                                required
-                                className="px-3 py-2 font-technical text-sm font-normal"
-                            />
-                        </label>
-                        <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
-                            {t('key')}
-                            <input
-                                aria-label={t('key')}
-                                name="key"
-                                type="password"
-                                autoComplete="new-password"
-                                placeholder={t('key')}
-                                required
-                                className="px-3 py-2 font-technical text-sm font-normal"
-                            />
-                        </label>
-                        <div className="sm:col-span-2">
-                            <button
-                                type="submit"
-                                className="btn-secondary"
-                                disabled={busy || status.desired === 'running'}
-                            >
-                                <Save size={14} aria-hidden="true" />
-                                {t('save')}
-                            </button>
-                        </div>
-                    </form>
+                    {status.canConfigure ? (
+                        <form
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                void send('configure', event.currentTarget);
+                            }}
+                            className="grid gap-3 rounded-lg border border-line bg-panel-soft p-4 sm:grid-cols-2"
+                        >
+                            <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
+                                {t('endpoint')}
+                                <input
+                                    aria-label={t('endpoint')}
+                                    autoComplete="off"
+                                    spellCheck={false}
+                                    type="url"
+                                    name="endpoint"
+                                    placeholder="rtmps://server/live"
+                                    required
+                                    className="px-3 py-2 font-technical text-sm font-normal"
+                                />
+                            </label>
+                            <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
+                                {t('key')}
+                                <input
+                                    aria-label={t('key')}
+                                    name="key"
+                                    type="password"
+                                    autoComplete="new-password"
+                                    placeholder={t('key')}
+                                    required
+                                    className="px-3 py-2 font-technical text-sm font-normal"
+                                />
+                            </label>
+                            <div className="sm:col-span-2">
+                                <button
+                                    type="submit"
+                                    className="btn-secondary"
+                                    disabled={busy || status.desired === 'running'}
+                                >
+                                    <Save size={14} aria-hidden="true" />
+                                    {t('save')}
+                                </button>
+                            </div>
+                        </form>
+                    ) : null}
 
                     <div className="flex flex-wrap gap-2.5">
                         <button

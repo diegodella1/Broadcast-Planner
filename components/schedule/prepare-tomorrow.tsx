@@ -98,7 +98,9 @@ export function PrepareTomorrow({
         <section className="surface-panel mb-5 p-5" aria-label="Prepare Tomorrow">
             <div className="flex flex-col gap-4 border-b border-line pb-4 lg:flex-row lg:items-end lg:justify-between">
                 <div>
-                    <p className="eyebrow text-accent-positive">Prepare Tomorrow · {initial.date}</p>
+                    <p className="eyebrow text-accent-positive">
+                        Prepare Tomorrow · {initial.date}
+                    </p>
                     <h2 className="mt-1 font-display text-xl font-semibold tracking-tight text-ink">
                         Keep commitments. Fill only verified gaps.
                     </h2>

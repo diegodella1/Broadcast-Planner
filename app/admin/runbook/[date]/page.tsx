@@ -219,12 +219,8 @@ function RunbookItemForm({
             <div>
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="font-display text-sm font-semibold text-ink">{label}</span>
-                    {critical ? (
-                        <StatusPill status="warn" label="Critical" />
-                    ) : null}
-                    {checked ? (
-                        <StatusPill status="ready" label="Done" />
-                    ) : null}
+                    {critical ? <StatusPill status="warn" label="Critical" /> : null}
+                    {checked ? <StatusPill status="ready" label="Done" /> : null}
                 </div>
                 <p className="mt-1 text-xs leading-5 text-muted">{detail}</p>
             </div>

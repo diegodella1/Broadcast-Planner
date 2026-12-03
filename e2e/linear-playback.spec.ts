@@ -85,6 +85,7 @@ test('decoded video recovers from a failed source and resumes the next block', a
                 const visible = document
                     .elementsFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
                     .find((element) => getComputedStyle(element).opacity !== '0');
+
                 return visible === heading || Boolean(visible && heading.contains(visible));
             }),
         )

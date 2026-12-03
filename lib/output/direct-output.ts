@@ -14,6 +14,9 @@ type DirectRow = {
 export function directEnabled() {
     return process.env.DIRECT_OUTPUT_ENABLED === 'true';
 }
+export function adminManagedDestination() {
+    return process.env.DIRECT_OUTPUT_ADMIN_MANAGED === 'true';
+}
 export function encoderAuthorized(request: Request) {
     const expected = process.env.ENCODER_CONTROL_TOKEN;
     const actual = request.headers.get('authorization')?.replace(/^Bearer /, '') ?? '';
@@ -33,8 +36,8 @@ export function validateDestination(
 
     if (
         !['rtmp:', 'rtmps:'].includes(url.protocol) ||
-        !allowedHost ||
-        url.hostname !== allowedHost ||
+        !url.hostname ||
+        (!adminManagedDestination() && (!allowedHost || url.hostname !== allowedHost)) ||
         url.username ||
         url.password ||
         url.search ||
@@ -146,6 +149,7 @@ export async function encoderConfiguration() {
 
     if (
         current.desired === 'running' &&
+        !adminManagedDestination() &&
         current.destination_host !== process.env.DIRECT_OUTPUT_ALLOWED_HOST
     ) {
         return { enabled: false, desired: 'stopped' };
