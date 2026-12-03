@@ -1,19 +1,12 @@
 'use client';
 
 import {
-    CalendarDays,
-    Clapperboard,
-    ClipboardCheck,
-    HeartPulse,
-    History,
+    Activity,
     LayoutDashboard,
     ListVideo,
     Menu,
     MonitorPlay,
-    Music,
-    Radio,
     Settings,
-    Users,
     Video,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -44,6 +37,7 @@ export type AdminNavLabels = {
     health: string;
     runbook: string;
     audit: string;
+    operations: string;
     menu: string;
 };
 
@@ -64,12 +58,12 @@ type NavGroup = {
 
 const defaultLabels: AdminNavLabels = {
     groups: {
-        controlRoom: 'Control Room',
+        controlRoom: 'Linear channel',
         programming: 'Programming',
-        library: 'Media & Plates',
-        operations: 'Operations',
+        library: 'Content',
+        operations: 'Administration',
     },
-    cockpit: 'Cockpit',
+    cockpit: 'Home',
     todayRundown: "Today's Rundown",
     calendar: 'Calendar',
     assets: 'Asset Library',
@@ -77,11 +71,12 @@ const defaultLabels: AdminNavLabels = {
     guests: 'Guests',
     music: 'Music Bed',
     settings: 'Settings',
-    output: 'Output Control',
+    output: 'Broadcast',
     liveConsole: 'Live Console',
     health: 'Health',
     runbook: 'Runbook',
     audit: 'Audit Trail',
+    operations: 'Operations',
     menu: 'Menu',
 };
 
@@ -91,73 +86,38 @@ function buildNavGroups(today: string, labels: AdminNavLabels): NavGroup[] {
             label: labels.groups.controlRoom,
             items: [
                 {
-                    key: 'cockpit',
+                    key: 'home',
                     label: labels.cockpit,
                     href: '/admin',
                     icon: LayoutDashboard,
                     match: 'exact',
-                    activePaths: ['/admin/operate'],
+                },
+                {
+                    key: 'content',
+                    label: labels.groups.library,
+                    href: '/admin/assets',
+                    icon: Video,
+                    activePaths: [
+                        '/admin/assets',
+                        '/admin/slides',
+                        '/admin/guests',
+                        '/admin/music',
+                        '/admin/prepare',
+                    ],
+                },
+                {
+                    key: 'program',
+                    label: labels.groups.programming,
+                    href: `/admin/schedule/${today}`,
+                    icon: ListVideo,
+                    activePaths: ['/admin/schedule', '/admin/calendar', '/admin/program'],
                 },
                 {
                     key: 'output',
                     label: labels.output,
                     href: '/admin/output',
                     icon: MonitorPlay,
-                },
-                {
-                    key: 'live',
-                    label: labels.liveConsole,
-                    href: '/live',
-                    icon: Radio,
-                    badge: 'LIVE',
-                },
-            ],
-        },
-        {
-            label: labels.groups.programming,
-            items: [
-                {
-                    key: 'today',
-                    label: labels.todayRundown,
-                    href: `/admin/schedule/${today}`,
-                    icon: ListVideo,
-                    activePaths: ['/admin/schedule', '/admin/program'],
-                },
-                {
-                    key: 'calendar',
-                    label: labels.calendar,
-                    href: '/admin/calendar',
-                    icon: CalendarDays,
-                },
-            ],
-        },
-        {
-            label: labels.groups.library,
-            items: [
-                {
-                    key: 'assets',
-                    label: labels.assets,
-                    href: '/admin/assets',
-                    icon: Video,
-                    activePaths: ['/admin/prepare'],
-                },
-                {
-                    key: 'slides',
-                    label: labels.slides,
-                    href: '/admin/slides',
-                    icon: Clapperboard,
-                },
-                {
-                    key: 'guests',
-                    label: labels.guests,
-                    href: '/admin/guests',
-                    icon: Users,
-                },
-                {
-                    key: 'music',
-                    label: labels.music,
-                    href: '/admin/music',
-                    icon: Music,
+                    activePaths: ['/admin/output', '/admin/operate', '/live'],
                 },
             ],
         },
@@ -165,23 +125,11 @@ function buildNavGroups(today: string, labels: AdminNavLabels): NavGroup[] {
             label: labels.groups.operations,
             items: [
                 {
-                    key: 'health',
-                    label: labels.health,
+                    key: 'operations',
+                    label: labels.operations,
                     href: '/admin/health',
-                    icon: HeartPulse,
-                },
-                {
-                    key: 'runbook',
-                    label: labels.runbook,
-                    href: `/admin/runbook/${today}`,
-                    icon: ClipboardCheck,
-                    activePaths: ['/admin/runbook'],
-                },
-                {
-                    key: 'audit',
-                    label: labels.audit,
-                    href: '/admin/audit',
-                    icon: History,
+                    icon: Activity,
+                    activePaths: ['/admin/health', '/admin/runbook', '/admin/audit'],
                 },
                 {
                     key: 'settings',
@@ -245,7 +193,7 @@ export function AdminNav({
     }
 
     return (
-        <nav className="mt-5 grid gap-5" aria-label="Admin sections">
+        <nav className="mt-5 grid gap-6" aria-label="Admin sections">
             {navGroups.map((group) => (
                 <NavGroupSection key={group.label} group={group} activeHref={activeHref} />
             ))}
@@ -265,7 +213,7 @@ function NavGroupSection({
     return (
         <section>
             <p className="technical-label px-2.5 text-[10px] text-subtle">{group.label}</p>
-            <div className="mt-1.5 grid gap-0.5">
+            <div className="mt-2 grid gap-1">
                 {group.items.map(({ key, label, href, icon: Icon, badge }) => {
                     const active = href === activeHref;
 
@@ -276,14 +224,14 @@ function NavGroupSection({
                             {...(onNavigate ? { onClick: onNavigate } : {})}
                             aria-current={active ? 'page' : undefined}
                             className={[
-                                'group flex min-h-9 items-center gap-2.5 rounded-md border-l-2 px-2.5 text-[13px] font-medium',
+                                'group flex min-h-10 items-center gap-2.5 rounded-md border-l-2 px-3 text-[13px] font-medium transition-colors',
                                 active
                                     ? 'border-accent-positive bg-surface-selected-positive font-semibold text-info-strong'
                                     : 'border-transparent text-muted hover:bg-surface hover:text-ink',
                             ].join(' ')}
                         >
                             <Icon
-                                size={15}
+                                size={16}
                                 aria-hidden="true"
                                 className={
                                     active

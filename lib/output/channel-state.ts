@@ -58,7 +58,50 @@ export async function composeChannelState(inputs: ChannelStateInputs) {
         generatedAt: now.toISOString(),
     };
 
-    return resolveChannelState({ bundle, active, override, music, base, mediaAccessToken });
+    const [state, recovery] = await Promise.all([
+        resolveChannelState({ bundle, active, override, music, base, mediaAccessToken }),
+        recoveryStates(bundle, base, mediaAccessToken, music).catch(() => []),
+    ]);
+
+    return {
+        ...(state ?? fallbackState('no-playable-content', base)),
+        airDate: bundle.day?.airDate ?? null,
+        recovery,
+    };
+}
+
+async function recoveryStates(
+    bundle: ScheduleBundle,
+    base: ChannelStateBase,
+    token: string,
+    music: BackgroundMusic,
+) {
+    const states = [];
+    const fallback = findFallbackLoopAsset(bundle);
+
+    if (fallback) {
+        const state = await fallbackVideoState(fallback, 'media-failed', base, token);
+
+        if (state) {
+            states.push(state);
+        }
+    }
+    const carousel = await getGlobalFallbackCarousel();
+
+    if (carousel?.enabled) {
+        for (const card of carousel.cards) {
+            const state = await fallbackCarouselState(bundle, 'media-failed', base, token, music, {
+                ...carousel,
+                cards: [card],
+            });
+
+            if (state) {
+                states.push(state);
+            }
+        }
+    }
+
+    return states;
 }
 
 type ResolveChannelStateArgs = {
@@ -441,9 +484,10 @@ async function fallbackCarouselState(
     base: ChannelStateBase,
     mediaAccessToken = '',
     backgroundMusic: BackgroundMusic = null,
+    carousel?: Awaited<ReturnType<typeof getGlobalFallbackCarousel>>,
 ) {
     const selection = selectFallbackCarouselSlide(
-        await getGlobalFallbackCarousel(),
+        carousel ?? (await getGlobalFallbackCarousel()),
         bundle,
         base.serverSeconds,
     );
@@ -647,6 +691,7 @@ async function backgroundMusicForActive(
     }
     const tracks = bundle.mediaAssets
         .filter((asset) => asset.assetType === 'music' && asset.status === 'ready' && asset.url)
+        .sort((a, b) => musicOrder(a) - musicOrder(b) || a.title.localeCompare(b.title))
         .map((asset) => ({
             id: asset.id,
             title: asset.title,
@@ -663,6 +708,12 @@ async function backgroundMusicForActive(
         fade: preference.fade,
         tracks,
     };
+}
+
+function musicOrder(asset: MediaAsset) {
+    const order = Number(asset.metadata?.playlist_order ?? 999);
+
+    return Number.isFinite(order) ? order : 999;
 }
 
 function suppressBackgroundMusic(music: BackgroundMusic): BackgroundMusic {

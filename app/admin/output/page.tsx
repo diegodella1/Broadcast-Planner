@@ -1,3 +1,6 @@
+import { ReceiverCheck } from '@/components/output/receiver-check';
+import { getTranslations as getUiTranslations } from 'next-intl/server';
+import Link from 'next/link';
 import { ExternalLink, Radio, ShieldAlert } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
@@ -8,7 +11,7 @@ import { DirectOutputPanel } from '@/components/output/direct-output-panel';
 import { OutputMonitorPanel } from '@/components/output/output-monitor-panel';
 import { StopBroadcastButton } from '@/components/output/stop-broadcast-button';
 import { ClearStateBadge, Field, StatusBanner } from '@/components/ui';
-import { StatusPill } from '@/components/ui/status-pill';
+import { StatusPill } from '@/components/ui/localized-status-pill';
 import { recordAuditEvent } from '@/lib/audit/audit';
 import { getCsrfToken } from '@/lib/auth/csrf';
 import { getLiveSchedule } from '@/lib/data';
@@ -22,13 +25,17 @@ import {
 import { liveOutputHref } from '@/lib/auth/output-auth';
 import { findActiveSchedule } from '@/lib/scheduling/scheduler';
 import { createDaySchema } from '@/lib/schemas';
-import {
-    secondsSinceMidnightInTimezone,
-    isoDateInTimezone,
-    PLAYOUT_TIMEZONE,
-} from '@/lib/helpers/time';
+import { secondsSinceMidnightInTimezone, PLAYOUT_TIMEZONE } from '@/lib/helpers/time';
 
-export default async function AdminOutputPage() {
+export default async function AdminOutputPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ tab?: string }>;
+}) {
+    const uiText = await getUiTranslations('workspaceCopy');
+
+    const direct = (await searchParams).tab === 'direct';
+    const tLinear = await getTranslations('linear');
     const [t, tOps, liveBundle] = await Promise.all([
         getTranslations(),
         getTranslations('ops'),
@@ -44,16 +51,14 @@ export default async function AdminOutputPage() {
     const dayStatus = liveBundle.day?.status ?? 'draft';
     const isLive = dayStatus === 'active' && active.block !== null;
     const dayId = liveBundle.day?.id ?? null;
-    const dayDate = liveBundle.day
-        ? isoDateInTimezone(new Date(), liveBundle.day.timezone ?? PLAYOUT_TIMEZONE)
-        : null;
+    const dayDate = liveBundle.day?.airDate ?? null;
     const monitorHref = liveOutputHref(true);
 
     const broadcastStatusLabel = isLive
-        ? t('chrome.onAir')
+        ? tLinear('programActive')
         : dayStatus === 'active'
-          ? 'Paused'
-          : 'Idle';
+          ? tLinear('programActive')
+          : tLinear('programIdle');
 
     const activeSourceLabel = active.block
         ? (active.asset?.sourceType ?? active.slide?.slideType ?? '—')
@@ -178,21 +183,49 @@ export default async function AdminOutputPage() {
     }
 
     return (
-        <AdminShell title={t('chrome.output')} description={t('schedule.broadcast')}>
-            <DirectOutputPanel csrf={await getCsrfToken()} />
+        <AdminShell title={t('nav.output')} description={tLinear('outputDescription')}>
+            <nav aria-label={t('nav.output')} className="mb-4 flex gap-2">
+                <Link
+                    href="/admin/output?tab=browser"
+                    aria-current={!direct ? 'page' : undefined}
+                    className={!direct ? 'btn-primary' : 'btn-secondary'}
+                >
+                    {tLinear('browser')}
+                </Link>
+                <Link
+                    href="/admin/output?tab=direct"
+                    aria-current={direct ? 'page' : undefined}
+                    className={direct ? 'btn-primary' : 'btn-secondary'}
+                >
+                    {tLinear('direct')}
+                </Link>
+            </nav>
+            {direct && <DirectOutputPanel csrf={await getCsrfToken()} />}
+            <p className="mb-4 text-sm text-muted">{tLinear('checkReceiver')}</p>
+            {dayDate && <ReceiverCheck date={dayDate} />}
+            <details className="surface-panel mb-4 p-4">
+                <summary className="cursor-pointer font-semibold">{tLinear('preview')}</summary>
+                <iframe
+                    loading="lazy"
+                    title={tLinear('preview')}
+                    src={outputHref}
+                    allow="autoplay; fullscreen"
+                    className="mt-4 aspect-video w-full border-0"
+                />
+            </details>
             {healthReport.status !== 'ok' ? (
                 <StatusBanner
                     tone={healthReport.status === 'fail' ? 'danger' : 'warn'}
-                    label="Broadcast health"
+                    label={uiText('broadcast_health')}
                     title={
                         healthReport.status === 'fail'
                             ? 'Production health failing'
                             : 'Output degraded'
                     }
-                    detail="Open Admin Health before handoff or unattended operation."
+                    detail={uiText('open_admin_health_before_handoff_or_unattended_operation')}
                     action={
                         <a className="btn-secondary" href="/admin/health">
-                            Admin Health
+                            {uiText('admin_health')}
                         </a>
                     }
                 />
@@ -201,49 +234,59 @@ export default async function AdminOutputPage() {
             <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
                 <div className="min-w-0 flex-1">
                     <div className="surface-panel p-5" id="browser-output">
-                        <div className="flex flex-wrap items-start justify-between gap-4">
-                            <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-2.5">
-                                    <p className="eyebrow text-accent-positive">Capture URL</p>
-                                    <StatusPill
-                                        status={isLive ? 'on_air' : 'draft'}
-                                        label={isLive ? t('chrome.onAir') : t('chrome.offAir')}
-                                    />
+                        {!direct && (
+                            <>
+                                <div className="flex flex-wrap items-start justify-between gap-4">
+                                    <div className="min-w-0">
+                                        <div className="flex flex-wrap items-center gap-2.5">
+                                            <p className="eyebrow text-accent-positive">
+                                                {uiText('capture_url')}
+                                            </p>
+                                            <StatusPill
+                                                status={isLive ? 'on_air' : 'draft'}
+                                                label={
+                                                    isLive
+                                                        ? tLinear('programActive')
+                                                        : tLinear('programIdle')
+                                                }
+                                            />
+                                        </div>
+                                        <h2 className="mt-2 font-display text-2xl font-semibold text-ink">
+                                            {uiText('browser_output')}
+                                        </h2>
+                                        <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted">
+                                            {uiText(
+                                                'open_this_page_on_the_capture_machine_click_start_output_once_then_capture_the_browse',
+                                            )}
+                                        </p>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                        <a
+                                            className="btn-primary"
+                                            href={outputHref}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                        >
+                                            <ExternalLink size={14} aria-hidden="true" />
+                                            {uiText('open_output_page')}
+                                        </a>
+                                        <CopyUrlButton href={outputHref} />
+                                        <a
+                                            className="btn-secondary"
+                                            href={monitorHref}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                        >
+                                            {uiText('debug_view')}
+                                        </a>
+                                    </div>
                                 </div>
-                                <h2 className="mt-2 font-display text-2xl font-semibold text-ink">
-                                    Browser output
-                                </h2>
-                                <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted">
-                                    Open this page on the capture machine, click Start Output once,
-                                    then capture the browser window in OBS/vMix.
-                                </p>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                                <a
-                                    className="btn-primary"
-                                    href={outputHref}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                >
-                                    <ExternalLink size={14} aria-hidden="true" />
-                                    Open output page
-                                </a>
-                                <CopyUrlButton href={outputHref} />
-                                <a
-                                    className="btn-secondary"
-                                    href={monitorHref}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                >
-                                    Debug view
-                                </a>
-                            </div>
-                        </div>
-
+                            </>
+                        )}
                         <div className="mt-5 grid gap-3 md:grid-cols-3">
-                            <StatusTile label="State" value={broadcastStatusLabel} />
-                            <StatusTile label="Source" value={activeSourceLabel} />
-                            <StatusTile label="Block" value={activeBlockLabel} />
+                            <StatusTile label={uiText('state')} value={broadcastStatusLabel} />
+                            <StatusTile label={uiText('source')} value={activeSourceLabel} />
+                            <StatusTile label={uiText('block')} value={activeBlockLabel} />
                         </div>
 
                         <div className="mt-5">
@@ -252,11 +295,17 @@ export default async function AdminOutputPage() {
                     </div>
                 </div>
 
-                <aside
+                <details
                     className="surface-panel w-full shrink-0 overflow-hidden lg:w-[340px]"
-                    aria-label="Operator controls"
+                    aria-label={uiText('operator_controls')}
                 >
-                    <ControlSection title="Broadcast status">
+                    <summary className="cursor-pointer p-4 font-semibold">
+                        {tLinear('advanced')}
+                    </summary>
+                    <Link href="/live" className="btn-secondary m-4">
+                        {tLinear('liveTools')}
+                    </Link>
+                    <ControlSection title={uiText('broadcast_status')}>
                         <div className="flex items-center justify-between gap-2">
                             <ClearStateBadge
                                 tone={isLive ? 'danger' : dayStatus === 'active' ? 'warn' : 'info'}
@@ -275,39 +324,41 @@ export default async function AdminOutputPage() {
                         ) : null}
                     </ControlSection>
 
-                    <ControlSection title="Active source">
+                    <ControlSection title={uiText('active_source')}>
                         <p className="font-technical text-xs font-semibold uppercase text-ink">
                             {activeSourceLabel}
                         </p>
                         <p className="mt-1 text-xs leading-5 text-muted">
-                            Change the active source from the scheduled block or trigger a live
-                            override below.
+                            {uiText(
+                                'change_the_active_source_from_the_scheduled_block_or_trigger_a_live_override_below',
+                            )}
                         </p>
                         {outputOverride ? (
                             <div className="mt-2.5 rounded-md border border-info-line bg-info-soft px-3 py-2 text-xs font-medium text-info-strong">
-                                Override active: {outputOverride.label ?? outputOverride.sourceType}
+                                {uiText('override_active')}
+                                {outputOverride.label ?? outputOverride.sourceType}
                             </div>
                         ) : null}
                     </ControlSection>
 
-                    <ControlSection title="Reuters live override">
+                    <ControlSection title={uiText('reuters_live_override')}>
                         <form action={setReutersOverride} className="grid gap-3">
-                            <Field label="Label">
+                            <Field label={uiText('label')}>
                                 <input
                                     name="label"
-                                    placeholder="Reuters live"
+                                    placeholder={uiText('reuters_live')}
                                     className="px-3 py-2 text-xs font-normal"
                                 />
                             </Field>
-                            <Field label="Stream URL">
+                            <Field label={uiText('stream_url')}>
                                 <input
                                     name="stream_url"
                                     required
-                                    placeholder="HLS .m3u8 or RTMP URL"
+                                    placeholder={uiText('hls_m3u8_or_rtmp_url')}
                                     className="px-3 py-2 text-xs font-normal"
                                 />
                             </Field>
-                            <Field label="Expires at (optional)">
+                            <Field label={uiText('expires_at_optional')}>
                                 <input
                                     name="expires_at"
                                     type="datetime-local"
@@ -316,38 +367,38 @@ export default async function AdminOutputPage() {
                             </Field>
                             <SubmitButton
                                 className="btn-secondary w-full"
-                                pendingLabel="Applying override..."
+                                pendingLabel={uiText('applying_override')}
                             >
-                                Set Reuters live
+                                {uiText('set_reuters_live')}
                             </SubmitButton>
                         </form>
                         {outputOverride ? (
                             <form action={clearOverride} className="mt-2.5">
                                 <SubmitButton
                                     className="btn-primary w-full"
-                                    pendingLabel="Restoring..."
+                                    pendingLabel={uiText('restoring')}
                                 >
-                                    Return to schedule
+                                    {uiText('return_to_schedule')}
                                 </SubmitButton>
                             </form>
                         ) : null}
                     </ControlSection>
 
-                    <ControlSection title="Emergency stop">
+                    <ControlSection title={uiText('emergency_stop')}>
                         <StopBroadcastButton
                             action={stopBroadcast}
-                            disabled={!isLive}
+                            disabled={dayStatus !== 'active' && !outputOverride}
                             label={tOps('stopBroadcast')}
                             confirmMessage="Stop the broadcast? This will revert the day status to 'ready' and clear any active override."
                         />
                         {!isLive ? (
                             <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
                                 <ShieldAlert size={13} aria-hidden="true" />
-                                Active only while a broadcast day is on air.
+                                {uiText('active_only_while_a_broadcast_day_is_on_air')}
                             </p>
                         ) : null}
                     </ControlSection>
-                </aside>
+                </details>
             </div>
         </AdminShell>
     );

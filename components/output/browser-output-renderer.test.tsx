@@ -70,6 +70,84 @@ describe('BrowserOutputRenderer', () => {
         expect(screen.queryByRole('button', { name: /Start Output/i })).not.toBeInTheDocument();
     }, 10000);
 
+    it('recovers a failed scheduled video, skips a failed backup and resumes the next block', async () => {
+        let current = {
+            ...videoState('primary', 'Primary'),
+            recovery: [videoState('backup', 'Backup')],
+        };
+        global.fetch = vi.fn(async () => jsonResponse(current));
+        render(<BrowserOutputRenderer debug />);
+        await screen.findByText('Browser output ready');
+        fireEvent.click(screen.getByRole('button', { name: /Start Output/i }));
+        const video = document.querySelector('video')!;
+        fireEvent.error(video);
+        await waitFor(() => expect(video.src).toContain('backup.mp4'));
+        fireEvent.error(video);
+        await screen.findByText('Transmission will resume shortly');
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(4000);
+        });
+        expect(screen.getByText('Transmission will resume shortly')).toBeVisible();
+        current = { ...videoState('next', 'Next'), recovery: [] };
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(2000);
+        });
+        await waitFor(() => expect(video.src).toContain('next.mp4'));
+    });
+
+    it('recovers a scheduled video after ten seconds without loading or progress', async () => {
+        global.fetch = vi.fn(async () =>
+            jsonResponse({
+                ...videoState('primary', 'Primary'),
+                recovery: [videoState('backup', 'Backup')],
+            }),
+        );
+        render(<BrowserOutputRenderer />);
+        await screen.findByText('Browser output ready');
+        fireEvent.click(screen.getByRole('button', { name: /Start Output/i }));
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(10000);
+        });
+        expect(document.querySelector('video')!.src).toContain('backup.mp4');
+    });
+
+    it('does not restart relative music URLs on every schedule poll', async () => {
+        const music = backgroundMusic(true);
+        music.tracks[0]!.url = '/music.mp3';
+        global.fetch = vi.fn(async () => jsonResponse(slideState('relative', 'Music', music)));
+        render(<BrowserOutputRenderer />);
+        await screen.findByText('Browser output ready');
+        const audio = document.querySelector('audio')!;
+        await waitFor(() => expect(audio.src).toContain('/music.mp3'));
+        const sourceSetter = vi.spyOn(audio, 'src', 'set');
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(4000);
+        });
+        expect(sourceSetter).not.toHaveBeenCalled();
+    });
+
+    it('rotates music and stops retrying when every track fails', async () => {
+        const music = backgroundMusic(true);
+        music.tracks.push({
+            id: 'music-2',
+            title: 'Second',
+            url: 'https://example.com/second.mp3',
+        });
+        global.fetch = vi.fn(async () => jsonResponse(slideState('music', 'Music plate', music)));
+        render(<BrowserOutputRenderer />);
+        await screen.findByText('Browser output ready');
+        fireEvent.click(screen.getByRole('button', { name: /Start Output/i }));
+        const audio = document.querySelector('audio')!;
+        expect(audio.src).toContain('music.mp3');
+        fireEvent.ended(audio);
+        await waitFor(() => expect(audio.src).toContain('second.mp3'));
+        fireEvent.error(audio);
+        await waitFor(() => expect(audio.src).toContain('music.mp3'));
+        const previousPauses = pause.mock.calls.length;
+        fireEvent.error(audio);
+        await waitFor(() => expect(pause.mock.calls.length).toBeGreaterThan(previousPauses));
+    });
+
     it('plays fallback loop video muted when the state requests it', async () => {
         global.fetch = vi.fn(async () =>
             jsonResponse({

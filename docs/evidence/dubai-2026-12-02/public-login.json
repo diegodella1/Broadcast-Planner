@@ -1,6 +1,6 @@
 {
-  "entry": "https://rehearsal-broadcast-planner.diegodella.ar/admin/program",
-  "redirect": "https://rehearsal-broadcast-planner.diegodella.ar/admin/login?return_to=%2Fadmin%2Fprogram",
-  "operatorLogin": "passed",
-  "publicOriginPreserved": true
+    "entry": "https://rehearsal-broadcast-planner.diegodella.ar/admin/program",
+    "redirect": "https://rehearsal-broadcast-planner.diegodella.ar/admin/login?return_to=%2Fadmin%2Fprogram",
+    "operatorLogin": "passed",
+    "publicOriginPreserved": true
 }

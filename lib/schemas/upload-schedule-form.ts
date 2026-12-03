@@ -8,12 +8,11 @@ const formString = z.preprocess(
 const requiredFile = z.preprocess(
     (value) => (value instanceof File ? value : undefined),
     z
-        .instanceof(File)
+        .instanceof(File, { error: 'Select a media file' })
         .refine((file) => file.size > 0, { message: 'Select a media file' })
         .refine((file) => !file.type.startsWith('audio/'), {
             message: 'MP3 is saved in the library. It cannot be a primary schedule block yet.',
         }),
-    { message: 'Select a media file' },
 );
 
 const requiredTrimmed = (message: string) =>

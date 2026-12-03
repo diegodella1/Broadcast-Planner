@@ -199,6 +199,10 @@ build_release() {
     test -d "$staging_dir/public"
     test -s "$staging_dir/wrangler.jsonc"
     /usr/bin/node --check "$staging_dir/server.js" >/dev/null
+    if ! (cd "$staging_dir" && /usr/bin/node --input-type=module -e "await import('wrangler')") >&2; then
+        echo "Packaged local-binding runtime is incomplete" >&2
+        return 1
+    fi
 
     mv "$staging_dir" "$release_dir"
     printf '%s\n' "$release_dir"

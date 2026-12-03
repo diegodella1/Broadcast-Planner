@@ -1,12 +1,4 @@
-import {
-    ArrowRight,
-    CheckCircle2,
-    Cpu,
-    Eye,
-    Layers,
-    RadioTower,
-    ShieldCheck,
-} from 'lucide-react';
+import { ArrowRight, CheckCircle2, Cpu, Eye, Layers, RadioTower, ShieldCheck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 

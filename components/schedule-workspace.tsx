@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations as useUiTranslations } from 'next-intl';
 
 import {
     KeyboardSensor,
@@ -63,6 +64,8 @@ export function ScheduleWorkspace({
     createdBlockId,
     initialMessage,
 }: ScheduleWorkspaceProps) {
+    const uiText = useUiTranslations('workspaceCopy');
+
     const activeBlocks = useMemo(
         () => blocks.filter((block) => block.status !== 'archived'),
         [blocks],
@@ -220,7 +223,9 @@ export function ScheduleWorkspace({
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3">
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                            <h2 className="font-display text-lg font-semibold text-ink">Rundown</h2>
+                            <h2 className="font-display text-lg font-semibold text-ink">
+                                {uiText('rundown')}
+                            </h2>
                             <span className="font-technical text-xs text-muted">
                                 {formatScheduleDate(date, schedule.day?.timezone)} ·{' '}
                                 {schedule.day?.timezone ?? 'Schedule timezone'}
@@ -230,7 +235,7 @@ export function ScheduleWorkspace({
                     <div className="flex flex-wrap items-center gap-2">
                         <button className="btn-primary" type="button" onClick={() => openAdd()}>
                             <Plus size={16} aria-hidden="true" />
-                            Add Block
+                            {uiText('add_block')}
                         </button>
                     </div>
                 </div>
@@ -279,7 +284,7 @@ export function ScheduleWorkspace({
             <SlideOverDrawer
                 open={drawerOpen}
                 onClose={() => setDrawerOpen(false)}
-                label="Block editor"
+                label={uiText('block_editor')}
                 widthClass="max-w-xl"
             >
                 <BlockDrawer
@@ -312,6 +317,8 @@ type CreatedBlockNoticeProps = {
 };
 
 function CreatedBlockNotice({ date, schedule, block }: CreatedBlockNoticeProps) {
+    const uiText = useUiTranslations('workspaceCopy');
+
     const blockRange = `${formatTimecode(block.startTimeSeconds)} → ${formatTimecode(
         Math.min(86400, block.startTimeSeconds + block.durationSeconds),
     )}`;
@@ -325,7 +332,9 @@ function CreatedBlockNotice({ date, schedule, block }: CreatedBlockNoticeProps) 
         >
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="technical-label text-[10px] text-accent-positive">Block Added</p>
+                    <p className="technical-label text-[10px] text-accent-positive">
+                        {uiText('block_added')}
+                    </p>
                     <p className="mt-0.5 truncate font-semibold text-ink">{block.title}</p>
                     <p className="mt-0.5 font-technical text-xs text-muted">
                         {blockRange} · {durationLabel} · {assetLabel}
@@ -335,7 +344,7 @@ function CreatedBlockNotice({ date, schedule, block }: CreatedBlockNoticeProps) 
                     className="btn-secondary min-h-8 px-2.5 text-xs"
                     href={`/admin/schedule/${date}/blocks/${block.id}`}
                 >
-                    Advanced Settings
+                    {uiText('advanced_settings')}
                 </a>
             </div>
         </div>

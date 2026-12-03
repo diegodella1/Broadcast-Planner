@@ -1,4 +1,4 @@
-import { CircleUserRound, ExternalLink, LogOut, Tv } from 'lucide-react';
+import { CircleUserRound, ExternalLink, Globe, LogOut, Radio, Tv } from 'lucide-react';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -7,6 +7,8 @@ import { getTranslations } from 'next-intl/server';
 import { AdminNav, type AdminNavLabels } from '@/components/admin/admin-nav';
 import { CommandPaletteTrigger, LiveTallyBar } from '@/components/admin/live-tally-bar';
 import { LocaleSwitcher } from '@/components/admin/locale-switcher';
+import { WorkspaceTabs } from '@/components/admin/workspace-tabs';
+import { Suspense } from 'react';
 import { getBroadcastStatus } from '@/lib/admin/broadcast-status';
 import { requireAdmin, revokeCurrentOperatorSession, safeAdminReturnTo } from '@/lib/auth/auth';
 import { liveOutputHref } from '@/lib/auth/output-auth';
@@ -66,6 +68,7 @@ export async function AdminShell({
         health: tNav('health'),
         runbook: tNav('runbook'),
         audit: tNav('audit'),
+        operations: tNav('operations'),
         menu: tShell('menu'),
     };
 
@@ -149,12 +152,24 @@ export async function AdminShell({
                             </button>
                         </form>
                     </div>
+                    <div className="mt-2 border-t border-line/70 pt-2">
+                        <Link
+                            href="/"
+                            className="inline-flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-medium text-muted hover:bg-surface hover:text-ink"
+                        >
+                            <span className="inline-flex items-center gap-1.5">
+                                <Globe size={12} aria-hidden="true" />
+                                {tShell('publicSite')}
+                            </span>
+                            <span aria-hidden="true">↗</span>
+                        </Link>
+                    </div>
                 </div>
             </aside>
 
             <main className="min-w-0 lg:pl-64">
-                <header className="sticky top-0 z-30 border-b border-line bg-panel/95 px-4 backdrop-blur lg:px-5">
-                    <div className="flex min-h-[60px] items-center justify-between gap-3">
+                <header className="sticky top-0 z-30 border-b border-line bg-panel/95 px-4 backdrop-blur lg:px-6">
+                    <div className="mx-auto flex min-h-[60px] max-w-[1440px] items-center justify-between gap-3">
                         <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2.5">
                                 <AdminNav mobile today={today} labels={navLabels} />
@@ -170,6 +185,14 @@ export async function AdminShell({
                         </div>
 
                         <div className="flex shrink-0 items-center gap-2">
+                            <Link
+                                href="/live"
+                                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-danger-line/70 bg-danger-soft/70 px-2.5 text-xs font-semibold text-danger-strong transition-colors hover:border-danger-line hover:bg-danger-soft"
+                                title={tNav('liveConsole')}
+                            >
+                                <Radio size={13} aria-hidden="true" />
+                                <span className="hidden sm:inline">{tShell('liveShortcut')}</span>
+                            </Link>
                             <CommandPaletteTrigger label={tShell('quickJump')} />
                             <LocaleSwitcher />
                             {actions ? (
@@ -198,8 +221,13 @@ export async function AdminShell({
                     labels={tallyLabels}
                 />
 
-                <div className="min-h-[calc(100vh-105px)] min-w-0 bg-panel p-3 sm:p-4 xl:p-5">
-                    {children}
+                <div className="min-h-[calc(100vh-105px)] min-w-0 bg-panel p-4 sm:p-5 xl:p-6">
+                    <div className="mx-auto min-w-0 max-w-[1440px]">
+                        <Suspense fallback={null}>
+                            <WorkspaceTabs today={today} />
+                        </Suspense>
+                        {children}
+                    </div>
                 </div>
             </main>
         </div>

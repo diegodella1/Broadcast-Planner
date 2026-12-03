@@ -85,9 +85,7 @@ export function LiveTallyBar({
     useEffect(() => {
         const tick = window.setInterval(() => {
             setClockSeconds((current) => (current + 1) % 86400);
-            setRemainingSeconds((current) =>
-                current !== null ? Math.max(0, current - 1) : null,
-            );
+            setRemainingSeconds((current) => (current !== null ? Math.max(0, current - 1) : null));
         }, 1000);
 
         return () => window.clearInterval(tick);
@@ -95,10 +93,20 @@ export function LiveTallyBar({
 
     useEffect(() => {
         let cancelled = false;
+        let controller: AbortController | null = null;
 
         async function poll() {
+            if (controller) {
+                return;
+            }
+            controller = new AbortController();
+            const timeout = setTimeout(() => controller?.abort(), 10000);
+
             try {
-                const response = await fetch('/api/output/monitor', { cache: 'no-store' });
+                const response = await fetch('/api/output/monitor', {
+                    cache: 'no-store',
+                    signal: controller.signal,
+                });
 
                 if (!response.ok || cancelled) {
                     return;
@@ -132,6 +140,9 @@ export function LiveTallyBar({
                 }
             } catch {
                 // Keep last known good state on transient poll error.
+            } finally {
+                clearTimeout(timeout);
+                controller = null;
             }
         }
 
@@ -140,6 +151,7 @@ export function LiveTallyBar({
         return () => {
             cancelled = true;
             window.clearInterval(interval);
+            controller?.abort();
         };
     }, [initial.fallbackTitle]);
 
@@ -191,7 +203,9 @@ export function LiveTallyBar({
                             ? (activeTitle ?? labels.nothingScheduled)
                             : labels.statusUnavailable
                     }
-                    extra={remainingSeconds !== null ? `-${formatTimecode(remainingSeconds)}` : null}
+                    extra={
+                        remainingSeconds !== null ? `-${formatTimecode(remainingSeconds)}` : null
+                    }
                     tone={activeTitle ? 'ok' : 'warn'}
                 />
 
@@ -239,11 +253,7 @@ function TallyField({
     tone: 'neutral' | 'ok' | 'warn';
 }) {
     const toneClass =
-        tone === 'ok'
-            ? 'text-ink'
-            : tone === 'warn'
-              ? 'text-warn-strong'
-              : 'text-ink/85';
+        tone === 'ok' ? 'text-ink' : tone === 'warn' ? 'text-warn-strong' : 'text-ink/85';
 
     return (
         <div className="flex min-w-0 shrink-0 items-center gap-1.5">

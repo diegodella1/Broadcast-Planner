@@ -111,6 +111,12 @@ describe('composeChannelState fallback priority', () => {
         expect('slideId' in state).toBe(false);
         expect(state.muted).toBe(true);
         expect(state.loop).toBe(true);
+        expect(state.recovery).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ assetId: 'loop-asset-1' }),
+                expect.objectContaining({ slideId: 'slide-1' }),
+            ]),
+        );
     });
 
     it('falls back to the carousel slide when no playable loop asset exists', async () => {

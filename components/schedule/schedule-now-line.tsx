@@ -61,7 +61,8 @@ export function NowLineDock({ state }: NowLineDockProps) {
                     ) : null}
                     {state.nextBlock ? (
                         <span className="text-muted">
-                            Next: <strong className="font-sans text-ink">{state.nextBlock.title}</strong>
+                            Next:{' '}
+                            <strong className="font-sans text-ink">{state.nextBlock.title}</strong>
                         </span>
                     ) : null}
                 </div>

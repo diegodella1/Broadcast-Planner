@@ -124,7 +124,9 @@ export function SlideOverDrawer({
                 {title || eyebrow ? (
                     <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line bg-panel-soft px-5 py-4">
                         <div className="min-w-0">
-                            {eyebrow ? <p className="eyebrow text-accent-positive">{eyebrow}</p> : null}
+                            {eyebrow ? (
+                                <p className="eyebrow text-accent-positive">{eyebrow}</p>
+                            ) : null}
                             {title ? (
                                 <h2 className="mt-1 truncate font-display text-lg font-semibold text-ink">
                                     {title}

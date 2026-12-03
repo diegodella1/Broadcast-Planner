@@ -15,8 +15,9 @@ export async function POST(request: Request) {
     }
     const parsed = libraryActionSchema.safeParse(await request.json().catch(() => null));
 
-    if (!parsed.success)
-        {return NextResponse.json({ error: 'Invalid library action.' }, { status: 400 });}
+    if (!parsed.success) {
+        return NextResponse.json({ error: 'Invalid library action.' }, { status: 400 });
+    }
 
     try {
         await libraryAction(parsed.data);

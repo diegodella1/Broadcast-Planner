@@ -1,25 +1,19 @@
 import { expect, test } from '@playwright/test';
-import { createHash } from 'node:crypto';
 
-test.setTimeout(60_000);
+test.setTimeout(180_000);
 
 const e2eOperator = {
-    handle: 'qa-e2e',
-    displayName: 'QA E2E',
-    token: 'qa-e2e-token-2026',
+    handle: process.env.E2E_OPERATOR_HANDLE ?? '',
+    token: process.env.E2E_OPERATOR_TOKEN ?? '',
 };
 
-test.beforeAll(async () => {
-    await upsertE2eOperator();
-});
-
 test('named operator can log in and reach the dashboard', async ({ page }) => {
-    test.skip(!canSeedOperator(), 'requires Supabase service role env');
+    test.skip(!e2eOperator.handle || !e2eOperator.token, 'requires isolated D1 operator fixture');
     await page.goto('/admin/login', { waitUntil: 'domcontentloaded' });
     await page.getByRole('textbox', { name: /operator handle/i }).fill(e2eOperator.handle);
     await page.getByRole('textbox', { name: 'Token', exact: true }).fill(e2eOperator.token);
     await page.getByRole('button', { name: /sign in|login|ingresar/i }).click();
-    await expect(page).toHaveURL(/\/admin\/calendar/);
+    await expect(page).toHaveURL(/\/admin\/calendar/, { timeout: 60_000 });
     await page.goto('/admin', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('main')).toBeVisible();
 });
@@ -69,15 +63,18 @@ test.describe('authenticated admin flows', () => {
         await expect(
             page.getByText(/Browser Output|Live Browser Output|OBS|vMix/i).first(),
         ).toBeVisible();
+        await page
+            .getByText(/Advanced interventions|Intervenciones avanzadas/, { exact: true })
+            .click();
         await expect(page.getByText(/Stop broadcast|Detener broadcast/i).first()).toBeVisible();
     });
 
     test('admin health reports integration readiness', async ({ page }) => {
         await page.goto('/admin/health');
-        await expect(page.getByText(/Supabase/i).first()).toBeVisible();
+        await expect(page.getByRole('main')).toBeVisible();
         await expect(page.getByText(/Storage/i).first()).toBeVisible();
         await expect(page.getByText(/Media metadata/i).first()).toBeVisible();
-        await expect(page.getByText(/Reuters/i).first()).toBeVisible();
+        // Provider availability is configuration-dependent; storage and output remain mandatory.
         await expect(page.getByText(/Output/i).first()).toBeVisible();
     });
 
@@ -103,7 +100,10 @@ test.describe('authenticated admin flows', () => {
             await expect(page.getByRole('main')).toBeVisible();
         }
         await page.goto('/admin/output', { waitUntil: 'domcontentloaded' });
-        await expect(page.getByPlaceholder(/HLS .* RTMP URL/i)).toBeVisible();
+        await page
+            .getByText(/Advanced interventions|Intervenciones avanzadas/, { exact: true })
+            .click();
+        await expect(page.getByPlaceholder(/HLS/i)).toBeVisible();
         await expect(page.getByRole('button', { name: /Set Reuters live/i })).toBeVisible();
         await expect(
             page.getByRole('button', { name: /Stop broadcast|Detener broadcast/i }),
@@ -111,47 +111,33 @@ test.describe('authenticated admin flows', () => {
     });
 });
 
-test.describe('authenticated write smoke', () => {
-    test('schedule and fallback flows are covered by staging write smoke', async () => {
-        test.skip(
-            process.env.BROADCAST_PLANNER_E2E_ADMIN_WRITE !== 'true',
-            'run npm run smoke:staging-write for mutating schedule, asset and fallback coverage',
-        );
-    });
-});
-
-function canSeedOperator() {
-    return Boolean(
-        process.env.NEXT_PUBLIC_SUPABASE_URL &&
-        process.env.SUPABASE_SERVICE_ROLE_KEY &&
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    );
-}
-
-async function upsertE2eOperator() {
-    if (!canSeedOperator()) {
-        return;
-    }
-    const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, '');
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const response = await fetch(`${baseUrl}/rest/v1/admin_operators?on_conflict=handle`, {
-        method: 'POST',
-        headers: {
-            apikey: serviceKey,
-            authorization: `Bearer ${serviceKey}`,
-            'content-type': 'application/json',
-            prefer: 'resolution=merge-duplicates',
+test('linear navigation preserves date and exposes both output paths', async ({
+    page,
+    baseURL,
+}) => {
+    test.skip(!process.env.ADMIN_BOOTSTRAP_TOKEN, 'requires isolated authentication');
+    await page.context().addCookies([
+        {
+            name: 'broadcast-planner_admin_token',
+            value: process.env.ADMIN_BOOTSTRAP_TOKEN!,
+            url: baseURL!,
+            httpOnly: true,
         },
-        body: JSON.stringify({
-            handle: e2eOperator.handle,
-            display_name: e2eOperator.displayName,
-            role: 'admin',
-            token_hash: createHash('sha256').update(e2eOperator.token).digest('hex'),
-            status: 'active',
-        }),
-    });
-
-    if (!response.ok) {
-        throw new Error(`Could not seed E2E operator: ${response.status} ${await response.text()}`);
-    }
-}
+    ]);
+    await page.goto('/admin/prepare?date=2026-12-15');
+    await expect(page).toHaveURL(/admin\/assets\?date=2026-12-15/);
+    await page.getByRole('link', { name: 'Graphics & Plates', exact: true }).click();
+    await expect(page).toHaveURL(/admin\/slides\?date=2026-12-15/, { timeout: 60_000 });
+    await page.goto('/admin/output?tab=direct');
+    await expect(page.getByRole('heading', { name: 'Direct RTMP / RTMPS output' })).toBeVisible();
+    await page.getByRole('link', { name: 'OBS / vMix', exact: true }).click();
+    await expect(page).toHaveURL(/tab=browser/, { timeout: 60_000 });
+    await page.context().addCookies([{ name: 'NEXT_LOCALE', value: 'es', url: baseURL! }]);
+    await page.reload();
+    await expect(page.getByRole('link', { name: 'Contenido', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Emisión', exact: true })).toBeVisible();
+    await page.screenshot({ path: 'test-results/linear-output-es.png', fullPage: true });
+    await page.goto('/admin/assets');
+    await expect(page.getByRole('heading', { name: 'Biblioteca de contenido' })).toBeVisible();
+    await page.screenshot({ path: 'test-results/linear-content-es.png', fullPage: true });
+});

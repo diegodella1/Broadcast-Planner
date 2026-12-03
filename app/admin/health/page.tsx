@@ -128,8 +128,7 @@ function HealthRow({ check }: { check: OperatorHealthCheck }) {
             ) : null}
         </>
     );
-    const className =
-        'grid gap-3 p-4 md:grid-cols-[180px_140px_minmax(0,1fr)_24px] md:items-start';
+    const className = 'grid gap-3 p-4 md:grid-cols-[180px_140px_minmax(0,1fr)_24px] md:items-start';
 
     return check.href ? (
         <Link href={check.href} className={`${className} transition-colors hover:bg-surface-high`}>

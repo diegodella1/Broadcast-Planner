@@ -1,5 +1,14 @@
 import { AlertTriangle, CheckCircle2, Clock3, ListChecks, Sparkles } from 'lucide-react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+import { PublicShell } from '@/components/public/public-shell';
+
+export const metadata: Metadata = {
+    title: 'Roadmap & Status',
+    description:
+        'Current shipping status, completed broadcast milestones, upcoming priorities, and operational watchouts for Broadcast Planner.',
+};
 
 type Item = {
     title: string;
@@ -131,26 +140,20 @@ const risks = [
 
 export default function PendingPage() {
     return (
-        <main className="min-h-screen bg-surface-elevated-1 text-white/90">
-            <div className="mx-auto max-w-5xl px-6 py-10">
-                <header className="border-b border-white/10 pb-8">
-                    <Link
-                        href="/"
-                        className="text-sm font-semibold text-accent-positive hover:underline"
-                    >
-                        Back to home
-                    </Link>
-                    <p className="eyebrow mt-6 text-accent-positive">Backlog</p>
-                    <h1 className="mt-3 text-4xl font-semibold tracking-normal md:text-5xl">
+        <PublicShell>
+            <section className="admin-grid border-b border-line py-14 sm:py-16">
+                <div className="mx-auto max-w-6xl px-5 sm:px-6">
+                    <p className="eyebrow text-accent-positive">Product Backlog</p>
+                    <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">
                         What Is Done, What Is Next
                     </h1>
-                    <p className="mt-4 max-w-3xl text-base leading-7 text-white/65">
+                    <p className="mt-4 max-w-3xl text-base leading-7 text-muted">
                         Current shipping status for Broadcast Planner. The core product is live; the
                         remaining work is output design polish, stronger alerts, smoke visibility
                         and broadcast automation.
                     </p>
-                    <div className="mt-5 flex flex-wrap gap-2">
-                        <Link className="btn-secondary" href="/manual">
+                    <div className="mt-6 flex flex-wrap gap-2">
+                        <Link className="btn-primary" href="/manual">
                             Manual
                         </Link>
                         <Link className="btn-secondary" href="/admin/health">
@@ -159,10 +162,15 @@ export default function PendingPage() {
                         <Link className="btn-secondary" href="/admin/output">
                             Output
                         </Link>
+                        <Link className="btn-secondary" href="/notion">
+                            Status Reference
+                        </Link>
                     </div>
-                </header>
+                </div>
+            </section>
 
-                <section className="grid gap-3 border-b border-white/10 py-6 md:grid-cols-3">
+            <div className="mx-auto max-w-6xl px-5 py-10 sm:px-6">
+                <section className="grid gap-3 border-b border-line pb-8 md:grid-cols-3">
                     <Metric label="Current state" value="Production live" />
                     <Metric label="Main gate" value="Plate polish" />
                     <Metric label="Next value" value="Broadcast polish" />
@@ -187,16 +195,16 @@ export default function PendingPage() {
                     items={later}
                 />
 
-                <section className="py-8">
+                <section className="border-t border-line py-10">
                     <div className="flex items-center gap-3">
-                        <AlertTriangle size={22} className="text-warn-strong" aria-hidden="true" />
-                        <h2 className="text-2xl font-semibold">Watchouts</h2>
+                        <AlertTriangle size={20} className="text-warn-strong" aria-hidden="true" />
+                        <h2 className="font-display text-2xl font-semibold text-ink">Watchouts</h2>
                     </div>
-                    <div className="mt-5 grid gap-3">
+                    <div className="mt-5 grid gap-3 md:grid-cols-2">
                         {risks.map((risk) => (
                             <div
                                 key={risk}
-                                className="surface-panel p-4 text-sm leading-6 text-white/72"
+                                className="surface-panel border-warn-line/40 p-4 text-sm leading-6 text-ink/80"
                             >
                                 {risk}
                             </div>
@@ -204,19 +212,21 @@ export default function PendingPage() {
                     </div>
                 </section>
 
-                <section className="rounded-lg border border-white/10 bg-surface-elevated-2 p-5">
+                <section className="surface-panel p-6">
                     <div className="flex items-center gap-3">
-                        <ListChecks size={22} className="text-accent-positive" aria-hidden="true" />
-                        <h2 className="text-xl font-semibold">Definition of Workable</h2>
+                        <ListChecks size={20} className="text-accent-positive" aria-hidden="true" />
+                        <h2 className="font-display text-xl font-semibold text-ink">
+                            Definition of Workable
+                        </h2>
                     </div>
-                    <p className="mt-4 text-sm leading-6 text-white/70">
+                    <p className="mt-3 text-sm leading-6 text-muted">
                         A non-technical operator can use Prepare to create content, Program to build
                         the day, Operate to launch browser output, recover from reload, confirm
                         audio/video in OBS or vMix, and stop cleanly with an audit trail.
                     </p>
                 </section>
             </div>
-        </main>
+        </PublicShell>
     );
 }
 
@@ -232,22 +242,24 @@ function ItemGroup({
     items: Item[];
 }) {
     return (
-        <section className="border-b border-white/10 py-8 last:border-b-0">
+        <section className="border-b border-line py-10 last:border-b-0">
             <div className="flex items-center gap-3">
-                <Icon size={22} className="text-accent-positive" aria-hidden="true" />
+                <Icon size={20} className="text-accent-positive" aria-hidden="true" />
                 <div>
-                    <h2 className="text-2xl font-semibold">{title}</h2>
-                    <p className="mt-1 text-sm text-white/55">{intro}</p>
+                    <h2 className="font-display text-2xl font-semibold text-ink">{title}</h2>
+                    <p className="mt-0.5 text-sm text-muted">{intro}</p>
                 </div>
             </div>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
                 {items.map((item) => (
                     <article key={item.title} className="surface-panel p-5">
                         <div className="flex items-start justify-between gap-3">
-                            <h3 className="text-lg font-semibold">{item.title}</h3>
+                            <h3 className="font-display text-base font-semibold text-ink">
+                                {item.title}
+                            </h3>
                             <span className={statusClass(item.status)}>{item.status}</span>
                         </div>
-                        <p className="mt-3 text-sm leading-6 text-white/70">{item.detail}</p>
+                        <p className="mt-2.5 text-sm leading-6 text-muted">{item.detail}</p>
                     </article>
                 ))}
             </div>
@@ -257,23 +269,24 @@ function ItemGroup({
 
 function Metric({ label, value }: { label: string; value: string }) {
     return (
-        <div className="rounded-lg border border-white/10 bg-surface-elevated-2 p-4">
-            <p className="text-xs font-semibold uppercase text-white/45">{label}</p>
-            <p className="mt-2 text-lg font-semibold">{value}</p>
+        <div className="surface-panel p-4">
+            <p className="technical-label text-[10px] text-muted">{label}</p>
+            <p className="mt-2 font-display text-lg font-semibold text-ink">{value}</p>
         </div>
     );
 }
 
 function statusClass(status: Item['status']) {
-    const base = 'rounded-md border px-2 py-1 text-xs font-semibold';
+    const base =
+        'shrink-0 rounded border px-2 py-0.5 font-technical text-[11px] font-semibold uppercase';
 
     if (status === 'Done') {
-        return `${base} border-accent-positive/50 text-accent-positive`;
+        return `${base} border-success-line bg-success-soft text-success-strong`;
     }
 
     if (status === 'Next') {
-        return `${base} border-warn-line text-warn-strong`;
+        return `${base} border-warn-line bg-warn-soft text-warn-strong`;
     }
 
-    return `${base} border-white/15 text-white/55`;
+    return `${base} border-line bg-panel-soft text-muted`;
 }

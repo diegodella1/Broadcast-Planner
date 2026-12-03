@@ -8,7 +8,16 @@ import {
     RadioTower,
     Shield,
 } from 'lucide-react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+import { PublicShell } from '@/components/public/public-shell';
+
+export const metadata: Metadata = {
+    title: 'Operator Manual',
+    description:
+        'Complete technical and operational manual for Broadcast Planner: intake, daily scheduling, preflight runbooks, and browser-based playout.',
+};
 
 const workflowSteps = [
     'Open Prepare and add or sync videos, graphics, slides, audio, Public media shows, guest plates, weather cities and live endpoints.',
@@ -132,36 +141,20 @@ const recentUpdates = [
 
 export default function ManualPage() {
     return (
-        <main className="min-h-screen bg-surface-elevated-1 text-white/90">
-            <div className="mx-auto max-w-5xl px-6 py-10">
-                <header className="border-b border-white/10 pb-8">
-                    <Link
-                        href="/"
-                        className="text-sm font-semibold text-accent-positive hover:underline"
-                    >
-                        Back to home
-                    </Link>
-                    <p className="eyebrow mt-6 text-accent-positive">Broadcast Planner</p>
-                    <h1 className="mt-3 text-4xl font-semibold tracking-normal md:text-5xl">
+        <PublicShell>
+            <section className="admin-grid border-b border-line py-14 sm:py-16">
+                <div className="mx-auto max-w-6xl px-5 sm:px-6">
+                    <p className="eyebrow text-accent-positive">Technical Documentation</p>
+                    <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">
                         Operator Manual
                     </h1>
-                    <p className="mt-4 max-w-3xl text-base leading-7 text-white/65">
+                    <p className="mt-4 max-w-3xl text-base leading-7 text-muted">
                         Broadcast Planner is the broadcast control room: build the schedule, protect
                         every block with fallbacks, run preflight and send a browser-based signal
                         into OBS or vMix. This page is public; admin actions still require login.
                     </p>
-                </header>
-
-                <section className="grid gap-3 border-b border-white/10 py-6 md:grid-cols-4">
-                    <ManualMetric label="Status" value="Production live" />
-                    <ManualMetric label="Workflow" value="Prepare -> Program -> Operate" />
-                    <ManualMetric label="Output" value="Browser playout" />
-                    <ManualMetric label="Backend" value="Supabase" />
-                </section>
-
-                <section className="border-b border-white/10 py-5">
-                    <div className="flex flex-wrap gap-2">
-                        <Link className="btn-secondary" href="/admin/prepare">
+                    <div className="mt-6 flex flex-wrap gap-2">
+                        <Link className="btn-primary" href="/admin/prepare">
                             Prepare
                         </Link>
                         <Link className="btn-secondary" href="/admin/program">
@@ -171,62 +164,121 @@ export default function ManualPage() {
                             Operate
                         </Link>
                         <Link className="btn-secondary" href="/pending">
-                            Pending
+                            Roadmap / Pending
                         </Link>
                         <Link className="btn-secondary" href="/notion">
-                            Status
+                            Status & Runbook Ref
                         </Link>
                     </div>
+                </div>
+            </section>
+
+            <div className="mx-auto max-w-6xl px-5 py-10 sm:px-6">
+                <section className="grid gap-3 border-b border-line pb-8 md:grid-cols-4">
+                    <ManualMetric label="Status" value="Production live" />
+                    <ManualMetric label="Workflow" value="Prepare → Program → Operate" />
+                    <ManualMetric label="Output" value="Browser playout" />
+                    <ManualMetric label="Backend" value="Supabase" />
                 </section>
 
-                <section className="border-b border-white/10 py-8">
+                <section className="border-b border-line py-10">
                     <div className="flex items-center gap-3">
-                        <RadioTower size={22} className="text-accent-positive" aria-hidden="true" />
-                        <h2 className="text-2xl font-semibold">Operator Map</h2>
+                        <RadioTower size={20} className="text-accent-positive" aria-hidden="true" />
+                        <h2 className="font-display text-2xl font-semibold text-ink">
+                            Operator Map
+                        </h2>
                     </div>
                     <div className="mt-5 grid gap-4 md:grid-cols-3">
                         {operatorHubs.map((hub, index) => (
                             <Link
                                 key={hub.name}
                                 href={hub.href}
-                                className="group flex min-h-[16rem] flex-col justify-between border border-white/10 bg-surface-elevated-2 p-5 transition hover:-translate-y-0.5 hover:border-accent-positive hover:bg-surface-selected-positive"
+                                className="surface-panel group flex min-h-[15rem] flex-col justify-between p-5 transition hover:-translate-y-0.5 hover:border-accent-positive/60 hover:bg-surface-high"
                             >
                                 <span>
-                                    <span className="grid h-9 w-9 place-items-center rounded-md bg-accent-positive text-sm font-bold text-surface-elevated-1">
-                                        {index + 1}
+                                    <span className="grid h-8 w-8 place-items-center rounded-md bg-accent-positive font-technical text-xs font-bold text-panel">
+                                        0{index + 1}
                                     </span>
-                                    <span className="mt-4 block text-2xl font-semibold">
+                                    <span className="mt-4 block font-display text-xl font-semibold text-ink">
                                         {hub.name}
                                     </span>
-                                    <span className="mt-2 block text-sm leading-6 text-white/65">
+                                    <span className="mt-2 block text-sm leading-6 text-muted">
                                         {hub.promise}
                                     </span>
-                                    <span className="mt-4 flex flex-wrap gap-2">
+                                    <span className="mt-4 flex flex-wrap gap-1.5">
                                         {hub.items.map((item) => (
                                             <span
                                                 key={item}
-                                                className="rounded-md border border-white/10 bg-black/20 px-2 py-1 text-xs font-semibold text-white/60"
+                                                className="rounded border border-line bg-panel-soft px-2 py-0.5 font-technical text-[11px] font-medium text-muted"
                                             >
                                                 {item}
                                             </span>
                                         ))}
                                     </span>
                                 </span>
-                                <span className="mt-5 text-sm font-semibold text-accent-positive group-hover:underline">
-                                    Open {hub.name}
+                                <span className="mt-5 text-xs font-semibold text-accent-positive group-hover:underline">
+                                    Open {hub.name} →
                                 </span>
                             </Link>
                         ))}
                     </div>
                 </section>
 
-                <section className="border-b border-white/10 py-8">
-                    <h2 className="text-2xl font-semibold">Latest Updates</h2>
+                <section className="border-b border-line py-10">
+                    <div className="flex items-center gap-3">
+                        <BookOpen size={20} className="text-accent-positive" aria-hidden="true" />
+                        <h2 className="font-display text-2xl font-semibold text-ink">
+                            Go Live Workflow
+                        </h2>
+                    </div>
+                    <ol className="mt-5 grid gap-3 md:grid-cols-2">
+                        {workflowSteps.map((step, index) => (
+                            <li key={step} className="surface-panel flex gap-3.5 p-4">
+                                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-accent-positive font-technical text-xs font-bold text-panel">
+                                    {index + 1}
+                                </span>
+                                <span className="text-sm leading-6 text-ink/85">{step}</span>
+                            </li>
+                        ))}
+                    </ol>
+                </section>
+
+                <section className="border-b border-line py-10">
+                    <h2 className="font-display text-2xl font-semibold text-ink">Core Surfaces</h2>
+                    <div className="mt-5 grid gap-4 md:grid-cols-2">
+                        {sections.map((section) => (
+                            <article key={section.title} className="surface-panel p-5">
+                                <div className="flex items-center justify-between gap-4">
+                                    <div className="flex items-center gap-3">
+                                        <section.icon
+                                            size={20}
+                                            className="text-accent-positive"
+                                            aria-hidden="true"
+                                        />
+                                        <h3 className="font-display text-lg font-semibold text-ink">
+                                            {section.title}
+                                        </h3>
+                                    </div>
+                                    <Link
+                                        className="btn-secondary min-h-8 px-3 text-xs"
+                                        href={section.href}
+                                    >
+                                        Open
+                                    </Link>
+                                </div>
+                                <p className="mt-3 text-sm leading-6 text-muted">{section.body}</p>
+                            </article>
+                        ))}
+                    </div>
+                </section>
+
+                <section className="border-b border-line py-10">
+                    <h2 className="font-display text-2xl font-semibold text-ink">Latest Updates</h2>
                     <div className="mt-5 grid gap-3 md:grid-cols-2">
                         {recentUpdates.map((item) => (
                             <div
                                 key={item}
-                                className="surface-panel p-4 text-sm leading-6 text-white/72"
+                                className="surface-panel p-4 text-sm leading-6 text-ink/80"
                             >
                                 {item}
                             </div>
@@ -234,73 +286,37 @@ export default function ManualPage() {
                     </div>
                 </section>
 
-                <section className="py-8">
-                    <div className="flex items-center gap-3">
-                        <BookOpen size={22} className="text-accent-positive" aria-hidden="true" />
-                        <h2 className="text-2xl font-semibold">Go Live Workflow</h2>
+                <section className="pt-10">
+                    <div className="surface-panel p-6">
+                        <div className="flex items-center gap-3">
+                            <Shield size={20} className="text-accent-positive" aria-hidden="true" />
+                            <h2 className="font-display text-xl font-semibold text-ink">
+                                Current Limits & Notes
+                            </h2>
+                        </div>
+                        <ul className="mt-4 grid gap-2 text-sm leading-6 text-muted">
+                            {limits.map((limit) => (
+                                <li key={limit} className="flex items-start gap-2.5">
+                                    <span
+                                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-positive"
+                                        aria-hidden="true"
+                                    />
+                                    <span>{limit}</span>
+                                </li>
+                            ))}
+                        </ul>
                     </div>
-                    <ol className="mt-5 grid gap-3 md:grid-cols-2">
-                        {workflowSteps.map((step, index) => (
-                            <li key={step} className="surface-panel flex gap-3 p-4">
-                                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-accent-positive text-sm font-bold text-surface-elevated-1">
-                                    {index + 1}
-                                </span>
-                                <span className="text-sm leading-6 text-white/75">{step}</span>
-                            </li>
-                        ))}
-                    </ol>
-                </section>
-
-                <section className="py-8">
-                    <h2 className="text-2xl font-semibold">Core Surfaces</h2>
-                    <div className="mt-5 grid gap-4 md:grid-cols-2">
-                        {sections.map((section) => (
-                            <article key={section.title} className="surface-panel p-5">
-                                <div className="flex items-center justify-between gap-4">
-                                    <div className="flex items-center gap-3">
-                                        <section.icon
-                                            size={22}
-                                            className="text-accent-positive"
-                                            aria-hidden="true"
-                                        />
-                                        <h3 className="text-xl font-semibold">{section.title}</h3>
-                                    </div>
-                                    <Link
-                                        className="btn-secondary min-h-9 text-xs"
-                                        href={section.href}
-                                    >
-                                        Open
-                                    </Link>
-                                </div>
-                                <p className="mt-4 text-sm leading-6 text-white/70">
-                                    {section.body}
-                                </p>
-                            </article>
-                        ))}
-                    </div>
-                </section>
-
-                <section className="mt-8 rounded-lg border border-white/10 bg-surface-elevated-2 p-5">
-                    <div className="flex items-center gap-3">
-                        <Shield size={22} className="text-accent-positive" aria-hidden="true" />
-                        <h2 className="text-xl font-semibold">Current Limits</h2>
-                    </div>
-                    <ul className="mt-4 grid gap-2 text-sm leading-6 text-white/70">
-                        {limits.map((limit) => (
-                            <li key={limit}>{limit}</li>
-                        ))}
-                    </ul>
                 </section>
             </div>
-        </main>
+        </PublicShell>
     );
 }
 
 function ManualMetric({ label, value }: { label: string; value: string }) {
     return (
-        <div className="rounded-lg border border-white/10 bg-surface-elevated-2 p-4">
-            <p className="text-xs font-semibold uppercase text-white/45">{label}</p>
-            <p className="mt-2 text-lg font-semibold">{value}</p>
+        <div className="surface-panel p-4">
+            <p className="technical-label text-[10px] text-muted">{label}</p>
+            <p className="mt-2 font-display text-lg font-semibold text-ink">{value}</p>
         </div>
     );
 }

@@ -73,10 +73,10 @@ const CHAPTERS = [
         id: 'step-4',
         number: '04',
         icon: ShieldCheck,
-        title: 'Arm fallback protection (zero dead air)',
+        title: 'Arm fallback protection (continuity protection)',
         route: '/admin/slides',
         summary:
-            'Always keep at least one active Fallback Carousel or ready fallback video so bad URLs or open gaps never produce a black screen.',
+            'Always keep at least one active Fallback Carousel or ready fallback video so bad URLs or open gaps have a prepared backup.',
         steps: [
             'Open Fallback Sets at the top of Graphics & Plates (or the Loop Builder inside Today’s Rundown).',
             'Add ready slides and promo/ad videos in any order—including repeats—and set per-card durations.',
@@ -90,8 +90,7 @@ const CHAPTERS = [
         icon: MonitorPlay,
         title: 'Connect OBS or vMix to Browser Output',
         route: '/admin/output',
-        summary:
-            'Capture the dedicated fullscreen output route cleanly on your encoding machine.',
+        summary: 'Capture the dedicated fullscreen output route cleanly on your encoding machine.',
         steps: [
             'Open Output Control (/admin/output) and click "Copy OBS URL" (or "Open output page") to get the tokenized /output/live capture link.',
             'Open that URL in your capture browser or OBS Browser Source (1920×1080 recommended) and click "Start Output" once to unlock browser audio autoplay.',
@@ -105,8 +104,7 @@ const CHAPTERS = [
         icon: Radio,
         title: 'Run breaking live overrides & shift handoff',
         route: '/live',
-        summary:
-            'Take over air time for live streams without rewriting your entire daily rundown.',
+        summary: 'Take over air time for live streams without rewriting your entire daily rundown.',
         steps: [
             'Open Live Console (/live) from the Control Room sidebar or ⌘K palette.',
             'Choose Now or Later, paste a YouTube or HLS (.m3u8) URL, review the affected-blocks warning, and click "Send live now".',
@@ -188,59 +186,61 @@ export default function HowToPage() {
 
                     {/* Chapters */}
                     <div className="grid gap-6">
-                        {CHAPTERS.map(({ id, number, icon: Icon, title, route, summary, steps, tip }) => (
-                            <article
-                                key={id}
-                                id={id}
-                                className="surface-panel scroll-mt-24 p-6"
-                            >
-                                <div className="flex flex-wrap items-start justify-between gap-3">
-                                    <div className="flex items-center gap-3">
-                                        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-info-line bg-info-soft text-accent-positive">
-                                            <Icon size={19} aria-hidden="true" />
-                                        </span>
-                                        <div>
-                                            <p className="technical-label text-[10px] text-accent-positive">
-                                                Step {number}
-                                            </p>
-                                            <h2 className="mt-0.5 font-display text-xl font-semibold text-ink sm:text-2xl">
-                                                {title}
-                                            </h2>
-                                        </div>
-                                    </div>
-                                    <Link
-                                        href={route}
-                                        className="btn-secondary min-h-8 px-2.5 font-technical text-xs"
-                                    >
-                                        {route}
-                                        <ArrowRight size={13} aria-hidden="true" />
-                                    </Link>
-                                </div>
-
-                                <p className="mt-3 text-sm leading-6 text-muted">{summary}</p>
-
-                                <ol className="mt-4 grid gap-2.5">
-                                    {steps.map((step, index) => (
-                                        <li
-                                            key={step}
-                                            className="flex gap-3 rounded-lg border border-line bg-panel-soft p-3.5 text-sm leading-6 text-ink/90"
-                                        >
-                                            <span className="grid h-6 w-6 shrink-0 place-items-center rounded border border-line-strong bg-surface font-technical text-xs font-bold text-info-strong">
-                                                {index + 1}
+                        {CHAPTERS.map(
+                            ({ id, number, icon: Icon, title, route, summary, steps, tip }) => (
+                                <article
+                                    key={id}
+                                    id={id}
+                                    className="surface-panel scroll-mt-24 p-6"
+                                >
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                        <div className="flex items-center gap-3">
+                                            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-info-line bg-info-soft text-accent-positive">
+                                                <Icon size={19} aria-hidden="true" />
                                             </span>
-                                            <span>{step}</span>
-                                        </li>
-                                    ))}
-                                </ol>
+                                            <div>
+                                                <p className="technical-label text-[10px] text-accent-positive">
+                                                    Step {number}
+                                                </p>
+                                                <h2 className="mt-0.5 font-display text-xl font-semibold text-ink sm:text-2xl">
+                                                    {title}
+                                                </h2>
+                                            </div>
+                                        </div>
+                                        <Link
+                                            href={route}
+                                            className="btn-secondary min-h-8 px-2.5 font-technical text-xs"
+                                        >
+                                            {route}
+                                            <ArrowRight size={13} aria-hidden="true" />
+                                        </Link>
+                                    </div>
 
-                                <div className="mt-4 rounded-lg border border-info-line bg-info-soft px-4 py-3 text-xs leading-5 text-info-strong">
-                                    <strong className="uppercase tracking-wider">
-                                        Operator tip:{' '}
-                                    </strong>
-                                    <span className="text-ink/90">{tip}</span>
-                                </div>
-                            </article>
-                        ))}
+                                    <p className="mt-3 text-sm leading-6 text-muted">{summary}</p>
+
+                                    <ol className="mt-4 grid gap-2.5">
+                                        {steps.map((step, index) => (
+                                            <li
+                                                key={step}
+                                                className="flex gap-3 rounded-lg border border-line bg-panel-soft p-3.5 text-sm leading-6 text-ink/90"
+                                            >
+                                                <span className="grid h-6 w-6 shrink-0 place-items-center rounded border border-line-strong bg-surface font-technical text-xs font-bold text-info-strong">
+                                                    {index + 1}
+                                                </span>
+                                                <span>{step}</span>
+                                            </li>
+                                        ))}
+                                    </ol>
+
+                                    <div className="mt-4 rounded-lg border border-info-line bg-info-soft px-4 py-3 text-xs leading-5 text-info-strong">
+                                        <strong className="uppercase tracking-wider">
+                                            Operator tip:{' '}
+                                        </strong>
+                                        <span className="text-ink/90">{tip}</span>
+                                    </div>
+                                </article>
+                            ),
+                        )}
                     </div>
                 </div>
             </section>

@@ -2,7 +2,6 @@
 
 import {
     AlertTriangle,
-    ArrowLeft,
     Clock,
     Eye,
     EyeOff,
@@ -11,7 +10,6 @@ import {
     Square,
     Type,
 } from 'lucide-react';
-import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -249,32 +247,7 @@ export function LiveConsole() {
     const submitLabel = timingMode === 'now' ? 'Send live now' : 'Schedule live';
 
     return (
-        <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-5 bg-panel px-5 py-6 text-ink">
-            <header className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <Link
-                        href="/admin"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink"
-                    >
-                        <ArrowLeft size={13} aria-hidden="true" />
-                        Back to Cockpit
-                    </Link>
-                    <p className="eyebrow mt-2 text-accent-positive">Live control</p>
-                    <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink">
-                        Live output console
-                    </h1>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 font-technical text-xs text-muted">
-                    <span className="inline-flex min-h-9 items-center gap-2 rounded-md border border-line bg-surface px-3 font-semibold text-info-strong">
-                        <Clock size={14} aria-hidden="true" />
-                        {status.currentTime || '--:--:--'}
-                    </span>
-                    <span className="inline-flex min-h-9 items-center rounded-md border border-line bg-surface px-3">
-                        {status.timezone || 'playout'}
-                    </span>
-                </div>
-            </header>
-
+        <div className="flex flex-col gap-5">
             {error || message ? (
                 <div
                     role="status"
@@ -291,15 +264,23 @@ export function LiveConsole() {
             ) : null}
 
             <section
-                className={[
-                    'surface-panel p-4',
-                    activeLive ? 'border-danger-line' : '',
-                ].join(' ')}
+                className={['surface-panel p-5', activeLive ? 'border-danger-line' : ''].join(' ')}
             >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                     <div className="min-w-0">
-                        <p className="technical-label text-[10px] text-muted">Currently on air</p>
-                        <p className="mt-1 truncate font-display text-2xl font-semibold text-ink">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <p className="technical-label text-[10px] text-muted">
+                                Currently on air
+                            </p>
+                            <span className="inline-flex items-center gap-1.5 rounded border border-line bg-panel-soft px-2 py-0.5 font-technical text-[11px] font-semibold text-info-strong">
+                                <Clock size={12} aria-hidden="true" />
+                                {status.currentTime || '--:--:--'}
+                            </span>
+                            <span className="rounded border border-line bg-panel-soft px-2 py-0.5 font-technical text-[11px] text-muted">
+                                {status.timezone || 'playout'}
+                            </span>
+                        </div>
+                        <p className="mt-1.5 truncate font-display text-2xl font-semibold text-ink">
                             {status.active?.title || 'Fallback'}
                         </p>
                     </div>
@@ -527,6 +508,6 @@ export function LiveConsole() {
                 onCancel={() => setConfirmEndOpen(false)}
                 onConfirm={() => void cancelLive()}
             />
-        </main>
+        </div>
     );
 }

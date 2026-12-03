@@ -89,9 +89,16 @@ async function launch(config) {
         active.browser = await chromium.launchPersistentContext(active.profile, {
             executablePath: process.env.ENCODER_CHROMIUM ?? '/usr/bin/chromium',
             headless: false,
-            viewport: { width: 1280, height: 720 },
+            viewport: null,
+            ignoreDefaultArgs: ['--enable-automation'],
             env: { ...process.env, DISPLAY: display, PULSE_SINK: sink },
-            args: ['--kiosk', '--start-fullscreen', '--autoplay-policy=no-user-gesture-required'],
+            args: [
+                '--window-position=0,0',
+                '--window-size=1280,720',
+                '--kiosk',
+                '--start-fullscreen',
+                '--autoplay-policy=no-user-gesture-required',
+            ],
             ...(process.env.REHEARSAL_ACCESS_TOKEN
                 ? {
                       httpCredentials: {
@@ -113,6 +120,29 @@ async function launch(config) {
         const page = active.browser.pages()[0];
         await page.goto(`${base}/output/live`, { timeout: 20000 });
         await page.getByRole('button', { name: /Start Output/ }).click();
+        await page.waitForFunction(
+            () => {
+                const output = document.querySelector('[data-testid="output-root"]');
+                return (
+                    output &&
+                    output.getAttribute('data-output-state') !== 'loading' &&
+                    !['syncing', 'waiting', 'stalled', 'errored'].includes(
+                        output.getAttribute('data-media-state'),
+                    )
+                );
+            },
+            undefined,
+            { timeout: 30000 },
+        );
+        const captureSize = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+        // Chromium without a window manager can reserve one edge pixel in kiosk mode.
+        if (
+            captureSize.width < 1279 ||
+            captureSize.width > 1280 ||
+            captureSize.height < 719 ||
+            captureSize.height > 720
+        )
+            throw new Error('Capture viewport must fill the encoder screen');
         // Re-read after browser startup: a stop or destination change cancels launch.
         const fresh = await control();
         if (shutdown || fresh.version !== config.version || fresh.desired !== 'running') {

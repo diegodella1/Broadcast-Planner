@@ -125,10 +125,7 @@ export default async function LoginPage({
             </section>
 
             <section className="grid place-items-center bg-panel-soft px-6 py-12">
-                <form
-                    action={login}
-                    className="surface-panel w-full max-w-sm p-6 shadow-elevated"
-                >
+                <form action={login} className="surface-panel w-full max-w-sm p-6 shadow-elevated">
                     <p className="eyebrow text-accent-positive">{t('eyebrow')}</p>
                     <h2 className="mt-2 font-display text-2xl font-semibold text-ink">
                         {t('title')}

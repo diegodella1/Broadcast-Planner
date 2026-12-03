@@ -3,7 +3,7 @@
 /* eslint-disable jsx-a11y/media-has-caption */
 
 import type Hls from 'hls.js';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 type MediaState =
     | 'idle'
@@ -33,7 +33,7 @@ type LiveLowerThird = {
     assetUrl: string;
 };
 
-type OutputState =
+type OutputItem =
     | {
           kind: 'hls' | 'mp4';
           signature: string;
@@ -141,6 +141,16 @@ type OutputState =
           backgroundMusic: BackgroundMusic;
       };
 
+type OutputState = OutputItem & { recovery?: OutputItem[] };
+
+function contentKey(item: OutputItem) {
+    return 'assetId' in item && item.assetId
+        ? `asset:${item.assetId}`
+        : 'slideId' in item
+          ? `slide:${item.slideId}`
+          : item.signature;
+}
+
 type Props = {
     debug?: boolean;
     startAt?: number | null;
@@ -158,7 +168,71 @@ export function BrowserOutputRenderer({ debug = false, startAt, previewBlockId, 
     const deadSinceRef = useRef<number | null>(null);
     const deadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [armed, setArmed] = useState(false);
-    const [state, setState] = useState<OutputState | null>(null);
+    const [program, setProgram] = useState<OutputState | null>(null);
+    const [recovery, setRecovery] = useState({
+        scope: '',
+        failed: [] as string[],
+        cursor: 0,
+        startedAt: '',
+    });
+    const scope = program?.signature.startsWith('fallback')
+        ? `fallback:${program.generatedAt.slice(0, 10)}`
+        : (program?.signature ?? '');
+    const recovering = recovery.scope === scope && recovery.failed.length > 0;
+    const recoveryActiveRef = useRef(recovering);
+    recoveryActiveRef.current = recovering;
+    const state = useMemo<OutputState | null>(() => {
+        if (!program || !recovering) {
+            return program;
+        }
+        const candidates = (program.recovery ?? []).filter(
+            (item) => !recovery.failed.includes(contentKey(item)),
+        );
+        const item = candidates[recovery.cursor % candidates.length];
+
+        if (!item) {
+            return {
+                kind: 'fallback',
+                signature: `emergency:${scope}`,
+                reason: 'Transmission will resume shortly',
+                title: 'We will be right back',
+                serverSeconds: program.serverSeconds,
+                generatedAt: program.generatedAt,
+                backgroundMusic: null,
+            };
+        }
+
+        return {
+            ...item,
+            startOffsetSeconds: 0,
+            generatedAt: recovery.startedAt,
+            signature: `recovery:${scope}:${item.signature}:${recovery.cursor}`,
+        };
+    }, [program, recovering, recovery, scope]);
+    const recover = useCallback(() => {
+        if (!state) {
+            return;
+        }
+        const key = contentKey(state);
+        setRecovery((previous) => ({
+            scope,
+            failed: [...new Set([...(previous.scope === scope ? previous.failed : []), key])],
+            cursor: previous.scope === scope ? previous.cursor : 0,
+            startedAt: new Date().toISOString(),
+        }));
+        setError('Playback failed; continuity protection is active');
+    }, [scope, state]);
+    const nextRecovery = useCallback(() => {
+        setRecovery((previous) => ({
+            ...previous,
+            cursor: previous.cursor + 1,
+            startedAt: new Date().toISOString(),
+        }));
+    }, []);
+    const recoverRef = useRef(recover);
+    recoverRef.current = recover;
+    const [musicIndex, setMusicIndex] = useState(0);
+    const [failedMusic, setFailedMusic] = useState<string[]>([]);
     const [mediaState, setMediaState] = useState<MediaState>('idle');
     const [error, setError] = useState<string | null>(null);
     const [currentTime, setCurrentTime] = useState(0);
@@ -220,10 +294,13 @@ export function BrowserOutputRenderer({ debug = false, startAt, previewBlockId, 
                 if (cancelled) {
                     return;
                 }
-                setState(payload);
-                setError(null);
+                setProgram(payload);
 
-                if (payload.signature !== state?.signature) {
+                if (!recoveryActiveRef.current) {
+                    setError(null);
+                }
+
+                if (payload.signature !== program?.signature) {
                     setMediaState('syncing');
                 }
             } catch (loadError) {
@@ -256,7 +333,7 @@ export function BrowserOutputRenderer({ debug = false, startAt, previewBlockId, 
             inFlightRef.current?.abort();
             inFlightRef.current = null;
         };
-    }, [previewBlockId, state?.signature, stateUrl]);
+    }, [previewBlockId, program?.signature, stateUrl]);
 
     useEffect(() => {
         const video = videoRef.current;
@@ -303,13 +380,21 @@ export function BrowserOutputRenderer({ debug = false, startAt, previewBlockId, 
             setMediaState('stalled');
         };
         const onError = () => {
-            markLiveDeadSignal(state, 'error');
+            if (isLiveState(state)) {
+                markLiveDeadSignal(state, 'error');
+            } else {
+                recoverRef.current();
+            }
             setError(video.error?.message || 'Media playback failed');
             setMediaState('errored');
         };
         const onEnded = () => {
             if (isLiveState(state)) {
                 void reportLiveEnded(state, 'hls-ended');
+            } else if (recovering) {
+                nextRecovery();
+            } else {
+                recoverRef.current();
             }
         };
         const onTimeUpdate = () => setCurrentTime(video.currentTime);
@@ -344,6 +429,9 @@ export function BrowserOutputRenderer({ debug = false, startAt, previewBlockId, 
                     }
 
                     if (data.fatal) {
+                        if (!isLiveState(state)) {
+                            recoverRef.current();
+                        }
                         setError(data.details);
                         setMediaState('errored');
                     }
@@ -358,6 +446,14 @@ export function BrowserOutputRenderer({ debug = false, startAt, previewBlockId, 
 
         return () => {
             cancelled = true;
+            hlsRef.current?.destroy();
+            hlsRef.current = null;
+
+            if (deadTimerRef.current) {
+                clearTimeout(deadTimerRef.current);
+            }
+            deadTimerRef.current = null;
+            deadSinceRef.current = null;
             video.removeEventListener('loadedmetadata', onLoadedMetadata);
             video.removeEventListener('playing', onPlaying);
             video.removeEventListener('waiting', onWaiting);
@@ -395,6 +491,7 @@ export function BrowserOutputRenderer({ debug = false, startAt, previewBlockId, 
         const onPlaying = () => setMediaState('playing');
         const onWaiting = () => setMediaState('waiting');
         const onError = () => {
+            recoverRef.current();
             setError(audio.error?.message || 'Audio playback failed');
             setMediaState('errored');
         };
@@ -413,6 +510,8 @@ export function BrowserOutputRenderer({ debug = false, startAt, previewBlockId, 
             audio.removeEventListener('error', onError);
             audio.removeEventListener('timeupdate', onTimeUpdate);
         };
+        // Audio, like video, must not restart on each state poll.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [armed, state?.signature]);
 
     useEffect(() => {
@@ -442,24 +541,76 @@ export function BrowserOutputRenderer({ debug = false, startAt, previewBlockId, 
 
             return;
         }
-        const track = state.backgroundMusic.tracks[0];
+        const tracks = state.backgroundMusic.tracks.filter(
+            (track) => !failedMusic.includes(new URL(track.url, window.location.href).href),
+        );
+        const track = tracks[musicIndex % tracks.length];
 
         if (!track) {
+            music.pause();
+
             return;
         }
 
-        if (music.src !== track.url) {
+        if (music.src !== new URL(track.url, window.location.href).href) {
             music.src = track.url;
         }
         music.volume = Math.max(0, Math.min(1, state.backgroundMusic.volume / 100));
-        music.loop = true;
+        music.loop = tracks.length === 1;
 
         if (armed && state.backgroundMusic.enabled) {
             void music.play().catch(() => undefined);
         } else {
             music.pause();
         }
-    }, [armed, state]);
+    }, [armed, state, musicIndex, failedMusic]);
+
+    useEffect(() => {
+        if (
+            !armed ||
+            !state ||
+            isLiveState(state) ||
+            (!isVideoState(state) && state.kind !== 'audio')
+        ) {
+            return;
+        }
+        const media = state.kind === 'audio' ? audioRef.current : videoRef.current;
+
+        if (!media) {
+            return;
+        }
+        let lastTime = media.currentTime;
+        let lastProgress = Date.now();
+        const timer = setInterval(() => {
+            if (media.currentTime !== lastTime) {
+                lastTime = media.currentTime;
+                lastProgress = Date.now();
+            } else if (Date.now() - lastProgress >= 10000) {
+                clearInterval(timer);
+                recoverRef.current();
+            }
+        }, 1000);
+
+        return () => clearInterval(timer);
+        // Polls must not restart the progress deadline.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [armed, state?.signature]);
+
+    useEffect(() => {
+        if (
+            !recovering ||
+            !state ||
+            state.kind === 'fallback' ||
+            !('durationSeconds' in state) ||
+            !state.durationSeconds
+        ) {
+            return;
+        }
+        const timer = setTimeout(nextRecovery, state.durationSeconds * 1000);
+
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [recovering, state?.signature, nextRecovery]);
 
     async function armOutput() {
         setArmed(true);
@@ -525,7 +676,8 @@ export function BrowserOutputRenderer({ debug = false, startAt, previewBlockId, 
         }
     }
 
-    const outputState = state?.kind === 'fallback' ? 'fallback' : state ? 'program' : 'loading';
+    const outputState =
+        recovering || state?.kind === 'fallback' ? 'fallback' : state ? 'program' : 'loading';
     const expected = state && 'startOffsetSeconds' in state ? expectedOffset(state) : 0;
     const driftSeconds =
         state && isVideoState(state) && mediaState === 'playing'
@@ -569,9 +721,19 @@ export function BrowserOutputRenderer({ debug = false, startAt, previewBlockId, 
                     ) : null}
                 </div>
             </div>
-            <audio ref={musicRef} />
+            <audio
+                ref={musicRef}
+                onEnded={() => setMusicIndex((index) => index + 1)}
+                onError={() => {
+                    const src = musicRef.current?.src;
+
+                    if (src) {
+                        setFailedMusic((previous) => [...new Set([...previous, src])]);
+                    }
+                }}
+            />
             <audio ref={audioRef} />
-            <VisualState state={state} mediaState={mediaState} />
+            <VisualState state={state} mediaState={mediaState} onFailure={recover} />
             <RecordedBugOverlay state={state} />
             <LiveLowerThirdOverlay state={state} />
             {!armed ? (
@@ -681,7 +843,15 @@ function recordedBugClassName(position: RecordedBug['position']) {
     return `${base} ${positions[position]}`;
 }
 
-function VisualState({ state, mediaState }: { state: OutputState | null; mediaState: MediaState }) {
+function VisualState({
+    state,
+    mediaState,
+    onFailure,
+}: {
+    state: OutputState | null;
+    mediaState: MediaState;
+    onFailure: () => void;
+}) {
     if (!state) {
         return <EmergencySlate title="Loading output" detail="Resolving active schedule." />;
     }
@@ -704,14 +874,28 @@ function VisualState({ state, mediaState }: { state: OutputState | null; mediaSt
         }
 
         if (state.imageUrl) {
-            return <img src={state.imageUrl} alt="" className="h-full w-full object-cover" />;
+            return (
+                <img
+                    onError={onFailure}
+                    src={state.imageUrl}
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover"
+                />
+            );
         }
 
         return <TextSlide title={state.title} content={state.content ?? ''} />;
     }
 
     if (state.kind === 'image') {
-        return <img src={state.imageUrl} alt="" className="h-full w-full object-cover" />;
+        return (
+            <img
+                onError={onFailure}
+                src={state.imageUrl}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover"
+            />
+        );
     }
 
     if (state.kind === 'youtube_live') {
@@ -796,7 +980,10 @@ function youtubeFrameSrc(value: string) {
 
 function EmergencySlate({ title, detail }: { title: string; detail: string }) {
     return (
-        <section className="absolute inset-0 grid place-items-center bg-black px-12 text-center">
+        <section
+            data-emergency-slate="true"
+            className="absolute inset-0 grid place-items-center bg-black px-12 text-center"
+        >
             <div>
                 <p className="text-xs font-bold uppercase tracking-[0.28em] text-accent-positive">
                     Broadcast
@@ -810,7 +997,7 @@ function EmergencySlate({ title, detail }: { title: string; detail: string }) {
 
 function TextSlide({ title, content }: { title: string; content: string }) {
     return (
-        <section className="grid h-full w-full place-items-center bg-zinc-950 px-20 text-center">
+        <section className="absolute inset-0 grid h-full w-full place-items-center bg-zinc-950 px-20 text-center">
             <div className="max-w-5xl">
                 <h1 className="text-6xl font-semibold">{title}</h1>
                 {content ? (

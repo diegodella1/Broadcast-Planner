@@ -25,11 +25,11 @@ const USE_CASES = [
         sector: 'Financial & Markets TV',
         title: '24/7 Markets & Macro Linear Channels',
         summary:
-            'Run continuous market-open boards, scheduled analyst shows and breaking news feeds from one synchronized control room.',
+            'Program market-open boards, analyst shows and news feeds on a single linear channel.',
         workflow: [
             'Schedule regional market-open plates (US, UK, Japan, China, Saudi), metals, FX and national debt clocks between flagship shows.',
             'Attach an ordered background music bed that automatically plays over live data plates and pauses when recorded shows start.',
-            'Trigger a Reuters HLS/RTMP or YouTube breaking stream override whenever market-moving events hit.',
+            'Trigger a browser-compatible Reuters HLS or YouTube breaking stream override whenever market-moving events hit.',
         ],
         features: [
             'Market Data Plates',
@@ -41,7 +41,7 @@ const USE_CASES = [
     {
         icon: Radio,
         sector: 'Newsrooms & Live Desks',
-        title: 'Breaking Live Coverage with Instant Return to Grid',
+        title: 'Scheduled Streams with Manual Interruption Controls',
         summary:
             'Cut into scheduled programming within seconds for press briefings or field reporters—and drop right back onto the timed rundown afterward.',
         workflow: [
@@ -65,21 +65,21 @@ const USE_CASES = [
         workflow: [
             'Ingest MP4/WebM episodes or register verified public media URLs in Asset Library with automatic duration detection.',
             'Use day templates and the 24-hour minimap to alternate shows, 30s–5m ad breaks and promos without overlaps.',
-            'Enable the "Previously Recorded" corner bug on taped episodes and arm a multi-card fallback loop for unattended overnight runs.',
+            'Enable the "Previously Recorded" corner bug on taped episodes and arm a multi-card fallback loop for supervised overnight programming.',
         ],
         features: [
             'Day Templates',
             'Previously Recorded Bug',
             '5-Min Ad Guardrail',
-            'Unattended Fallback',
+            'Configured Fallback',
         ],
     },
     {
         icon: Globe2,
         sector: 'Events & Summits',
-        title: 'Multi-Track Conferences & Hybrid Broadcasts',
+        title: 'Linear Conference & Event Channels',
         summary:
-            'Keep virtual attendees engaged between keynotes with timed sponsor bumpers, speaker lineup rotations and shift runbooks.',
+            'Program one linear event channel with scheduled keynotes, sponsor bumpers and speaker lineup rotations.',
         workflow: [
             'Create Guest records with photos, roles and programs, then assemble session-specific Guest Lineup plates (9s automatic rotation).',
             'Map every keynote, Q&A and break onto the timed rundown using Detail and Work zoom lenses.',
@@ -97,7 +97,7 @@ const USE_CASES = [
         sector: 'Podcast & Studio Networks',
         title: 'Syndicated Video Podcast Linear Programming',
         summary:
-            'Program multi-show networks across time zones with predictable clocks, automated promos and zero manual playlist babysitting.',
+            'Program multi-show networks across time zones with predictable clocks, automated promos and planned continuity and operator supervision.',
         workflow: [
             'Filter ready content by show name inside the Block Editor drawer to assemble daily blocks quickly.',
             'Use the Insert-Shift conflict resolver ("Make room") to drop in a breaking episode and ripple downstream slots cleanly.',

@@ -53,10 +53,7 @@ export function MetricTile({
 
     return (
         <section
-            className={clsx(
-                'surface-card relative overflow-hidden p-4 pl-5',
-                toneBorder(tone),
-            )}
+            className={clsx('surface-card relative overflow-hidden p-4 pl-5', toneBorder(tone))}
         >
             {body}
         </section>

@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 
 const PILLARS = [
     {
-        label: 'Zero Dead Air',
+        label: 'Continuity Protection',
         value: 'Auto Fallback',
         detail: 'Named fallback carousels engage automatically whenever media stalls or a gap opens.',
     },
@@ -36,9 +36,9 @@ const PILLARS = [
         detail: 'Insert-shift, replace-overlap, gap detection and drag-and-drop block scheduling.',
     },
     {
-        label: 'Capture Ready',
-        value: 'OBS / vMix',
-        detail: 'Isolated fullscreen /output/live route with zero admin chrome and sub-2s clock sync.',
+        label: 'Two Output Paths',
+        value: 'Browser + RTMP(S)',
+        detail: 'Clean browser output for OBS/vMix, plus optional RTMP/RTMPS delivery through a configured encoder.',
     },
     {
         label: 'Governance',
@@ -70,7 +70,7 @@ const WORKFLOW_STEPS = [
     },
     {
         step: '03',
-        title: 'Operate Live Signal',
+        title: 'Broadcast Your Channel',
         detail: 'Open the tokenized browser output on your capture machine, feed OBS or vMix, and manage breaking YouTube/HLS live overrides and lower thirds in seconds.',
         bullets: [
             'Clean fullscreen output isolated from admin UI',
@@ -99,7 +99,7 @@ const CAPABILITIES = [
     {
         icon: ShieldCheck,
         title: 'Deterministic Fallback Carousels',
-        detail: 'Build ordered fallback sets combining graphics, promos and videos. If a remote file drops or a schedule gap occurs, viewers never see a black screen.',
+        detail: 'Build ordered fallback sets combining graphics, promos and videos. If a remote file drops or a schedule gap occurs, configured backup content can replace failed playback.',
     },
     {
         icon: Music,
@@ -122,11 +122,11 @@ const USE_CASE_HIGHLIGHTS = [
     {
         tag: 'FAST & Creators',
         title: 'Always-On YouTube & FAST Streams',
-        detail: 'Turn a VOD library into a structured 24/7 channel with ad breaks, promos, Previously Recorded bugs and zero-dead-air protection.',
+        detail: 'Turn a VOD library into a structured 24/7 channel with ad breaks, promos, Previously Recorded bugs and configured continuity protection.',
     },
     {
         tag: 'Live Events',
-        title: 'Summits, Conferences & Hybrid Studios',
+        title: 'Scheduled Conferences & Event Channels',
         detail: 'Schedule timed sessions, rotate Guest Lineup plates between panels and hand off shifts cleanly with built-in runbooks.',
     },
 ] as const;
@@ -148,19 +148,19 @@ export default function HomePage() {
 
                         <h1 className="mt-5 font-display text-4xl font-bold leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-[3.4rem]">
                             Program the broadcast day.{' '}
-                            <span className="text-accent-positive">Lock the live signal.</span>
+                            <span className="text-accent-positive">Keep your channel running.</span>
                         </h1>
 
                         <p className="mt-5 max-w-xl text-base leading-7 text-muted sm:text-lg">
-                            Broadcast Planner turns any browser capture machine running OBS or vMix
-                            into a disciplined 24/7 master control room—complete with timed
-                            rundowns, live data plates, instant live overrides and automatic
-                            fallback protection.
+                            Prepare your content, build a daily schedule and broadcast one linear
+                            channel. Use browser capture with OBS/vMix or a configured RTMP/RTMPS
+                            encoder, with reusable graphics, background music and continuity
+                            protection.
                         </p>
 
                         <div className="mt-8 flex flex-wrap items-center gap-3">
                             <Link href="/admin" className="btn-primary min-h-11 px-5 text-sm">
-                                Open Control Room
+                                Open Channel Planner
                                 <ArrowRight size={16} aria-hidden="true" />
                             </Link>
                             <Link href="/how-to" className="btn-secondary min-h-11 px-5 text-sm">
@@ -287,10 +287,7 @@ export default function HomePage() {
             <section className="border-b border-line bg-panel-soft">
                 <div className="mx-auto grid max-w-6xl gap-4 px-5 py-8 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
                     {PILLARS.map((pillar) => (
-                        <div
-                            key={pillar.label}
-                            className="surface-card p-4"
-                        >
+                        <div key={pillar.label} className="surface-card p-4">
                             <p className="technical-label text-[10px] text-accent-positive">
                                 {pillar.label}
                             </p>
@@ -461,7 +458,7 @@ export default function HomePage() {
                             <div className="flex flex-wrap gap-3">
                                 <Link href="/admin" className="btn-primary min-h-11 px-5">
                                     <MonitorPlay size={16} aria-hidden="true" />
-                                    Open Control Room
+                                    Open Channel Planner
                                 </Link>
                                 <Link href="/faq" className="btn-secondary min-h-11 px-5">
                                     Browse FAQ

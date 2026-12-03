@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OutputMonitorPanel } from './output-monitor-panel';
@@ -15,6 +15,18 @@ describe('OutputMonitorPanel', () => {
         vi.useRealTimers();
     });
 
+    it('does not overlap slow requests and aborts when unmounted', async () => {
+        global.fetch = vi.fn(() => new Promise<Response>(() => {}));
+        const view = render(<OutputMonitorPanel initial={initialPayload} />);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(6000);
+        });
+        expect(global.fetch).toHaveBeenCalledTimes(1);
+        const signal = vi.mocked(global.fetch).mock.calls[0]![1]!.signal!;
+        view.unmount();
+        expect(signal.aborted).toBe(true);
+    });
+
     it('shows browser output capture guidance and refreshes diagnostics', async () => {
         render(<OutputMonitorPanel initial={initialPayload} />);
 
@@ -24,11 +36,14 @@ describe('OutputMonitorPanel', () => {
                 'Open `/output/live`, click Start Output once, and capture the browser in OBS/vMix.',
             ),
         ).toBeInTheDocument();
-        expect(screen.getByText('PGM OUT')).toBeInTheDocument();
+        expect(screen.getByText('SCHEDULE ACTIVE')).toBeInTheDocument();
         expect(screen.getAllByText('Broadcast Planner Report').length).toBeGreaterThan(0);
 
         await waitFor(() =>
-            expect(global.fetch).toHaveBeenCalledWith('/api/output/monitor', { cache: 'no-store' }),
+            expect(global.fetch).toHaveBeenCalledWith(
+                '/api/output/monitor',
+                expect.objectContaining({ cache: 'no-store', signal: expect.any(AbortSignal) }),
+            ),
         );
     });
 });

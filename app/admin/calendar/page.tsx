@@ -1,3 +1,4 @@
+import { getTranslations as getUiTranslations } from 'next-intl/server';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -5,12 +6,8 @@ import { redirect } from 'next/navigation';
 import { AdminShell } from '@/components/admin/admin-shell';
 import { SubmitButton } from '@/components/forms/submit-button';
 import { ButtonLink, EmptyState, Field, FormHeader, MetricTile } from '@/components/ui';
-import { StatusPill } from '@/components/ui/status-pill';
-import {
-    getDays,
-    getProgrammedSecondsByDate,
-    getSchedulesForDateRange,
-} from '@/lib/data';
+import { StatusPill } from '@/components/ui/localized-status-pill';
+import { getDays, getProgrammedSecondsByDate, getSchedulesForDateRange } from '@/lib/data';
 import { DAY_TEMPLATES } from '@/lib/scheduling/day-templates';
 import { createProgramDayFromTemplate, ensureProgramDay } from '@/lib/mutations';
 import { analyzeSchedule } from '@/lib/scheduling/schedule-health';
@@ -23,6 +20,8 @@ export default async function CalendarPage({
 }: {
     searchParams: Promise<{ month?: string; setup?: string }>;
 }) {
+    const uiText = await getUiTranslations('workspaceCopy');
+
     const params = await searchParams;
     const days = await getDays();
     const today = isoDateInTimezone(new Date(), PLAYOUT_TIMEZONE);
@@ -86,31 +85,38 @@ export default async function CalendarPage({
 
     return (
         <AdminShell
-            title="Programming Calendar"
-            description="Choose a broadcast day, inspect 24-hour coverage and open the rundown planner."
-            actions={<ButtonLink href={`/admin/schedule/${today}`}>Open Today ({today})</ButtonLink>}
+            title={uiText('programming_calendar')}
+            description={uiText(
+                'choose_a_broadcast_day_inspect_24_hour_coverage_and_open_the_rundown_planner',
+            )}
+            actions={
+                <ButtonLink href={`/admin/schedule/${today}`}>
+                    {uiText('open_today')}
+                    {today})
+                </ButtonLink>
+            }
         >
             {/* 4 balanced KPI tiles — no orphan 5th tile */}
             <section className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <MetricTile
-                    label="Month Days"
+                    label={uiText('month_days')}
                     value={String(daysInMonth.length)}
-                    detail="Created this month"
+                    detail={uiText('created_this_month')}
                 />
                 <MetricTile
-                    label="Complete"
+                    label={uiText('complete')}
                     value={String(completeDays)}
-                    detail="100% programmed"
+                    detail={uiText('100_programmed')}
                     tone="ok"
                 />
                 <MetricTile
-                    label="Needs Attention"
+                    label={uiText('needs_attention')}
                     value={String(riskyDays)}
-                    detail="Warnings or critical"
+                    detail={uiText('warnings_or_critical')}
                     tone={riskyDays ? 'warn' : 'ok'}
                 />
                 <MetricTile
-                    label="Active Days"
+                    label={uiText('active_days')}
                     value={String(activeDays)}
                     detail={`Playout TZ: ${PLAYOUT_TIMEZONE}`}
                     tone={activeDays ? 'info' : 'neutral'}
@@ -121,11 +127,12 @@ export default async function CalendarPage({
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-panel-soft px-4 py-3">
                     <div>
                         <h2 className="font-display text-base font-semibold text-ink">
-                            Broadcast Month
+                            {uiText('broadcast_month')}
                         </h2>
                         <p className="mt-0.5 text-xs text-muted">
-                            Coverage, publish status and schedule risk for each day. Click any date
-                            to open or set up.
+                            {uiText(
+                                'coverage_publish_status_and_schedule_risk_for_each_day_click_any_date_to_open_or_set_',
+                            )}
                         </p>
                     </div>
                     <div className="inline-flex items-center rounded-md border border-line bg-surface p-0.5">
@@ -134,7 +141,7 @@ export default async function CalendarPage({
                             href={`/admin/calendar?month=${monthKey(previousMonth.year, previousMonth.month)}`}
                         >
                             <ChevronLeft size={14} aria-hidden="true" />
-                            Prev
+                            {uiText('prev')}
                         </Link>
                         <span className="px-3 font-display text-sm font-semibold text-ink">
                             {monthLabel(selectedMonth.year, selectedMonth.month)}
@@ -143,7 +150,7 @@ export default async function CalendarPage({
                             className="inline-flex h-8 items-center gap-1 rounded px-2.5 text-xs font-semibold text-muted hover:bg-surface-high hover:text-ink"
                             href={`/admin/calendar?month=${monthKey(nextMonth.year, nextMonth.month)}`}
                         >
-                            Next
+                            {uiText('next')}
                             <ChevronRight size={14} aria-hidden="true" />
                         </Link>
                     </div>
@@ -199,7 +206,7 @@ export default async function CalendarPage({
                                         </span>
                                         {isToday ? (
                                             <span className="rounded bg-accent-positive px-1 py-0.5 text-[9px] font-bold text-panel">
-                                                TODAY
+                                                {uiText('today')}
                                             </span>
                                         ) : null}
                                     </span>
@@ -208,7 +215,7 @@ export default async function CalendarPage({
                                     ) : (
                                         <span className="hidden items-center gap-0.5 text-[10px] font-semibold text-accent-positive group-hover:inline-flex">
                                             <Plus size={11} aria-hidden="true" />
-                                            Setup
+                                            {uiText('setup')}
                                         </span>
                                     )}
                                 </div>
@@ -258,14 +265,16 @@ export default async function CalendarPage({
                 <section className="surface-panel mb-5 p-4">
                     <FormHeader
                         title={`Set up ${params.setup}`}
-                        detail="Choose a built-in clock template. The day opens with draft blocks ready to fill."
+                        detail={uiText(
+                            'choose_a_built_in_clock_template_the_day_opens_with_draft_blocks_ready_to_fill',
+                        )}
                     />
                     <form
                         action={setupDayFromTemplate}
                         className="mt-4 grid gap-3 lg:grid-cols-[160px_minmax(0,1fr)_170px_auto]"
                     >
                         <input type="hidden" name="date" value={params.setup} />
-                        <Field label="Clock start (24 h)">
+                        <Field label={uiText('clock_start_24_h')}>
                             <input
                                 name="start_time"
                                 defaultValue="00:00:00"
@@ -274,7 +283,7 @@ export default async function CalendarPage({
                                 className="px-3 py-2 font-technical text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Template">
+                        <Field label={uiText('template')}>
                             <select
                                 name="template_id"
                                 defaultValue={DAY_TEMPLATES[0]?.id}
@@ -288,13 +297,18 @@ export default async function CalendarPage({
                             </select>
                         </Field>
                         <div className="rounded-md border border-line bg-panel-soft px-3 py-2 text-xs">
-                            <p className="technical-label text-[10px] text-muted">Preset slots</p>
+                            <p className="technical-label text-[10px] text-muted">
+                                {uiText('preset_slots')}
+                            </p>
                             <p className="mt-1 font-technical text-sm font-semibold text-ink">
-                                {DAY_TEMPLATES[0]?.slots.length ?? 0} blocks
+                                {DAY_TEMPLATES[0]?.slots.length ?? 0} {uiText('blocks')}
                             </p>
                         </div>
-                        <SubmitButton className="btn-primary self-end" pendingLabel="Creating...">
-                            Create day
+                        <SubmitButton
+                            className="btn-primary self-end"
+                            pendingLabel={uiText('creating')}
+                        >
+                            {uiText('create_day')}
                         </SubmitButton>
                     </form>
                 </section>
@@ -304,10 +318,10 @@ export default async function CalendarPage({
                 <div className="surface-panel overflow-hidden">
                     <div className="border-b border-line bg-panel-soft px-4 py-3">
                         <h2 className="font-display text-base font-semibold text-ink">
-                            Created days this month
+                            {uiText('created_days_this_month')}
                         </h2>
                         <p className="mt-0.5 text-xs text-muted">
-                            Fast access to scheduled days in{' '}
+                            {uiText('fast_access_to_scheduled_days_in')}{' '}
                             {monthLabel(selectedMonth.year, selectedMonth.month)}.
                         </p>
                     </div>
@@ -335,7 +349,8 @@ export default async function CalendarPage({
                                     </span>
                                     <StatusPill status={day.status} />
                                     <span className="font-technical text-xs font-semibold text-ink">
-                                        {percent}% loaded
+                                        {percent}
+                                        {uiText('loaded')}
                                     </span>
                                     <span
                                         className={
@@ -358,23 +373,23 @@ export default async function CalendarPage({
                     </div>
                     {daysInMonth.length === 0 ? (
                         <div className="p-4">
-                            <EmptyState title="No scheduled days this month">
-                                Click any date on the calendar grid above or create an empty day on
-                                the right.
+                            <EmptyState title={uiText('no_scheduled_days_this_month')}>
+                                {uiText(
+                                    'click_any_date_on_the_calendar_grid_above_or_create_an_empty_day_on_the_right',
+                                )}
                             </EmptyState>
                         </div>
                     ) : null}
                 </div>
 
-                <form
-                    action={createDay}
-                    className="surface-panel grid h-fit gap-3 p-4"
-                >
+                <form action={createDay} className="surface-panel grid h-fit gap-3 p-4">
                     <FormHeader
-                        title="Create empty day"
-                        detail="Initialize a blank broadcast date ready for manual block placement."
+                        title={uiText('create_empty_day')}
+                        detail={uiText(
+                            'initialize_a_blank_broadcast_date_ready_for_manual_block_placement',
+                        )}
                     />
-                    <Field label="Broadcast date">
+                    <Field label={uiText('broadcast_date')}>
                         <input
                             name="date"
                             type="date"
@@ -383,8 +398,8 @@ export default async function CalendarPage({
                             defaultValue={today}
                         />
                     </Field>
-                    <SubmitButton className="btn-primary w-full" pendingLabel="Creating...">
-                        Create Empty Day
+                    <SubmitButton className="btn-primary w-full" pendingLabel={uiText('creating')}>
+                        {uiText('create_empty_day_sc47255d34c')}
                     </SubmitButton>
                 </form>
             </section>

@@ -1,12 +1,14 @@
+import { CheckCircle2, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 
 import { AdminShell } from '@/components/admin/admin-shell';
+import { SubmitButton } from '@/components/forms/submit-button';
+import { ButtonLink, EmptyState, MetricTile, Notice } from '@/components/ui';
 import { StatusPill } from '@/components/ui/status-pill';
-import { ButtonLink, EmptyState, Notice } from '@/components/ui';
+import { liveOutputHref } from '@/lib/auth/output-auth';
 import { getRunbookState, getScheduleForDate } from '@/lib/data';
 import { collectOperatorHealth } from '@/lib/health/health-checks';
 import { updateRunbookCheck } from '@/lib/mutations';
-import { liveOutputHref } from '@/lib/auth/output-auth';
 import { RUNBOOK_TEMPLATE } from '@/lib/runbook';
 
 import type { RunbookCheckState, RunbookSection } from '@/lib/types';
@@ -69,7 +71,7 @@ export default async function OperatorRunbookPage({
 
     return (
         <AdminShell
-            title={`Operator runbook ${date}`}
+            title={`Operator runbook · ${date}`}
             description="Persisted per-day checklist and incident notes for live operation."
             actions={
                 <>
@@ -77,7 +79,7 @@ export default async function OperatorRunbookPage({
                         Schedule
                     </ButtonLink>
                     <ButtonLink href="/admin/output" variant="secondary">
-                        Control
+                        Broadcast
                     </ButtonLink>
                     <ButtonLink href={liveOutputHref(true)}>Live output</ButtonLink>
                 </>
@@ -92,8 +94,10 @@ export default async function OperatorRunbookPage({
                             : 'Health degraded'
                     }
                 >
-                    <Link href="/admin/health">Open Admin Health</Link> before handoff or live
-                    operation.
+                    <Link href="/admin/health" className="font-semibold underline">
+                        Open Admin Health
+                    </Link>{' '}
+                    before handoff or live operation.
                 </Notice>
             ) : null}
             {!schedule.day ? (
@@ -103,29 +107,27 @@ export default async function OperatorRunbookPage({
             ) : (
                 <>
                     <section className="mb-5 grid gap-3 lg:grid-cols-3">
-                        <div className="surface-card p-4">
+                        <div className="surface-card flex flex-col justify-between p-4">
                             <p className="eyebrow">Day</p>
-                            <p className="mt-2 text-lg font-semibold">
+                            <p className="mt-2 font-display text-lg font-semibold text-ink">
                                 {schedule.day.title ?? date}
                             </p>
                             <div className="mt-2">
                                 <StatusPill status={schedule.day.status} />
                             </div>
                         </div>
-                        <div className="surface-card p-4">
-                            <p className="eyebrow">Progress</p>
-                            <p className="mt-2 text-2xl font-semibold tabular-nums">
-                                {checkedCount}/{totalCount}
-                            </p>
-                            <p className="mt-1 text-sm text-muted">checks complete</p>
-                        </div>
-                        <div className="surface-card p-4">
-                            <p className="eyebrow">Critical preflight</p>
-                            <p className="mt-2 text-2xl font-semibold tabular-nums">
-                                {criticalOpen.length}
-                            </p>
-                            <p className="mt-1 text-sm text-muted">open items</p>
-                        </div>
+                        <MetricTile
+                            label="Progress"
+                            value={`${checkedCount}/${totalCount}`}
+                            detail="checks complete"
+                            {...(checkedCount === totalCount ? { tone: 'ok' as const } : {})}
+                        />
+                        <MetricTile
+                            label="Critical preflight"
+                            value={String(criticalOpen.length)}
+                            detail="open items"
+                            tone={criticalOpen.length > 0 ? 'warn' : 'ok'}
+                        />
                     </section>
 
                     {criticalOpen.length ? (
@@ -142,8 +144,10 @@ export default async function OperatorRunbookPage({
                                 key={section.section}
                                 className="surface-panel overflow-hidden"
                             >
-                                <div className="border-b border-line px-4 py-3">
-                                    <h2 className="font-semibold">{section.title}</h2>
+                                <div className="border-b border-line bg-panel-soft/70 px-5 py-3.5">
+                                    <h2 className="font-display text-base font-semibold text-ink">
+                                        {section.title}
+                                    </h2>
                                 </div>
                                 <div className="divide-y divide-line">
                                     {section.items.map((item) => {
@@ -170,8 +174,11 @@ export default async function OperatorRunbookPage({
                     </div>
 
                     <p className="mt-5 text-sm text-muted">
-                        Need the full operational docs?{' '}
-                        <Link href="/admin/audit" className="font-semibold underline">
+                        Need the full operational history?{' '}
+                        <Link
+                            href="/admin/audit"
+                            className="font-semibold text-accent-positive hover:underline"
+                        >
                             Review audit trail
                         </Link>
                         .
@@ -202,35 +209,45 @@ function RunbookItemForm({
     const checked = current?.checked ?? false;
 
     return (
-        <form action={action} className="grid gap-3 px-4 py-4 lg:grid-cols-[1fr_320px_150px]">
+        <form
+            action={action}
+            className="grid items-start gap-3 px-5 py-4 lg:grid-cols-[1fr_320px_165px]"
+        >
             <input type="hidden" name="section" value={section} />
             <input type="hidden" name="item_key" value={itemKey} />
             <input type="hidden" name="checked" value={checked ? 'false' : 'true'} />
             <div>
                 <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold">{label}</span>
+                    <span className="font-display text-sm font-semibold text-ink">{label}</span>
                     {critical ? (
-                        <span className="rounded-full border border-warn-line bg-warn-soft px-2 py-0.5 text-[0.68rem] font-bold uppercase text-warn-strong">
-                            Critical
-                        </span>
+                        <StatusPill status="warn" label="Critical" />
                     ) : null}
                     {checked ? (
-                        <span className="rounded-full border border-success-line bg-success-soft px-2 py-0.5 text-[0.68rem] font-bold uppercase text-success-strong">
-                            Done
-                        </span>
+                        <StatusPill status="ready" label="Done" />
                     ) : null}
                 </div>
-                <p className="mt-1 text-sm text-muted">{detail}</p>
+                <p className="mt-1 text-xs leading-5 text-muted">{detail}</p>
             </div>
-            <textarea
-                name="notes"
-                defaultValue={current?.notes ?? ''}
-                placeholder="Operator note"
-                className="min-h-20 rounded-md border border-line bg-surface px-3 py-2 text-sm"
-            />
-            <button className={checked ? 'btn-secondary' : 'btn-primary'}>
+            <label className="grid gap-1 text-[11px] font-semibold text-muted">
+                <span className="sr-only">Operator note for {label}</span>
+                <textarea
+                    name="notes"
+                    defaultValue={current?.notes ?? ''}
+                    placeholder="Operator note"
+                    className="min-h-20 rounded-md border border-line bg-surface px-3 py-2 text-sm font-normal text-ink"
+                />
+            </label>
+            <SubmitButton
+                className={checked ? 'btn-secondary' : 'btn-primary'}
+                pendingLabel="Saving…"
+            >
+                {checked ? (
+                    <RotateCcw size={14} aria-hidden="true" />
+                ) : (
+                    <CheckCircle2 size={14} aria-hidden="true" />
+                )}
                 {checked ? 'Reopen / save' : 'Check / save'}
-            </button>
+            </SubmitButton>
         </form>
     );
 }

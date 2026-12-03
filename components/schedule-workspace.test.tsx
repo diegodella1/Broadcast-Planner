@@ -1,9 +1,19 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import messages from '@/messages/en.json';
+import type { ReactNode } from 'react';
+import { fireEvent, render as renderBase, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ScheduleWorkspace } from './schedule-workspace';
 
 import type { MediaAsset, ProgramBlock, ScheduleBundle, SlideAsset } from '@/lib/types';
+
+const render = (node: ReactNode) =>
+    renderBase(
+        <NextIntlClientProvider locale="en" messages={messages}>
+            {node}
+        </NextIntlClientProvider>,
+    );
 
 describe('ScheduleWorkspace', () => {
     it('opens in rundown lens mode for an empty schedule', () => {

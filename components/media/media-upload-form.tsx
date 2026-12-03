@@ -47,17 +47,19 @@ export async function MediaUploadForm({
             <div
                 className={[
                     'mt-4 grid min-w-0 grid-cols-1 gap-3',
-                    compact ? '' : 'lg:grid-cols-[1fr_170px_140px_120px]',
+                    compact ? '' : 'sm:grid-cols-2',
                 ].join(' ')}
             >
-                <Field label="Title">
-                    <input
-                        name="title"
-                        required
-                        placeholder="Media title"
-                        className="border border-line px-3 py-2 text-sm font-normal text-ink"
-                    />
-                </Field>
+                <div className={compact ? '' : 'sm:col-span-2'}>
+                    <Field label="Title">
+                        <input
+                            name="title"
+                            required
+                            placeholder="Media title"
+                            className="border border-line px-3 py-2 text-sm font-normal text-ink"
+                        />
+                    </Field>
+                </div>
                 <Field label="Category" hint="You can change this later from the Library row.">
                     <select
                         name="asset_type"
@@ -82,18 +84,24 @@ export async function MediaUploadForm({
                     </select>
                 </Field>
                 {scheduleDate ? (
-                    <Field label="Clock start (24 h)">
-                        <input
-                            name="start_time"
-                            required
-                            defaultValue="00:00:00"
-                            placeholder="13:30:00"
-                            className="border border-line px-3 py-2 text-sm font-normal text-ink"
-                        />
-                    </Field>
+                    <div className={compact ? '' : 'sm:col-span-2'}>
+                        <Field label="Clock start (24 h)">
+                            <input
+                                name="start_time"
+                                required
+                                defaultValue="00:00:00"
+                                placeholder="13:30:00"
+                                className="border border-line px-3 py-2 text-sm font-normal text-ink"
+                            />
+                        </Field>
+                    </div>
                 ) : null}
-                <MediaFilePicker includeAudio={includeAudio} compact={compact} />
-                <SubmitButton pendingLabel="Uploading...">{submitLabel}</SubmitButton>
+                <div className={compact ? '' : 'sm:col-span-2'}>
+                    <MediaFilePicker includeAudio={includeAudio} compact={compact} />
+                </div>
+                <div className={compact ? '' : 'sm:col-span-2'}>
+                    <SubmitButton pendingLabel="Uploading...">{submitLabel}</SubmitButton>
+                </div>
             </div>
         </CsrfRefreshingForm>
     );

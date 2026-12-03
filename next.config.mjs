@@ -7,6 +7,17 @@ const withNextIntl = createNextIntlPlugin('./i18n.ts');
 // Next.js output tracing, so production releases must include this runtime
 // closure explicitly instead of resolving it from the source worktree.
 const localBindingRuntimePackages = [
+    // Wrangler's Cloudflare SDK now loads these Node fetch shims dynamically.
+    'abort-controller',
+    'agentkeepalive',
+    'event-target-shim',
+    'form-data-encoder',
+    'formdata-node',
+    'humanize-ms',
+    'ms',
+    'node-domexception',
+    'node-fetch',
+    'web-streams-polyfill',
     '@cloudflare/kv-asset-handler',
     '@cloudflare/unenv-preset',
     '@cloudflare/workerd-linux-arm64',

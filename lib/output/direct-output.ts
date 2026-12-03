@@ -32,7 +32,7 @@ export function validateDestination(
     const url = new URL(endpoint);
 
     if (
-        url.protocol !== 'rtmps:' ||
+        !['rtmp:', 'rtmps:'].includes(url.protocol) ||
         !allowedHost ||
         url.hostname !== allowedHost ||
         url.username ||
@@ -40,7 +40,7 @@ export function validateDestination(
         url.search ||
         url.hash
     ) {
-        throw new Error('Use the approved RTMPS test endpoint');
+        throw new Error('Use an authorized RTMP or RTMPS destination');
     }
 
     if (!key || key.length > 512 || /\s/.test(key)) {
@@ -102,7 +102,7 @@ export async function controlDirect(
             .bind(encryptSecret(destination.destination), destination.host, now, current.version);
     } else if (['start', 'stop'].includes(body.action)) {
         if (body.action === 'start' && !current.encrypted_destination) {
-            throw new Error('Configure an approved test destination first');
+            throw new Error('Configure a destination first');
         }
         statement = db
             .prepare(

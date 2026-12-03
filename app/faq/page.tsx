@@ -13,6 +13,13 @@ export const metadata: Metadata = {
 
 const FAQ_ITEMS: readonly FaqItem[] = [
     {
+        id: 'direct-output',
+        category: 'Playout & OBS',
+        question: 'Can I send the complete channel directly over RTMP or RTMPS?',
+        answer: 'Yes, with a configured Linux encoder. In Broadcast, open RTMP / RTMPS, save the authorized server URL and stream key, then start transmission. The encoder captures the same browser composition, including video, plates and audio. One direct destination is supported; OBS/vMix remains available independently. Check picture and sound at a private receiver before using a public platform.',
+    },
+
+    {
         id: 'obs-vmix-capture',
         category: 'Playout & OBS',
         question: 'How do I connect Broadcast Planner to OBS or vMix?',
@@ -34,7 +41,7 @@ const FAQ_ITEMS: readonly FaqItem[] = [
         id: 'bad-media-fallback',
         category: 'Live & Fallback',
         question: 'What happens if a video URL fails or stalls while on air?',
-        answer: 'The renderer runs an explicit media state machine (loading, playing, waiting, stalled, errored, fallback). If media fails to start within timeout or errors mid-stream, Broadcast Planner automatically transitions to your active Fallback Carousel or fallback video so viewers never see a black frame.',
+        answer: 'The renderer runs an explicit media state machine (loading, playing, waiting, stalled, errored, fallback). If media fails to start within timeout or errors mid-stream, Broadcast Planner automatically transitions to your active Fallback Carousel or fallback video and uses an emergency slate if no playable backup remains.',
     },
     {
         id: 'fallback-priority',
@@ -70,7 +77,7 @@ const FAQ_ITEMS: readonly FaqItem[] = [
         id: 'media-formats',
         category: 'Media & Plates',
         question: 'Which media formats and sources are supported?',
-        answer: 'You can upload local MP4, WebM, images (PNG/JPEG/WebP) and MP3 audio tracks up to 95 MB, or register remote Public Media URLs (direct video files, HLS .m3u8 streams, or embeds). Every asset is inspected server-side with ffprobe to record accurate duration and resolution.',
+        answer: 'You can upload local MP4, WebM, images (PNG/JPEG/WebP) and MP3 audio tracks up to 95 MB, or register remote Public Media URLs (direct video files, HLS .m3u8 streams, or embeds). Supported files are inspected server-side; remote sources also need a playback check on the capture machine.',
     },
     {
         id: 'background-music',
@@ -87,7 +94,8 @@ const FAQ_ITEMS: readonly FaqItem[] = [
     {
         id: 'data-plates',
         category: 'Media & Plates',
-        question: 'What happens if an external data API is temporarily down for a Market or Weather plate?',
+        question:
+            'What happens if an external data API is temporarily down for a Market or Weather plate?',
         answer: 'Built-in data plates fetch live upstream data with KV caching and safe fallback formatting. You can verify provider status and freshness before air from System Health (/admin/health) and preview every plate directly from Graphics & Plates.',
     },
     {
@@ -106,7 +114,7 @@ const FAQ_ITEMS: readonly FaqItem[] = [
         id: 'hardware',
         category: 'Security & Ops',
         question: 'What hardware do I need to run Broadcast Planner?',
-        answer: 'The control room runs lightly on modest Linux hosts (including a Raspberry Pi or small VPS) or Cloudflare Workers with D1 + R2. For the capture side, any reliable Windows, macOS or Linux machine capable of running Chrome + OBS or vMix at 1080p60 is sufficient.',
+        answer: 'The control room runs lightly on modest Linux hosts (including a Raspberry Pi or small VPS) with D1 + R2 bindings. Direct RTMP/RTMPS output requires a separate Linux encoder; validate its capacity before use. For the capture side, any reliable Windows, macOS or Linux machine capable of running Chrome + OBS or vMix at 1080p60 is sufficient.',
     },
 ];
 

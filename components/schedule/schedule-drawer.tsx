@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations as useUiTranslations } from 'next-intl';
 
 import {
     Clapperboard,
@@ -99,6 +100,8 @@ export function BlockDrawer({
     initialDurationSeconds,
     onClose,
 }: BlockDrawerProps) {
+    const uiText = useUiTranslations('workspaceCopy');
+
     const selectedFromBlock = block ? contentValueForBlock(block) : '';
     const requestedContentValue = initialContentValue || selectedFromBlock;
     const initialOption =
@@ -281,7 +284,7 @@ export function BlockDrawer({
                     type="button"
                     onClick={onClose}
                     className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-line bg-surface text-muted hover:border-line-strong hover:bg-surface-high hover:text-ink"
-                    aria-label="Close editor"
+                    aria-label={uiText('close_editor')}
                 >
                     <X size={15} aria-hidden="true" />
                 </button>
@@ -329,7 +332,9 @@ export function BlockDrawer({
                     <input type="hidden" name="live_url" value={isLiveKind ? liveUrl : ''} />
 
                     <div>
-                        <p className="technical-label text-[10px] text-muted">Content type</p>
+                        <p className="technical-label text-[10px] text-muted">
+                            {uiText('content_type')}
+                        </p>
                         <div className="mt-2 flex flex-wrap gap-1.5">
                             {KIND_ITEMS.map(({ id, icon: Icon }) => (
                                 <button
@@ -370,7 +375,7 @@ export function BlockDrawer({
                     )}
 
                     <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
-                        Block name
+                        {uiText('block_name')}
                         <input
                             name="title"
                             required
@@ -386,7 +391,7 @@ export function BlockDrawer({
                                 className="text-xs font-semibold text-ink/85"
                                 htmlFor="block-clock-start"
                             >
-                                Clock start (24 h)
+                                {uiText('clock_start_24_h')}
                             </label>
                             <input
                                 id="block-clock-start"
@@ -402,7 +407,7 @@ export function BlockDrawer({
                                 id="block-clock-start-help"
                                 className="text-[11px] font-normal text-muted"
                             >
-                                24 h clock: 09:00 = 9 AM, 13:00 = 1 PM.
+                                {uiText('24_h_clock_09_00_9_am_13_00_1_pm')}
                             </p>
                         </div>
                         <div className="grid gap-1.5">
@@ -410,7 +415,7 @@ export function BlockDrawer({
                                 className="text-xs font-semibold text-ink/85"
                                 htmlFor="block-duration"
                             >
-                                Block duration
+                                {uiText('block_duration')}
                             </label>
                             <input
                                 id="block-duration"
@@ -447,34 +452,39 @@ export function BlockDrawer({
 
                     {exceedsDay ? (
                         <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-strong">
-                            This block runs past the 24 hour day. Shorten it or start earlier.
+                            {uiText(
+                                'this_block_runs_past_the_24_hour_day_shorten_it_or_start_earlier',
+                            )}
                         </p>
                     ) : null}
 
                     {selected?.durationSeconds ? (
                         <p className="rounded-md border border-success-line bg-success-soft px-3 py-2 text-xs font-medium text-success-strong">
-                            Media duration detected: {formatDurationInput(selected.durationSeconds)}.
+                            {uiText('media_duration_detected')}
+                            {formatDurationInput(selected.durationSeconds)}.
                         </p>
                     ) : null}
 
                     {adTooLong ? (
                         <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-xs font-semibold text-danger-strong">
-                            Ads can be at most 5 minutes. Shorten this block or use Promo/Video.
+                            {uiText(
+                                'ads_can_be_at_most_5_minutes_shorten_this_block_or_use_promo_video',
+                            )}
                         </p>
                     ) : null}
 
                     <label className="grid gap-1.5 text-xs font-semibold text-ink/85">
-                        Status
+                        {uiText('status')}
                         <select
                             name="status"
                             value={status}
                             onChange={(event) => setStatus(event.target.value as ProgramStatus)}
                             className="px-3 py-2 text-sm font-normal"
                         >
-                            <option value="draft">Draft</option>
-                            <option value="ready">Ready</option>
-                            <option value="active">Active</option>
-                            <option value="archived">Archived</option>
+                            <option value="draft">{uiText('draft')}</option>
+                            <option value="ready">{uiText('ready')}</option>
+                            <option value="active">{uiText('active')}</option>
+                            <option value="archived">{uiText('archived')}</option>
                         </select>
                     </label>
 
@@ -484,7 +494,7 @@ export function BlockDrawer({
                             open={Boolean(reutersStreamUrl.trim())}
                         >
                             <summary className="cursor-pointer text-xs font-semibold text-ink">
-                                Reuters dynamic stream (optional)
+                                {uiText('reuters_dynamic_stream_optional')}
                             </summary>
                             <div className="mt-3">
                                 <ReutersStreamFields
@@ -507,7 +517,7 @@ export function BlockDrawer({
                             open={previouslyRecordedEnabled}
                         >
                             <summary className="cursor-pointer text-xs font-semibold text-ink">
-                                Previously Recorded bug overlay
+                                {uiText('previously_recorded_bug_overlay')}
                             </summary>
                             <div className="mt-3">
                                 <PreviouslyRecordedFields
@@ -531,7 +541,7 @@ export function BlockDrawer({
                             target="_blank"
                             rel="noreferrer"
                         >
-                            Preview Slide
+                            {uiText('preview_slide')}
                         </a>
                     ) : null}
 
@@ -566,12 +576,12 @@ export function BlockDrawer({
                 <div className="shrink-0 border-t border-line bg-panel-soft px-5 py-3.5">
                     {!canSave ? (
                         <p className="mb-2.5 rounded-md border border-warn-line bg-warn-soft px-3 py-2 text-xs font-semibold text-warn-strong">
-                            Select ready content and resolve timing issues before saving.
+                            {uiText('select_ready_content_and_resolve_timing_issues_before_saving')}
                         </p>
                     ) : null}
                     <div className="flex items-center gap-2">
                         <button type="button" className="btn-secondary" onClick={onClose}>
-                            Cancel
+                            {uiText('cancel')}
                         </button>
                         <SubmitButton
                             className="btn-primary flex-1 justify-center"

@@ -79,14 +79,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 function ToastIcon({ tone }: { tone: ToastTone }) {
     if (tone === 'ok') {
-        return <CheckCircle2 size={16} className="shrink-0 text-success-strong" aria-hidden="true" />;
+        return (
+            <CheckCircle2 size={16} className="shrink-0 text-success-strong" aria-hidden="true" />
+        );
     }
 
     if (tone === 'warn' || tone === 'danger') {
         return (
             <AlertTriangle
                 size={16}
-                className={tone === 'danger' ? 'shrink-0 text-danger-strong' : 'shrink-0 text-warn-strong'}
+                className={
+                    tone === 'danger' ? 'shrink-0 text-danger-strong' : 'shrink-0 text-warn-strong'
+                }
                 aria-hidden="true"
             />
         );

@@ -25,3 +25,9 @@ test('encoder captures complete screen and audio, not active media URLs', () => 
     assert.ok(args.includes('-tls_verify'));
     assert.equal(args.filter((x) => x === '-i').length, 2);
 });
+
+test('plain RTMP does not receive TLS-only options', () => {
+    const args = ffmpegCaptureArgs('rtmp://receiver/live/key', ':96', 'planner_test');
+    assert.equal(args.includes('-tls_verify'), false);
+    assert.equal(args.at(-1), 'rtmp://receiver/live/key');
+});

@@ -1,3 +1,4 @@
+import { getTranslations as getUiTranslations } from 'next-intl/server';
 import { ChevronDown, ChevronLeft, ChevronRight, Wrench } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -6,7 +7,7 @@ import { AdminShell } from '@/components/admin/admin-shell';
 import { SubmitButton } from '@/components/forms/submit-button';
 import { ScheduleHealthPoller } from '@/components/schedule/schedule-health-poller';
 import { ScheduleWorkspace } from '@/components/schedule-workspace';
-import { StatusPill } from '@/components/ui/status-pill';
+import { StatusPill } from '@/components/ui/localized-status-pill';
 import { Timecode } from '@/components/ui/timecode';
 import { ButtonLink, Field, FormHeader, Notice } from '@/components/ui';
 import { getScheduleForDate } from '@/lib/data';
@@ -54,6 +55,8 @@ export default async function ScheduleDatePage({
         fallback_carousel?: string;
     }>;
 }) {
+    const uiText = await getUiTranslations('workspaceCopy');
+
     const { date } = await params;
     const query = await searchParams;
     const schedule = await getScheduleForDate(date);
@@ -274,23 +277,25 @@ export default async function ScheduleDatePage({
         return (
             <AdminShell
                 title={`Set up ${date}`}
-                description="Create this broadcast day before adding blocks."
+                description={uiText('create_this_broadcast_day_before_adding_blocks')}
                 actions={
                     <ButtonLink href="/admin/calendar" variant="secondary">
-                        Calendar
+                        {uiText('calendar')}
                     </ButtonLink>
                 }
             >
                 <section className="surface-panel max-w-3xl p-5">
                     <FormHeader
-                        title="Create schedule day"
-                        detail="Start with a built-in clock template for draft slots, or create an empty day."
+                        title={uiText('create_schedule_day')}
+                        detail={uiText(
+                            'start_with_a_built_in_clock_template_for_draft_slots_or_create_an_empty_day',
+                        )}
                     />
                     <form
                         action={setupDayFromTemplate}
                         className="mt-4 grid gap-3 lg:grid-cols-[160px_minmax(0,1fr)_auto]"
                     >
-                        <Field label="Clock start (24 h)">
+                        <Field label={uiText('clock_start_24_h')}>
                             <input
                                 name="start_time"
                                 defaultValue="00:00:00"
@@ -299,7 +304,7 @@ export default async function ScheduleDatePage({
                                 className="px-3 py-2 font-technical text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Template">
+                        <Field label={uiText('template')}>
                             <select
                                 name="template_id"
                                 defaultValue={DAY_TEMPLATES[0]?.id}
@@ -314,17 +319,14 @@ export default async function ScheduleDatePage({
                         </Field>
                         <SubmitButton
                             className="btn-primary self-end"
-                            pendingLabel="Creating..."
+                            pendingLabel={uiText('creating')}
                         >
-                            Create from template
+                            {uiText('create_from_template')}
                         </SubmitButton>
                     </form>
                     <form action={createEmptyDay} className="mt-3 border-t border-line pt-3">
-                        <SubmitButton
-                            className="btn-secondary"
-                            pendingLabel="Creating..."
-                        >
-                            Create empty day
+                        <SubmitButton className="btn-secondary" pendingLabel={uiText('creating')}>
+                            {uiText('create_empty_day')}
                         </SubmitButton>
                     </form>
                 </section>
@@ -338,7 +340,9 @@ export default async function ScheduleDatePage({
     return (
         <AdminShell
             title={`Schedule ${date}`}
-            description="Place ready Library content on the day. Browser output follows the active schedule."
+            description={uiText(
+                'place_ready_library_content_on_the_day_browser_output_follows_the_active_schedule',
+            )}
             actions={
                 <a
                     className="btn-secondary"
@@ -346,15 +350,18 @@ export default async function ScheduleDatePage({
                     target="_blank"
                     rel="noreferrer"
                 >
-                    Debug Output
+                    {uiText('debug_output')}
                 </a>
             }
         >
-            {query.uploaded ? <Notice tone="ok">Media uploaded and scheduled.</Notice> : null}
+            {query.uploaded ? (
+                <Notice tone="ok">{uiText('media_uploaded_and_scheduled')}</Notice>
+            ) : null}
             {query.fallback_carousel ? (
                 <Notice tone="ok">
-                    Fallback carousel updated from Loop Builder. This did not create scheduled
-                    blocks.
+                    {uiText(
+                        'fallback_carousel_updated_from_loop_builder_this_did_not_create_scheduled_blocks',
+                    )}
                 </Notice>
             ) : null}
 
@@ -375,7 +382,7 @@ export default async function ScheduleDatePage({
                                 {date}
                                 {isToday ? (
                                     <span className="ml-1.5 rounded bg-info-soft px-1.5 py-0.5 text-[10px] text-info-strong">
-                                        TODAY
+                                        {uiText('today')}
                                     </span>
                                 ) : null}
                             </span>
@@ -392,8 +399,8 @@ export default async function ScheduleDatePage({
                         <StatusPill status={schedule.day.status} />
 
                         <span className="hidden font-technical text-xs text-muted md:inline">
-                            {readyBlocks}/{blocks.length} ready ·{' '}
-                            {formatTimecode(totalScheduledSeconds)} loaded
+                            {readyBlocks}/{blocks.length} {uiText('ready_sb22a12fd85')}{' '}
+                            {formatTimecode(totalScheduledSeconds)} {uiText('loaded_s2cab953f2b')}
                             {firstBlock && lastBlock
                                 ? ` · ${formatPlayoutTimeLabel(firstBlock.startTimeSeconds)}–${formatPlayoutTimeLabel(lastEnd)}`
                                 : ''}
@@ -403,26 +410,26 @@ export default async function ScheduleDatePage({
                     <form
                         action={setDayStatus}
                         className="flex flex-wrap items-center gap-2"
-                        aria-label="Broadcast day publish status"
+                        aria-label={uiText('broadcast_day_publish_status')}
                     >
                         <label className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-panel-soft px-2.5 text-xs font-medium text-muted hover:text-ink">
                             <input name="allow_warnings" type="checkbox" />
-                            <span>Allow warnings</span>
+                            <span>{uiText('allow_warnings')}</span>
                         </label>
                         <div className="inline-flex items-center rounded-md border border-line bg-panel-soft p-0.5">
                             <DayStatusButton
                                 value="draft"
-                                label="Draft"
+                                label={uiText('draft')}
                                 current={schedule.day.status}
                             />
                             <DayStatusButton
                                 value="ready"
-                                label="Ready"
+                                label={uiText('ready')}
                                 current={schedule.day.status}
                             />
                             <DayStatusButton
                                 value="active"
-                                label="Active"
+                                label={uiText('active')}
                                 current={schedule.day.status}
                                 liveTone
                             />
@@ -462,11 +469,12 @@ export default async function ScheduleDatePage({
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-surface px-4 py-3 text-sm font-semibold text-ink hover:bg-surface-high marker:hidden">
                     <span className="flex items-center gap-2.5">
                         <Wrench size={15} className="text-muted" aria-hidden="true" />
-                        <span>More tools · Long grid generator</span>
+                        <span>{uiText('more_tools_long_grid_generator')}</span>
                     </span>
                     <span className="flex items-center gap-3">
                         <span className="rounded border border-line bg-panel-soft px-2 py-0.5 font-technical text-[11px] text-muted">
-                            Loaded: <Timecode seconds={totalScheduledSeconds} />
+                            {uiText('loaded_s0b363138bb')}
+                            <Timecode seconds={totalScheduledSeconds} />
                         </span>
                         <ChevronDown
                             size={15}
@@ -477,14 +485,16 @@ export default async function ScheduleDatePage({
                 </summary>
                 <div className="border-t border-line bg-panel-soft p-4">
                     <FormHeader
-                        title="Long grid generator"
-                        detail="Create consecutive blocks for long-duration continuity tests with programs, ad breaks and image bumpers."
+                        title={uiText('long_grid_generator')}
+                        detail={uiText(
+                            'create_consecutive_blocks_for_long_duration_continuity_tests_with_programs_ad_breaks_',
+                        )}
                     />
                     <form
                         action={generateLongSchedule}
                         className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6"
                     >
-                        <Field label="Start (24 h)">
+                        <Field label={uiText('start_24_h')}>
                             <input
                                 name="start_time"
                                 required
@@ -493,7 +503,7 @@ export default async function ScheduleDatePage({
                                 className="px-3 py-2 font-technical text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Total hours">
+                        <Field label={uiText('total_hours')}>
                             <input
                                 name="total_hours"
                                 required
@@ -505,7 +515,7 @@ export default async function ScheduleDatePage({
                                 className="px-3 py-2 font-technical text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Program (min)">
+                        <Field label={uiText('program_min')}>
                             <input
                                 name="program_minutes"
                                 required
@@ -515,7 +525,7 @@ export default async function ScheduleDatePage({
                                 className="px-3 py-2 font-technical text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Ad break (min)">
+                        <Field label={uiText('ad_break_min')}>
                             <input
                                 name="ad_break_minutes"
                                 required
@@ -526,7 +536,7 @@ export default async function ScheduleDatePage({
                                 className="px-3 py-2 font-technical text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Bumper (sec)">
+                        <Field label={uiText('bumper_sec')}>
                             <input
                                 name="image_bumper_seconds"
                                 required
@@ -539,12 +549,15 @@ export default async function ScheduleDatePage({
                         <div className="flex flex-col justify-end gap-2">
                             <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-surface px-3 text-xs font-medium text-ink">
                                 <input name="replace_window" type="checkbox" defaultChecked />
-                                Replace window
+                                {uiText('replace_window')}
                             </label>
                         </div>
                         <div className="sm:col-span-2 lg:col-span-6">
-                            <SubmitButton className="btn-primary" pendingLabel="Generating grid...">
-                                Generate grid
+                            <SubmitButton
+                                className="btn-primary"
+                                pendingLabel={uiText('generating_grid')}
+                            >
+                                {uiText('generate_grid')}
                             </SubmitButton>
                         </div>
                     </form>

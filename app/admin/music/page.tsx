@@ -1,10 +1,12 @@
+import { getTranslations as getUiTranslations } from 'next-intl/server';
+import { useTranslations as useUiTranslations } from 'next-intl';
 import { ChevronDown } from 'lucide-react';
 
 import { AdminShell } from '@/components/admin/admin-shell';
 import { SubmitButton } from '@/components/forms/submit-button';
 import { MusicBulkUpload } from '@/components/media/music-bulk-upload';
 import { EmptyState, Field, FormHeader, MetricTile, Notice } from '@/components/ui';
-import { StatusPill } from '@/components/ui/status-pill';
+import { StatusPill } from '@/components/ui/localized-status-pill';
 import { getAssets } from '@/lib/data';
 import { updateMediaAsset } from '@/lib/mutations';
 
@@ -17,6 +19,8 @@ export default async function MusicPage({
 }: {
     searchParams: Promise<{ uploaded?: string }>;
 }) {
+    const uiText = await getUiTranslations('workspaceCopy');
+
     const params = await searchParams;
     const assets = await getAssets();
     const tracks = assets
@@ -51,29 +55,33 @@ export default async function MusicPage({
 
     return (
         <AdminShell
-            title="Music Bed"
-            description="Background playlist tracks that flow across slide, image and visual fallback blocks."
+            title={uiText('music_bed')}
+            description={uiText(
+                'background_playlist_tracks_that_flow_across_slide_image_and_visual_fallback_blocks',
+            )}
         >
             {params.uploaded ? (
-                <Notice tone="ok">Track uploaded and added to the background playlist.</Notice>
+                <Notice tone="ok">
+                    {uiText('track_uploaded_and_added_to_the_background_playlist')}
+                </Notice>
             ) : null}
 
             <section className="mb-5 grid gap-3 md:grid-cols-3">
                 <MetricTile
-                    label="Tracks"
+                    label={uiText('tracks')}
                     value={String(tracks.length)}
-                    detail="Music assets in library"
+                    detail={uiText('music_assets_in_library')}
                 />
                 <MetricTile
-                    label="Ready"
+                    label={uiText('ready')}
                     value={String(readyTracks.length)}
-                    detail="Available to the output renderer"
+                    detail={uiText('available_to_the_output_renderer')}
                     tone={readyTracks.length ? 'ok' : 'warn'}
                 />
                 <MetricTile
-                    label="Runtime"
+                    label={uiText('runtime')}
                     value={`${Math.round(totalDuration / 60)}m`}
-                    detail="Known playlist duration"
+                    detail={uiText('known_playlist_duration')}
                     tone="info"
                 />
             </section>
@@ -83,17 +91,21 @@ export default async function MusicPage({
 
                 <section className="surface-panel p-4">
                     <FormHeader
-                        title="Playback rule"
-                        detail="Music plays during slide, image and visual fallback blocks. Video, ad, promo and live blocks pause it; visual blocks resume it."
+                        title={uiText('playback_rule')}
+                        detail={uiText(
+                            'music_plays_during_slide_image_and_visual_fallback_blocks_video_ad_promo_and_live_blo',
+                        )}
                     />
                     <div className="mt-4 grid gap-2 text-xs leading-5">
                         <p className="rounded-md border border-line bg-panel-soft px-3 py-2.5 text-muted">
-                            Video blocks lead with their own audio and automatically suppress the
-                            playlist.
+                            {uiText(
+                                'video_blocks_lead_with_their_own_audio_and_automatically_suppress_the_playlist',
+                            )}
                         </p>
                         <p className="rounded-md border border-line bg-panel-soft px-3 py-2.5 text-muted">
-                            Tracks rotate automatically in order; a single ready track loops
-                            continuously.
+                            {uiText(
+                                'tracks_rotate_automatically_in_order_a_single_ready_track_loops_continuously',
+                            )}
                         </p>
                     </div>
                 </section>
@@ -102,17 +114,14 @@ export default async function MusicPage({
             <div className="surface-panel overflow-hidden">
                 <div className="border-b border-line bg-panel-soft px-4 py-3">
                     <h2 className="font-display text-base font-semibold text-ink">
-                        Playlist queue
+                        {uiText('playlist_queue')}
                     </h2>
                     <p className="mt-0.5 text-xs text-muted">
-                        Click any track row to adjust order, duration or readiness status.
+                        {uiText('click_any_track_row_to_adjust_order_duration_or_readiness_status')}
                     </p>
                 </div>
                 {tracks.map((track) => (
-                    <details
-                        key={track.id}
-                        className="group border-b border-line last:border-b-0"
-                    >
+                    <details key={track.id} className="group border-b border-line last:border-b-0">
                         <summary className="grid cursor-pointer list-none gap-3 px-4 py-3.5 transition-colors hover:bg-surface-high md:grid-cols-[minmax(0,1fr)_80px_110px_120px_96px] md:items-center marker:hidden">
                             <div className="min-w-0">
                                 <p className="truncate font-semibold text-ink">{track.title}</p>
@@ -136,7 +145,7 @@ export default async function MusicPage({
                                 }
                             />
                             <span className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink group-open:bg-surface-selected-positive group-open:text-info-strong">
-                                Edit
+                                {uiText('edit')}
                                 <ChevronDown
                                     size={13}
                                     aria-hidden="true"
@@ -151,8 +160,10 @@ export default async function MusicPage({
                 ))}
                 {tracks.length === 0 ? (
                     <div className="p-4">
-                        <EmptyState title="No music tracks yet">
-                            Upload an MP3 above to create the first background playlist track.
+                        <EmptyState title={uiText('no_music_tracks_yet')}>
+                            {uiText(
+                                'upload_an_mp3_above_to_create_the_first_background_playlist_track',
+                            )}
                         </EmptyState>
                     </div>
                 ) : null}
@@ -168,40 +179,42 @@ function MusicEditForm({
     track: MediaAsset;
     action: (formData: FormData) => Promise<void>;
 }) {
+    const uiText = useUiTranslations('workspaceCopy');
+
     return (
         <form action={action} className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
             <input type="hidden" name="id" value={track.id} />
-            <Field label="Track title" className="lg:col-span-2">
+            <Field label={uiText('track_title')} className="lg:col-span-2">
                 <input
                     name="title"
                     required
                     defaultValue={track.title}
-                    placeholder="Track title"
+                    placeholder={uiText('track_title')}
                     className="px-3 py-2 text-sm font-normal"
                 />
             </Field>
-            <Field label="Source">
+            <Field label={uiText('source')}>
                 <select
                     name="source_type"
                     defaultValue={track.sourceType}
                     className="px-3 py-2 text-sm font-normal"
                 >
-                    <option value="uploaded">Uploaded audio</option>
+                    <option value="uploaded">{uiText('uploaded_audio')}</option>
                 </select>
             </Field>
-            <Field label="Status">
+            <Field label={uiText('status')}>
                 <select
                     name="status"
                     defaultValue={track.status}
                     className="px-3 py-2 text-sm font-normal"
                 >
-                    <option value="draft">Draft</option>
-                    <option value="ready">Ready</option>
-                    <option value="failed">Failed</option>
-                    <option value="archived">Archived</option>
+                    <option value="draft">{uiText('draft')}</option>
+                    <option value="ready">{uiText('ready')}</option>
+                    <option value="failed">{uiText('failed')}</option>
+                    <option value="archived">{uiText('archived')}</option>
                 </select>
             </Field>
-            <Field label="Playlist order">
+            <Field label={uiText('playlist_order')}>
                 <input
                     name="playlist_order"
                     type="number"
@@ -211,7 +224,7 @@ function MusicEditForm({
                     className="px-3 py-2 font-technical text-sm font-normal"
                 />
             </Field>
-            <Field label="Duration (sec)">
+            <Field label={uiText('duration_sec')}>
                 <input
                     name="duration_seconds"
                     type="number"
@@ -221,25 +234,25 @@ function MusicEditForm({
                     className="px-3 py-2 font-technical text-sm font-normal"
                 />
             </Field>
-            <Field label="Audio URL" className="lg:col-span-2">
+            <Field label={uiText('audio_url')} className="lg:col-span-2">
                 <input
                     name="url"
                     defaultValue={track.url ?? ''}
-                    placeholder="Audio URL"
+                    placeholder={uiText('audio_url')}
                     className="px-3 py-2 text-sm font-normal"
                 />
             </Field>
-            <Field label="Notes" className="md:col-span-2 lg:col-span-3">
+            <Field label={uiText('notes')} className="md:col-span-2 lg:col-span-3">
                 <input
                     name="description"
                     defaultValue={track.description ?? ''}
-                    placeholder="Optional notes or attribution"
+                    placeholder={uiText('optional_notes_or_attribution')}
                     className="px-3 py-2 text-sm font-normal"
                 />
             </Field>
             <div className="flex items-end">
-                <SubmitButton className="btn-primary w-full" pendingLabel="Saving track...">
-                    Save track
+                <SubmitButton className="btn-primary w-full" pendingLabel={uiText('saving_track')}>
+                    {uiText('save_track')}
                 </SubmitButton>
             </div>
         </form>

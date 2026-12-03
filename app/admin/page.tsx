@@ -1,3 +1,9 @@
+import { getTranslations as getUiTranslations } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { BroadcastReadiness } from '@/components/admin/broadcast-readiness';
+import { TomorrowPanel } from '@/components/admin/tomorrow-panel';
+import { getGlobalFallbackCarousel, selectFallbackCarouselSlide } from '@/lib/fallback-carousel';
+import { findPlayableFallback } from '@/lib/scheduling/fallback';
 import {
     AlertTriangle,
     ArrowRight,
@@ -13,9 +19,9 @@ import { AdminShell } from '@/components/admin/admin-shell';
 import { OutputMonitorPanel } from '@/components/output/output-monitor-panel';
 import { PlayoutTime } from '@/components/output/playout-time';
 import { ButtonLink, EmptyState, MetricTile, Notice, PrimaryActionPanel } from '@/components/ui';
-import { StatusPill } from '@/components/ui/status-pill';
+import { StatusPill } from '@/components/ui/localized-status-pill';
 import { Timecode } from '@/components/ui/timecode';
-import { getAssetSummaries, getDays, getScheduleForDate } from '@/lib/data';
+import { getAssetSummaries, getDays, getScheduleForDate, getRunbookState } from '@/lib/data';
 import { collectOperatorHealth } from '@/lib/health/health-checks';
 import { analyzeSchedule } from '@/lib/scheduling/schedule-health';
 import { findActiveSchedule } from '@/lib/scheduling/scheduler';
@@ -28,12 +34,22 @@ import {
 export const dynamic = 'force-dynamic';
 
 export default async function AdminDashboardPage() {
+    const uiText = await getUiTranslations('workspaceCopy');
+
+    const tLinear = await getTranslations('linear');
+    const tNav = await getTranslations('nav');
+    const carousel = await getGlobalFallbackCarousel();
     const today = isoDateInTimezone(new Date(), PLAYOUT_TIMEZONE);
     const [days, schedule, assets] = await Promise.all([
         getDays(),
         getScheduleForDate(today),
         getAssetSummaries(),
     ]);
+    const checks = schedule.day ? await getRunbookState(schedule.day.id) : [];
+    const receiverVerified = checks.some(
+        (check) =>
+            check.section === 'preflight' && check.itemKey === 'audio-video-check' && check.checked,
+    );
     const healthReport = await collectOperatorHealth();
     const blocks = [...schedule.blocks].sort((a, b) => a.startTimeSeconds - b.startTimeSeconds);
     const health = analyzeSchedule(schedule, blocks);
@@ -87,13 +103,15 @@ export default async function AdminDashboardPage() {
 
     return (
         <AdminShell
-            title="Cockpit"
-            description="Live signal monitor, upcoming rundown and operational readiness for today."
+            title={tNav('cockpit')}
+            description={tLinear('homeDescription')}
             actions={
                 <>
-                    <ButtonLink href={`/admin/schedule/${today}`}>Today&apos;s Rundown</ButtonLink>
+                    <ButtonLink href={`/admin/schedule/${today}`}>
+                        {uiText('today_s_rundown')}
+                    </ButtonLink>
                     <ButtonLink href="/admin/output" variant="secondary">
-                        Output Control
+                        {uiText('output_control')}
                     </ButtonLink>
                 </>
             }
@@ -108,23 +126,42 @@ export default async function AdminDashboardPage() {
                     }
                 >
                     <Link href="/admin/health" className="font-semibold underline">
-                        Open System Health
+                        {uiText('open_system_health')}
                     </Link>{' '}
-                    before handoff or unattended operation.
+                    {uiText('before_handoff_or_unattended_operation')}
                 </Notice>
             ) : null}
 
+            <BroadcastReadiness
+                receiverVerified={receiverVerified}
+                date={today}
+                contentReady={
+                    readyAssets > 0 ||
+                    schedule.slideAssets.some((slide) => slide.status === 'ready')
+                }
+                scheduleReady={blocks.length > 0 && health.criticalCount === 0}
+                fallbackReady={Boolean(
+                    findPlayableFallback(schedule.mediaAssets) ||
+                    selectFallbackCarouselSlide(carousel, schedule, nowSeconds),
+                )}
+                active={schedule.day?.status === 'active'}
+            />
+            <TomorrowPanel />
             {needsOnboarding ? (
                 <PrimaryActionPanel
-                    eyebrow="Quick start"
-                    title={!assets.length ? 'Add your first video or plate' : "Build today's rundown"}
+                    eyebrow={uiText('quick_start')}
+                    title={
+                        !assets.length ? 'Add your first video or plate' : "Build today's rundown"
+                    }
                     detail={
                         !assets.length
                             ? 'Upload media or configure live plates in Asset Library, then schedule them on today’s timeline.'
                             : `${readyAssets}/${assets.length} library items are ready. Place your first block on ${today} to start playout.`
                     }
                     action={
-                        <ButtonLink href={!assets.length ? '/admin/assets' : `/admin/schedule/${today}`}>
+                        <ButtonLink
+                            href={!assets.length ? '/admin/assets' : `/admin/schedule/${today}`}
+                        >
                             {!assets.length ? 'Open Asset Library' : 'Open Today’s Rundown'}
                         </ButtonLink>
                     }
@@ -153,17 +190,19 @@ export default async function AdminDashboardPage() {
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-panel-soft px-4 py-3">
                             <div>
                                 <h2 className="font-display text-base font-semibold text-ink">
-                                    Upcoming today
+                                    {uiText('upcoming_today')}
                                 </h2>
                                 <p className="mt-0.5 text-xs text-muted">
-                                    Next scheduled blocks on {today}. Click any block to inspect.
+                                    {uiText('next_scheduled_blocks_on')}
+                                    {today}
+                                    {uiText('click_any_block_to_inspect')}
                                 </p>
                             </div>
                             <Link
                                 href={`/admin/schedule/${today}`}
                                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-positive hover:underline"
                             >
-                                Full rundown
+                                {uiText('full_rundown')}
                                 <ArrowRight size={13} aria-hidden="true" />
                             </Link>
                         </div>
@@ -213,15 +252,16 @@ export default async function AdminDashboardPage() {
                         ) : (
                             <div className="p-4">
                                 <EmptyState
-                                    title="No blocks scheduled today"
+                                    title={uiText('no_blocks_scheduled_today')}
                                     action={
                                         <ButtonLink href={`/admin/schedule/${today}`}>
-                                            Open timeline
+                                            {uiText('open_timeline')}
                                         </ButtonLink>
                                     }
                                 >
-                                    Add blocks to today&apos;s rundown or generate a day from a
-                                    template.
+                                    {uiText(
+                                        'add_blocks_to_today_s_rundown_or_generate_a_day_from_a_template',
+                                    )}
                                 </EmptyState>
                             </div>
                         )}
@@ -232,21 +272,21 @@ export default async function AdminDashboardPage() {
                 <aside className="grid content-start gap-4">
                     <section className="grid grid-cols-2 gap-3">
                         <MetricTile
-                            label="Blocks today"
+                            label={uiText('blocks_today')}
                             value={String(blocks.length)}
                             detail={`${scheduledHours.toFixed(1)}h loaded`}
                             tone={blocks.length ? 'info' : 'warn'}
                             href={`/admin/schedule/${today}`}
                         />
                         <MetricTile
-                            label="Ready media"
+                            label={uiText('ready_media')}
                             value={`${readyAssets}/${assets.length}`}
                             detail={reviewAssets ? `${reviewAssets} need review` : 'All verified'}
                             tone={reviewAssets ? 'warn' : 'ok'}
                             href="/admin/assets"
                         />
                         <MetricTile
-                            label="Schedule"
+                            label={uiText('schedule')}
                             value={
                                 health.criticalCount
                                     ? `${health.criticalCount} crit`
@@ -256,18 +296,14 @@ export default async function AdminDashboardPage() {
                             }
                             detail={`${schedule.layers.length} overlays`}
                             tone={
-                                health.criticalCount
-                                    ? 'danger'
-                                    : health.warnCount
-                                      ? 'warn'
-                                      : 'ok'
+                                health.criticalCount ? 'danger' : health.warnCount ? 'warn' : 'ok'
                             }
                             href={`/admin/schedule/${today}`}
                         />
                         <MetricTile
-                            label="Program days"
+                            label={uiText('program_days')}
                             value={String(days.length)}
-                            detail="In calendar"
+                            detail={uiText('in_calendar')}
                             href="/admin/calendar"
                         />
                     </section>
@@ -275,7 +311,7 @@ export default async function AdminDashboardPage() {
                     <section className="surface-panel p-4">
                         <div className="flex items-center justify-between gap-2">
                             <h2 className="font-display text-sm font-semibold text-ink">
-                                Schedule alerts
+                                {uiText('schedule_alerts')}
                             </h2>
                             <span className="font-technical text-[11px] text-muted">
                                 {health.issues.length}
@@ -306,38 +342,40 @@ export default async function AdminDashboardPage() {
                             {!health.issues.length ? (
                                 <p className="flex items-center gap-2 rounded-md border border-success-line bg-success-soft px-3 py-2.5 text-xs font-semibold text-success-strong">
                                     <CheckCircle2 size={14} aria-hidden="true" />
-                                    No schedule issues detected today.
+                                    {uiText('no_schedule_issues_detected_today')}
                                 </p>
                             ) : null}
                         </div>
                     </section>
 
                     <section className="surface-panel p-4">
-                        <p className="technical-label text-[10px] text-muted">Quick operator actions</p>
+                        <p className="technical-label text-[10px] text-muted">
+                            {uiText('quick_operator_actions')}
+                        </p>
                         <div className="mt-3 grid gap-1.5">
                             <QuickRow
-                                href="/live"
+                                href={`/admin/schedule/${today}#bulk-cards`}
                                 icon={<Radio size={15} className="text-danger-strong" />}
-                                title="Live Console"
-                                detail="Send live stream & lower third"
+                                title={tLinear('loopBuilder')}
+                                detail={tLinear('loopDetail')}
                             />
                             <QuickRow
                                 href="/admin/assets"
                                 icon={<Video size={15} className="text-accent-positive" />}
-                                title="Ingest media"
-                                detail="Upload files or public URLs"
+                                title={uiText('ingest_media')}
+                                detail={uiText('upload_files_or_public_urls')}
                             />
                             <QuickRow
                                 href="/admin/calendar"
                                 icon={<CalendarDays size={15} className="text-creative-strong" />}
-                                title="Calendar"
-                                detail="Plan upcoming broadcast days"
+                                title={uiText('calendar')}
+                                detail={uiText('plan_upcoming_broadcast_days')}
                             />
                             <QuickRow
                                 href="/admin/output"
                                 icon={<MonitorPlay size={15} className="text-success-strong" />}
-                                title="Output Control"
-                                detail="OBS/vMix capture URL & overrides"
+                                title={uiText('output_control')}
+                                detail={uiText('obs_vmix_capture_url_overrides')}
                             />
                         </div>
                     </section>

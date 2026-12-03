@@ -1,11 +1,8 @@
-import {
-    Archive,
-    ChevronDown,
-    CirclePlus,
-    Eye,
-    Plus,
-    Youtube,
-} from 'lucide-react';
+import { ScheduleContentLink } from '@/components/admin/schedule-content-link';
+import { isoDateInTimezone, PLAYOUT_TIMEZONE } from '@/lib/helpers/time';
+import { getTranslations as getUiTranslations } from 'next-intl/server';
+import { useTranslations as useUiTranslations } from 'next-intl';
+import { Archive, ChevronDown, CirclePlus, Eye, Plus, Youtube } from 'lucide-react';
 import { eq, ne } from 'drizzle-orm';
 
 import { AdminShell } from '@/components/admin/admin-shell';
@@ -13,7 +10,7 @@ import { ConfirmSubmitButton } from '@/components/forms/confirm-submit-button';
 import { SubmitButton } from '@/components/forms/submit-button';
 import { FallbackSetsPanel } from '@/components/slides/fallback-sets-panel';
 import { EmptyState, Field, FormHeader, MetricTile } from '@/components/ui';
-import { StatusPill } from '@/components/ui/status-pill';
+import { StatusPill } from '@/components/ui/localized-status-pill';
 import { getAssets, getSlides } from '@/lib/data';
 import { getDb } from '@/lib/db/client';
 import { programBlocks, scheduledLayers } from '@/lib/db/schema';
@@ -73,6 +70,8 @@ const SYSTEM_SLIDE_PRESETS = SLIDE_TEMPLATES.map((template) => ({
 }));
 
 export default async function SlidesPage() {
+    const uiText = await getUiTranslations('workspaceCopy');
+
     const [slides, assets, fallbackCarousel] = await Promise.all([
         getSlides(),
         getAssets(),
@@ -297,55 +296,62 @@ export default async function SlidesPage() {
 
     return (
         <AdminShell
-            title="Graphics & Plates"
-            description="Broadcast-ready data plates, weather cards, YouTube slides and fallback carousels."
+            title={uiText('graphics_plates')}
+            description={uiText(
+                'broadcast_ready_data_plates_weather_cards_youtube_slides_and_fallback_carousels',
+            )}
         >
             <section className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <MetricTile
-                    label="Current templates"
+                    label={uiText('current_templates')}
                     value={String(SLIDE_TEMPLATES.length)}
-                    detail="Supported system plates"
+                    detail={uiText('supported_system_plates')}
                     tone="info"
                 />
                 <MetricTile
-                    label="Ready in library"
+                    label={uiText('ready_in_library')}
                     value={String(activeByTemplate.size)}
-                    detail="Initialized templates"
+                    detail={uiText('initialized_templates')}
                     tone="ok"
                 />
                 <MetricTile
-                    label="Missing"
+                    label={uiText('missing')}
                     value={String(missingPresets.length)}
-                    detail="Available to create"
+                    detail={uiText('available_to_create')}
                     tone={missingPresets.length ? 'warn' : 'ok'}
                 />
                 <MetricTile
-                    label="Legacy active"
+                    label={uiText('legacy_active')}
                     value={String(legacySlides.length)}
-                    detail="Outside current set"
+                    detail={uiText('outside_current_set')}
                     tone={legacySlides.length ? 'warn' : 'neutral'}
                 />
             </section>
 
-            <FallbackSetsPanel
-                slides={activeSlides}
-                assets={assets}
-                carousel={fallbackCarousel}
-                saveSet={saveFallbackSet}
-                activateSet={activateFallbackSet}
-                deleteSet={deleteFallbackSet}
-            />
+            <div id="fallback-sets">
+                <FallbackSetsPanel
+                    slides={activeSlides}
+                    assets={assets}
+                    carousel={fallbackCarousel}
+                    saveSet={saveFallbackSet}
+                    activateSet={activateFallbackSet}
+                    deleteSet={deleteFallbackSet}
+                />
+            </div>
 
             <section className="surface-panel mb-5 p-4">
                 <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                     <FormHeader
-                        title="Current system plates"
-                        detail="Supported plates for daily scheduling. Create missing plates once, then schedule them from the rundown."
+                        title={uiText('current_system_plates')}
+                        detail={uiText(
+                            'supported_plates_for_daily_scheduling_create_missing_plates_once_then_schedule_them_f',
+                        )}
                     />
                     {missingPresets.length > 0 ? (
                         <form action={addAllSystemSlides}>
-                            <SubmitButton className="btn-primary" pendingLabel="Creating...">
-                                Create missing plates ({missingPresets.length})
+                            <SubmitButton className="btn-primary" pendingLabel={uiText('creating')}>
+                                {uiText('create_missing_plates')}
+                                {missingPresets.length})
                             </SubmitButton>
                         </form>
                     ) : null}
@@ -397,15 +403,17 @@ export default async function SlidesPage() {
             <section id="weather" className="surface-panel mb-5 overflow-hidden">
                 <div className="border-b border-line bg-panel-soft p-4">
                     <FormHeader
-                        title="Weather plates"
-                        detail="City-specific Weather cards. Each plate stores its own city name, latitude and longitude."
+                        title={uiText('weather_plates')}
+                        detail={uiText(
+                            'city_specific_weather_cards_each_plate_stores_its_own_city_name_latitude_and_longitud',
+                        )}
                     />
                 </div>
                 <details className="group border-b border-line" open={weatherPlates.length === 0}>
                     <summary className="flex cursor-pointer list-none items-center justify-between bg-surface px-4 py-3 text-sm font-semibold text-accent-positive hover:bg-surface-high marker:hidden">
                         <span className="inline-flex items-center gap-2">
                             <Plus size={15} aria-hidden="true" />
-                            New weather plate
+                            {uiText('new_weather_plate')}
                         </span>
                         <ChevronDown
                             size={15}
@@ -417,15 +425,15 @@ export default async function SlidesPage() {
                         action={addWeatherPlate}
                         className="grid gap-3 border-t border-line bg-panel-soft p-4 md:grid-cols-2 lg:grid-cols-6"
                     >
-                        <Field label="Plate title" className="lg:col-span-2">
+                        <Field label={uiText('plate_title')} className="lg:col-span-2">
                             <input
                                 name="title"
                                 required
-                                placeholder="Buenos Aires Weather"
+                                placeholder={uiText('buenos_aires_weather')}
                                 className="px-3 py-2 text-sm font-normal"
                             />
                         </Field>
-                        <Field label="City label">
+                        <Field label={uiText('city_label')}>
                             <input
                                 name="location_name"
                                 required
@@ -433,7 +441,7 @@ export default async function SlidesPage() {
                                 className="px-3 py-2 text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Latitude">
+                        <Field label={uiText('latitude')}>
                             <input
                                 name="lat"
                                 required
@@ -445,7 +453,7 @@ export default async function SlidesPage() {
                                 className="px-3 py-2 font-technical text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Longitude">
+                        <Field label={uiText('longitude')}>
                             <input
                                 name="lon"
                                 required
@@ -457,7 +465,7 @@ export default async function SlidesPage() {
                                 className="px-3 py-2 font-technical text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Duration (sec)">
+                        <Field label={uiText('duration_sec')}>
                             <input
                                 name="default_duration_seconds"
                                 type="number"
@@ -466,15 +474,15 @@ export default async function SlidesPage() {
                                 className="px-3 py-2 font-technical text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Status">
+                        <Field label={uiText('status')}>
                             <select name="status" className="px-3 py-2 text-sm font-normal">
-                                <option value="ready">Ready</option>
-                                <option value="draft">Draft</option>
+                                <option value="ready">{uiText('ready')}</option>
+                                <option value="draft">{uiText('draft')}</option>
                             </select>
                         </Field>
                         <div className="flex items-end lg:col-span-5">
-                            <SubmitButton className="btn-primary" pendingLabel="Creating...">
-                                Create weather plate
+                            <SubmitButton className="btn-primary" pendingLabel={uiText('creating')}>
+                                {uiText('create_weather_plate')}
                             </SubmitButton>
                         </div>
                     </form>
@@ -490,8 +498,8 @@ export default async function SlidesPage() {
                 ))}
                 {weatherPlates.length === 0 ? (
                     <div className="p-4">
-                        <EmptyState title="No city weather plates">
-                            Create Buenos Aires, Miami, Madrid or any city above.
+                        <EmptyState title={uiText('no_city_weather_plates')}>
+                            {uiText('create_buenos_aires_miami_madrid_or_any_city_above')}
                         </EmptyState>
                     </div>
                 ) : null}
@@ -501,15 +509,17 @@ export default async function SlidesPage() {
             <section className="surface-panel mb-5 overflow-hidden">
                 <div className="border-b border-line bg-panel-soft p-4">
                     <FormHeader
-                        title="YouTube video slides"
-                        detail="Fullscreen YouTube slides for fallback loops, promos or scheduled blocks with clean controls-hidden embeds."
+                        title={uiText('youtube_video_slides')}
+                        detail={uiText(
+                            'fullscreen_youtube_slides_for_fallback_loops_promos_or_scheduled_blocks_with_clean_co',
+                        )}
                     />
                 </div>
                 <details className="group border-b border-line" open={youtubeSlides.length === 0}>
                     <summary className="flex cursor-pointer list-none items-center justify-between bg-surface px-4 py-3 text-sm font-semibold text-accent-positive hover:bg-surface-high marker:hidden">
                         <span className="inline-flex items-center gap-2">
                             <Youtube size={15} aria-hidden="true" />
-                            New YouTube slide
+                            {uiText('new_youtube_slide')}
                         </span>
                         <ChevronDown
                             size={15}
@@ -521,7 +531,7 @@ export default async function SlidesPage() {
                         action={addYouTubeSlide}
                         className="grid gap-3 border-t border-line bg-panel-soft p-4 md:grid-cols-2 lg:grid-cols-6"
                     >
-                        <Field label="Slide title" className="lg:col-span-2">
+                        <Field label={uiText('slide_title')} className="lg:col-span-2">
                             <input
                                 name="title"
                                 required
@@ -529,7 +539,7 @@ export default async function SlidesPage() {
                                 className="px-3 py-2 text-sm font-normal"
                             />
                         </Field>
-                        <Field label="YouTube URL or video ID" className="lg:col-span-2">
+                        <Field label={uiText('youtube_url_or_video_id')} className="lg:col-span-2">
                             <input
                                 name="youtube_url"
                                 required
@@ -537,19 +547,19 @@ export default async function SlidesPage() {
                                 className="px-3 py-2 text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Framing">
+                        <Field label={uiText('framing')}>
                             <select name="zoom" className="px-3 py-2 text-sm font-normal">
-                                <option value="1">Fullscreen</option>
-                                <option value="1.25">Zoom 1.25x</option>
+                                <option value="1">{uiText('fullscreen')}</option>
+                                <option value="1.25">{uiText('zoom_1_25x')}</option>
                             </select>
                         </Field>
-                        <Field label="Status">
+                        <Field label={uiText('status')}>
                             <select name="status" className="px-3 py-2 text-sm font-normal">
-                                <option value="ready">Ready</option>
-                                <option value="draft">Draft</option>
+                                <option value="ready">{uiText('ready')}</option>
+                                <option value="draft">{uiText('draft')}</option>
                             </select>
                         </Field>
-                        <Field label="Duration (sec)">
+                        <Field label={uiText('duration_sec')}>
                             <input
                                 name="default_duration_seconds"
                                 type="number"
@@ -558,7 +568,7 @@ export default async function SlidesPage() {
                                 className="px-3 py-2 font-technical text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Start offset (sec)">
+                        <Field label={uiText('start_offset_sec')}>
                             <input
                                 name="start_seconds"
                                 type="number"
@@ -570,20 +580,20 @@ export default async function SlidesPage() {
                         <div className="flex flex-wrap items-end gap-4 pb-2 lg:col-span-2">
                             <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
                                 <input name="muted" type="checkbox" defaultChecked />
-                                Muted autoplay
+                                {uiText('muted_autoplay')}
                             </label>
                             <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
                                 <input name="loop" type="checkbox" defaultChecked />
-                                Loop video
+                                {uiText('loop_video')}
                             </label>
                         </div>
                         <div className="flex items-end lg:col-span-2">
                             <SubmitButton
                                 className="btn-primary w-full gap-2"
-                                pendingLabel="Creating..."
+                                pendingLabel={uiText('creating')}
                             >
                                 <Youtube size={15} aria-hidden="true" />
-                                Create YouTube slide
+                                {uiText('create_youtube_slide')}
                             </SubmitButton>
                         </div>
                     </form>
@@ -598,9 +608,10 @@ export default async function SlidesPage() {
                 ))}
                 {youtubeSlides.length === 0 ? (
                     <div className="p-4">
-                        <EmptyState title="No YouTube video slides">
-                            Add a YouTube link above, then include it in any fallback set or
-                            scheduled block.
+                        <EmptyState title={uiText('no_youtube_video_slides')}>
+                            {uiText(
+                                'add_a_youtube_link_above_then_include_it_in_any_fallback_set_or_scheduled_block',
+                            )}
                         </EmptyState>
                     </div>
                 ) : null}
@@ -610,17 +621,19 @@ export default async function SlidesPage() {
                 <section className="surface-panel mb-5 p-4">
                     <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                         <FormHeader
-                            title="Legacy or extra plates"
-                            detail="Active graphics outside the current supported template set. Archive old experiments or duplicates."
+                            title={uiText('legacy_or_extra_plates')}
+                            detail={uiText(
+                                'active_graphics_outside_the_current_supported_template_set_archive_old_experiments_or',
+                            )}
                         />
                         <form action={archiveLegacySlides}>
                             <ConfirmSubmitButton
-                                title="Archive legacy plates?"
+                                title={uiText('archive_legacy_plates')}
                                 message={`Archive all ${legacySlides.length} legacy plates? They will be hidden from normal scheduling.`}
                                 confirmLabel="Archive legacy"
                                 className="btn-danger"
                             >
-                                Archive legacy plates
+                                {uiText('archive_legacy_plates_s7257beb88d')}
                             </ConfirmSubmitButton>
                         </form>
                     </div>
@@ -636,15 +649,15 @@ export default async function SlidesPage() {
             <section className="surface-panel overflow-hidden">
                 <div className="border-b border-line bg-panel-soft p-4">
                     <FormHeader
-                        title="Custom and archived graphics"
-                        detail="One-off images, custom text slates and archived plates."
+                        title={uiText('custom_and_archived_graphics')}
+                        detail={uiText('one_off_images_custom_text_slates_and_archived_plates')}
                     />
                 </div>
                 <details className="group border-b border-line">
                     <summary className="flex cursor-pointer list-none items-center justify-between bg-surface px-4 py-3 text-sm font-semibold text-accent-positive hover:bg-surface-high marker:hidden">
                         <span className="inline-flex items-center gap-2">
                             <Plus size={15} aria-hidden="true" />
-                            Create custom graphic
+                            {uiText('create_custom_graphic')}
                         </span>
                         <ChevronDown
                             size={15}
@@ -656,27 +669,27 @@ export default async function SlidesPage() {
                         action={addSlide}
                         className="grid gap-3 border-t border-line bg-panel-soft p-4 md:grid-cols-2 lg:grid-cols-4"
                     >
-                        <Field label="Title" className="lg:col-span-2">
+                        <Field label={uiText('title')} className="lg:col-span-2">
                             <input
                                 name="title"
                                 required
-                                placeholder="Graphic title"
+                                placeholder={uiText('graphic_title')}
                                 className="px-3 py-2 text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Slide type">
+                        <Field label={uiText('slide_type')}>
                             <select name="slide_type" className="px-3 py-2 text-sm font-normal">
-                                <option value="template">Template</option>
-                                <option value="image">Image</option>
+                                <option value="template">{uiText('template')}</option>
+                                <option value="image">{uiText('image')}</option>
                             </select>
                         </Field>
-                        <Field label="Status">
+                        <Field label={uiText('status')}>
                             <select name="status" className="px-3 py-2 text-sm font-normal">
-                                <option value="ready">Ready</option>
-                                <option value="draft">Draft</option>
+                                <option value="ready">{uiText('ready')}</option>
+                                <option value="draft">{uiText('draft')}</option>
                             </select>
                         </Field>
-                        <Field label="Duration (sec)">
+                        <Field label={uiText('duration_sec')}>
                             <input
                                 name="default_duration_seconds"
                                 type="number"
@@ -685,9 +698,9 @@ export default async function SlidesPage() {
                                 className="px-3 py-2 font-technical text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Template (when type is Template)">
+                        <Field label={uiText('template_when_type_is_template')}>
                             <select name="template_id" className="px-3 py-2 text-sm font-normal">
-                                <option value="">Choose template</option>
+                                <option value="">{uiText('choose_template')}</option>
                                 {SLIDE_TEMPLATES.map((template) => (
                                     <option key={template.id} value={template.id}>
                                         {template.label}
@@ -695,23 +708,26 @@ export default async function SlidesPage() {
                                 ))}
                             </select>
                         </Field>
-                        <Field label="Image URL" className="lg:col-span-2">
+                        <Field label={uiText('image_url')} className="lg:col-span-2">
                             <input
                                 name="image_url"
                                 placeholder="https://..."
                                 className="px-3 py-2 text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Visible text" className="md:col-span-2 lg:col-span-4">
+                        <Field
+                            label={uiText('visible_text')}
+                            className="md:col-span-2 lg:col-span-4"
+                        >
                             <textarea
                                 name="content"
-                                placeholder="On-screen caption or body copy"
+                                placeholder={uiText('on_screen_caption_or_body_copy')}
                                 className="min-h-20 px-3 py-2 text-sm font-normal"
                             />
                         </Field>
                         <div className="md:col-span-2 lg:col-span-4">
-                            <SubmitButton className="btn-primary" pendingLabel="Creating...">
-                                Create custom graphic
+                            <SubmitButton className="btn-primary" pendingLabel={uiText('creating')}>
+                                {uiText('create_custom_graphic')}
                             </SubmitButton>
                         </div>
                     </form>
@@ -730,9 +746,10 @@ export default async function SlidesPage() {
                 ))}
                 {customSlides.length === 0 && archivedSlides.length === 0 ? (
                     <div className="p-4">
-                        <EmptyState title="No custom graphics">
-                            Current system plates are managed above. Custom one-offs will appear
-                            here.
+                        <EmptyState title={uiText('no_custom_graphics')}>
+                            {uiText(
+                                'current_system_plates_are_managed_above_custom_one_offs_will_appear_here',
+                            )}
                         </EmptyState>
                     </div>
                 ) : null}
@@ -754,6 +771,8 @@ function SystemTemplateCard({
     addSystemSlide: (formData: FormData) => Promise<void>;
     archiveSlide: (formData: FormData) => Promise<void>;
 }) {
+    const uiText = useUiTranslations('workspaceCopy');
+
     return (
         <div className="flex flex-col justify-between rounded-lg border border-line bg-surface p-3.5 transition-colors hover:border-line-strong">
             <div>
@@ -773,6 +792,11 @@ function SystemTemplateCard({
             <div className="mt-3.5 flex flex-wrap gap-2 border-t border-line pt-3">
                 {slide ? (
                     <>
+                        <ScheduleContentLink
+                            slideId={slide.id}
+                            ready={slide.status === 'ready'}
+                            defaultDate={isoDateInTimezone(new Date(), PLAYOUT_TIMEZONE)}
+                        />
                         <a
                             className="btn-secondary min-h-8 gap-1.5 px-2.5 text-xs"
                             href={slidePreviewHref(slide.id)}
@@ -780,7 +804,7 @@ function SystemTemplateCard({
                             rel="noreferrer"
                         >
                             <Eye size={14} aria-hidden="true" />
-                            Preview
+                            {uiText('preview')}
                         </a>
                         <form action={archiveSlide}>
                             <input type="hidden" name="slide_id" value={slide.id} />
@@ -791,7 +815,7 @@ function SystemTemplateCard({
                                 className="btn-danger min-h-8 gap-1.5 px-2.5 text-xs"
                             >
                                 <Archive size={14} aria-hidden="true" />
-                                Archive
+                                {uiText('archive')}
                             </ConfirmSubmitButton>
                         </form>
                     </>
@@ -811,10 +835,10 @@ function SystemTemplateCard({
                         <input type="hidden" name="default_duration_seconds" value="30" />
                         <SubmitButton
                             className="btn-primary min-h-8 gap-1.5 px-2.5 text-xs"
-                            pendingLabel="Creating..."
+                            pendingLabel={uiText('creating')}
                         >
                             <CirclePlus size={14} aria-hidden="true" />
-                            Create plate
+                            {uiText('create_plate')}
                         </SubmitButton>
                     </form>
                 )}
@@ -832,6 +856,8 @@ function WeatherPlateRow({
     updateWeatherPlateAction: (formData: FormData) => Promise<void>;
     archiveSlide: (formData: FormData) => Promise<void>;
 }) {
+    const uiText = useUiTranslations('workspaceCopy');
+
     const weather = weatherMetadata(slide);
 
     return (
@@ -840,7 +866,7 @@ function WeatherPlateRow({
             className="grid gap-3 border-b border-line p-4 last:border-b-0 md:grid-cols-2 lg:grid-cols-6"
         >
             <input type="hidden" name="slide_id" value={slide.id} />
-            <Field label="Plate title" className="lg:col-span-2">
+            <Field label={uiText('plate_title')} className="lg:col-span-2">
                 <input
                     name="title"
                     required
@@ -848,7 +874,7 @@ function WeatherPlateRow({
                     className="px-3 py-2 text-sm font-normal"
                 />
             </Field>
-            <Field label="City label">
+            <Field label={uiText('city_label')}>
                 <input
                     name="location_name"
                     required
@@ -856,7 +882,7 @@ function WeatherPlateRow({
                     className="px-3 py-2 text-sm font-normal"
                 />
             </Field>
-            <Field label="Lat">
+            <Field label={uiText('lat')}>
                 <input
                     name="lat"
                     required
@@ -868,7 +894,7 @@ function WeatherPlateRow({
                     className="px-3 py-2 font-technical text-sm font-normal"
                 />
             </Field>
-            <Field label="Lon">
+            <Field label={uiText('lon')}>
                 <input
                     name="lon"
                     required
@@ -880,7 +906,7 @@ function WeatherPlateRow({
                     className="px-3 py-2 font-technical text-sm font-normal"
                 />
             </Field>
-            <Field label="Duration (sec)">
+            <Field label={uiText('duration_sec')}>
                 <input
                     name="default_duration_seconds"
                     type="number"
@@ -889,18 +915,23 @@ function WeatherPlateRow({
                     className="px-3 py-2 font-technical text-sm font-normal"
                 />
             </Field>
-            <Field label="Status">
+            <Field label={uiText('status')}>
                 <select
                     name="status"
                     defaultValue={slide.status}
                     className="px-3 py-2 text-sm font-normal"
                 >
-                    <option value="ready">Ready</option>
-                    <option value="draft">Draft</option>
-                    <option value="archived">Archived</option>
+                    <option value="ready">{uiText('ready')}</option>
+                    <option value="draft">{uiText('draft')}</option>
+                    <option value="archived">{uiText('archived')}</option>
                 </select>
             </Field>
             <div className="flex flex-wrap items-end gap-2 lg:col-span-5 lg:justify-end">
+                <ScheduleContentLink
+                    slideId={slide.id}
+                    ready={slide.status === 'ready'}
+                    defaultDate={isoDateInTimezone(new Date(), PLAYOUT_TIMEZONE)}
+                />
                 <a
                     className="btn-secondary min-h-9 gap-1.5 text-xs"
                     href={slidePreviewHref(slide.id)}
@@ -908,10 +939,13 @@ function WeatherPlateRow({
                     rel="noreferrer"
                 >
                     <Eye size={14} aria-hidden="true" />
-                    Preview
+                    {uiText('preview')}
                 </a>
-                <SubmitButton className="btn-primary min-h-9 text-xs" pendingLabel="Saving...">
-                    Save
+                <SubmitButton
+                    className="btn-primary min-h-9 text-xs"
+                    pendingLabel={uiText('saving')}
+                >
+                    {uiText('save')}
                 </SubmitButton>
                 <ConfirmSubmitButton
                     title={`Archive ${slide.title}?`}
@@ -920,7 +954,7 @@ function WeatherPlateRow({
                     formAction={archiveSlide}
                     className="btn-danger min-h-9 text-xs"
                 >
-                    Archive
+                    {uiText('archive')}
                 </ConfirmSubmitButton>
             </div>
         </form>
@@ -938,6 +972,8 @@ function SlideRow({
     muted?: boolean;
     scheduled?: boolean;
 }) {
+    const uiText = useUiTranslations('workspaceCopy');
+
     const youtube = getYouTubeSlideConfig(slide);
 
     return (
@@ -957,8 +993,9 @@ function SlideRow({
                 ) : null}
                 {scheduled && !slide.templateId && !youtube ? (
                     <p className="mt-2 rounded-md border border-warn-line bg-warn-soft px-2.5 py-1 text-xs font-semibold text-warn-strong">
-                        Static custom slide is scheduled. Replace with a current template before
-                        archiving.
+                        {uiText(
+                            'static_custom_slide_is_scheduled_replace_with_a_current_template_before_archiving',
+                        )}
                     </p>
                 ) : null}
             </div>
@@ -967,6 +1004,11 @@ function SlideRow({
             </span>
             <StatusPill status={slide.status} />
             <div className="flex flex-wrap gap-2 md:justify-end">
+                <ScheduleContentLink
+                    slideId={slide.id}
+                    ready={slide.status === 'ready'}
+                    defaultDate={isoDateInTimezone(new Date(), PLAYOUT_TIMEZONE)}
+                />
                 <a
                     className="btn-secondary min-h-8 gap-1.5 px-2.5 text-xs"
                     href={slidePreviewHref(slide.id)}
@@ -974,7 +1016,7 @@ function SlideRow({
                     rel="noreferrer"
                 >
                     <Eye size={14} aria-hidden="true" />
-                    Preview
+                    {uiText('preview')}
                 </a>
                 {slide.status !== 'archived' ? (
                     <form action={archiveSlide}>
@@ -986,7 +1028,7 @@ function SlideRow({
                             className="btn-danger min-h-8 gap-1.5 px-2.5 text-xs"
                         >
                             <Archive size={14} aria-hidden="true" />
-                            Archive
+                            {uiText('archive')}
                         </ConfirmSubmitButton>
                     </form>
                 ) : null}

@@ -5,13 +5,7 @@ import { useState } from 'react';
 
 import { useToast } from '@/components/ui/toast';
 
-export function CopyUrlButton({
-    href,
-    label = 'Copy OBS URL',
-}: {
-    href: string;
-    label?: string;
-}) {
+export function CopyUrlButton({ href, label = 'Copy OBS URL' }: { href: string; label?: string }) {
     const [copied, setCopied] = useState(false);
     const { notify } = useToast();
 

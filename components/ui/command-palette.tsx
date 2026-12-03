@@ -250,7 +250,11 @@ export function CommandPalette() {
                 className="w-full max-w-lg overflow-hidden rounded-xl border border-line-strong bg-surface shadow-elevated"
             >
                 <div className="flex items-center gap-2.5 border-b border-line bg-panel-soft px-3.5 py-2.5">
-                    <Search size={16} className="shrink-0 text-accent-positive" aria-hidden="true" />
+                    <Search
+                        size={16}
+                        className="shrink-0 text-accent-positive"
+                        aria-hidden="true"
+                    />
                     <input
                         ref={inputRef}
                         value={query}

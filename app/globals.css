@@ -152,7 +152,9 @@ textarea {
     color: var(--bp-text);
 }
 
-input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):hover:not(:disabled),
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):hover:not(
+        :disabled
+    ),
 select:hover:not(:disabled),
 textarea:hover:not(:disabled) {
     border-color: rgba(148, 163, 184, 0.45);
@@ -313,7 +315,11 @@ textarea::placeholder {
 
 .admin-grid {
     background-color: var(--bp-floor);
-    background-image: radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.08) 1px, transparent 0);
+    background-image: radial-gradient(
+        circle at 1px 1px,
+        rgba(148, 163, 184, 0.08) 1px,
+        transparent 0
+    );
     background-size: 24px 24px;
 }
 

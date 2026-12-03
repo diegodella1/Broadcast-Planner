@@ -125,7 +125,10 @@ export function ConfirmDialog({
                             <AlertTriangle size={18} aria-hidden="true" />
                         </span>
                         <div>
-                            <h2 id={titleId} className="font-display text-lg font-semibold text-ink">
+                            <h2
+                                id={titleId}
+                                className="font-display text-lg font-semibold text-ink"
+                            >
                                 {title}
                             </h2>
                             <div id={descId} className="mt-1.5 text-sm leading-6 text-muted">

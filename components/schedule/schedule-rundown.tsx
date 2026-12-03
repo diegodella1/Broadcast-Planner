@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations as useUiTranslations } from 'next-intl';
 
 import { closestCenter, DndContext, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -43,6 +44,8 @@ export function RundownControls({
     onDuplicate,
     onArchive,
 }: RundownControlsProps) {
+    const uiText = useUiTranslations('workspaceCopy');
+
     const [pendingArchive, setPendingArchive] = useState<ProgramBlock | null>(null);
 
     if (!blocks.length) {
@@ -55,10 +58,10 @@ export function RundownControls({
                 <div className="flex items-center justify-between border-b border-line bg-panel-soft px-4 py-3">
                     <div>
                         <h3 className="font-display text-sm font-semibold text-ink">
-                            Rundown Controls
+                            {uiText('rundown_controls')}
                         </h3>
                         <p className="mt-0.5 text-[11px] text-muted">
-                            Drag handle to reorder or quick-edit blocks.
+                            {uiText('drag_handle_to_reorder_or_quick_edit_blocks')}
                         </p>
                     </div>
                     <span className="rounded border border-line bg-surface px-2 py-0.5 font-technical text-[11px] text-muted">
@@ -99,12 +102,12 @@ export function RundownControls({
 
             <ConfirmDialog
                 open={Boolean(pendingArchive)}
-                title="Remove block from rundown?"
+                title={uiText('remove_block_from_rundown')}
                 description={
                     pendingArchive ? (
                         <>
-                            <strong>{pendingArchive.title}</strong> will be archived and removed
-                            from this broadcast day.
+                            <strong>{pendingArchive.title}</strong>{' '}
+                            {uiText('will_be_archived_and_removed_from_this_broadcast_day')}
                         </>
                     ) : null
                 }
@@ -152,6 +155,8 @@ function CompactRundownRow({
     onDuplicate,
     onRequestArchive,
 }: CompactRundownRowProps) {
+    const uiText = useUiTranslations('workspaceCopy');
+
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
         id: block.id,
         disabled,
@@ -166,7 +171,9 @@ function CompactRundownRow({
                 selected
                     ? 'border-l-2 border-l-accent-positive bg-surface-selected-positive'
                     : 'bg-surface hover:bg-surface-high/60',
-                isDragging ? 'relative z-20 rounded-md shadow-elevated ring-1 ring-accent-positive' : '',
+                isDragging
+                    ? 'relative z-20 rounded-md shadow-elevated ring-1 ring-accent-positive'
+                    : '',
             ].join(' ')}
         >
             <div className="flex min-w-0 items-start gap-2">
@@ -175,7 +182,7 @@ function CompactRundownRow({
                     className="grid h-8 w-8 shrink-0 cursor-grab place-items-center rounded-md border border-line bg-panel-soft text-muted hover:border-line-strong hover:text-ink active:cursor-grabbing"
                     disabled={disabled}
                     aria-label={`Drag ${block.title}`}
-                    title="Drag to reorder"
+                    title={uiText('drag_to_reorder')}
                     {...attributes}
                     {...listeners}
                 >
@@ -201,20 +208,20 @@ function CompactRundownRow({
                     className="inline-flex h-7 items-center gap-1 rounded border border-line bg-panel-soft px-2 text-xs font-medium text-muted hover:border-line-strong hover:bg-surface-high hover:text-ink disabled:opacity-35"
                     disabled={disabled || !canMoveUp}
                     onClick={onMoveUp}
-                    title="Move earlier"
+                    title={uiText('move_earlier')}
                 >
                     <ArrowUp size={12} aria-hidden="true" />
-                    Up
+                    {uiText('up')}
                 </button>
                 <button
                     type="button"
                     className="inline-flex h-7 items-center gap-1 rounded border border-line bg-panel-soft px-2 text-xs font-medium text-muted hover:border-line-strong hover:bg-surface-high hover:text-ink disabled:opacity-35"
                     disabled={disabled || !canMoveDown}
                     onClick={onMoveDown}
-                    title="Move later"
+                    title={uiText('move_later')}
                 >
                     <ArrowDown size={12} aria-hidden="true" />
-                    Down
+                    {uiText('down')}
                 </button>
                 <div className="ml-auto flex items-center gap-1">
                     <button
@@ -223,7 +230,7 @@ function CompactRundownRow({
                         disabled={disabled}
                         onClick={onDuplicate}
                         aria-label={`Duplicate ${block.title}`}
-                        title="Duplicate block"
+                        title={uiText('duplicate_block')}
                     >
                         <Copy size={13} aria-hidden="true" />
                     </button>
@@ -232,7 +239,7 @@ function CompactRundownRow({
                         className="grid h-7 w-7 place-items-center rounded border border-line bg-panel-soft text-muted hover:border-line-strong hover:bg-surface-high hover:text-ink"
                         onClick={onSelect}
                         aria-label={`Edit ${block.title}`}
-                        title="Edit block"
+                        title={uiText('edit_block')}
                     >
                         <Pencil size={13} aria-hidden="true" />
                     </button>
@@ -242,7 +249,7 @@ function CompactRundownRow({
                         disabled={disabled}
                         onClick={onRequestArchive}
                         aria-label={`Remove ${block.title}`}
-                        title="Remove block"
+                        title={uiText('remove_block')}
                     >
                         <Archive size={13} aria-hidden="true" />
                     </button>

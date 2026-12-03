@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations as useUiTranslations } from 'next-intl';
 
 import { Link as LinkIcon, Plus, UploadCloud } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -12,6 +13,8 @@ export function AssetIngestDrawer({
     uploadForm: ReactNode;
     publicUrlForm: ReactNode;
 }) {
+    const uiText = useUiTranslations('workspaceCopy');
+
     const [open, setOpen] = useState(false);
     const [tab, setTab] = useState<'upload' | 'url'>('upload');
 
@@ -19,22 +22,24 @@ export function AssetIngestDrawer({
         <>
             <button type="button" className="btn-primary" onClick={() => setOpen(true)}>
                 <Plus size={15} aria-hidden="true" />
-                Ingest media
+                {uiText('ingest_media')}
             </button>
 
             <SlideOverDrawer
                 open={open}
                 onClose={() => setOpen(false)}
-                label="Ingest media"
-                eyebrow="Asset intake"
-                title="Ingest media to library"
-                subtitle="Upload local video, image or audio files, or register a public media URL for server-side verification."
+                label={uiText('ingest_media')}
+                eyebrow={uiText('asset_intake')}
+                title={uiText('ingest_media_to_library')}
+                subtitle={uiText(
+                    'upload_local_video_image_or_audio_files_or_register_a_public_media_url_for_server_sid',
+                )}
                 widthClass="max-w-xl"
             >
                 <div className="p-5">
                     <div
                         role="tablist"
-                        aria-label="Ingest source"
+                        aria-label={uiText('ingest_source')}
                         className="mb-4 grid grid-cols-2 rounded-md border border-line bg-panel-soft p-1"
                     >
                         <button
@@ -50,7 +55,7 @@ export function AssetIngestDrawer({
                             ].join(' ')}
                         >
                             <UploadCloud size={15} aria-hidden="true" />
-                            Upload file
+                            {uiText('upload_file')}
                         </button>
                         <button
                             type="button"
@@ -65,7 +70,7 @@ export function AssetIngestDrawer({
                             ].join(' ')}
                         >
                             <LinkIcon size={15} aria-hidden="true" />
-                            Public URL
+                            {uiText('public_url')}
                         </button>
                     </div>
 

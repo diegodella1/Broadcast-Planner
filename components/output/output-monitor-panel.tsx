@@ -52,9 +52,17 @@ export function OutputMonitorPanel({ initial }: { initial: MonitorPayload }) {
 
     useEffect(() => {
         let cancelled = false;
+        let timer: ReturnType<typeof setTimeout>;
+        let controller: AbortController | null = null;
         const refresh = async () => {
+            controller = new AbortController();
+            const timeout = setTimeout(() => controller?.abort(), 10000);
+
             try {
-                const response = await fetch('/api/output/monitor', { cache: 'no-store' });
+                const response = await fetch('/api/output/monitor', {
+                    cache: 'no-store',
+                    signal: controller.signal,
+                });
 
                 if (!response.ok) {
                     throw new Error(`Monitor returned ${response.status}`);
@@ -75,16 +83,22 @@ export function OutputMonitorPanel({ initial }: { initial: MonitorPayload }) {
                             : 'Monitor refresh failed',
                     );
                 }
+            } finally {
+                clearTimeout(timeout);
+
+                if (!cancelled) {
+                    timer = setTimeout(refresh, 2000);
+                }
             }
         };
-        const timer = window.setInterval(refresh, 2000);
         void refresh();
 
         return () => {
             cancelled = true;
-            window.clearInterval(timer);
+            clearTimeout(timer);
+            controller?.abort();
         };
-    }, [payload.asset?.id]);
+    }, []);
 
     const clockSkew = Math.abs(clientSeconds - payload.serverSeconds);
     const elapsed = payload.block?.elapsedInBlock ?? 0;
@@ -113,7 +127,7 @@ export function OutputMonitorPanel({ initial }: { initial: MonitorPayload }) {
                                     isOnAir ? 'animate-pulse bg-white' : 'bg-success',
                                 ].join(' ')}
                             />
-                            {isOnAir ? 'PGM OUT' : 'OUTPUT STANDBY'}
+                            {isOnAir ? 'SCHEDULE ACTIVE' : 'SCHEDULE STANDBY'}
                         </span>
                         {error ? (
                             <span className="font-technical text-[10px] text-danger-strong">
@@ -158,7 +172,11 @@ export function OutputMonitorPanel({ initial }: { initial: MonitorPayload }) {
 
                 <div className="h-1.5 bg-panel-soft">
                     <div
-                        className={isOnAir ? 'h-full bg-danger transition-all' : 'h-full bg-accent-positive'}
+                        className={
+                            isOnAir
+                                ? 'h-full bg-danger transition-all'
+                                : 'h-full bg-accent-positive'
+                        }
                         style={{ width: `${progress}%` }}
                     />
                 </div>
@@ -259,7 +277,9 @@ function MetricLine({
     return (
         <div className="flex items-baseline justify-between gap-3">
             <dt className="shrink-0 text-xs text-muted">{label}</dt>
-            <dd className={`min-w-0 truncate text-right font-technical text-xs font-medium ${valueClass}`}>
+            <dd
+                className={`min-w-0 truncate text-right font-technical text-xs font-medium ${valueClass}`}
+            >
                 {value}
             </dd>
         </div>

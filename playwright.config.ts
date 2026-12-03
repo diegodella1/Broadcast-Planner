@@ -27,6 +27,9 @@ export default defineConfig({
         baseURL: e2eBaseURL,
         screenshot: 'only-on-failure',
         trace: 'retain-on-failure',
+        ...(process.env.E2E_CHROMIUM_PATH
+            ? { launchOptions: { executablePath: process.env.E2E_CHROMIUM_PATH } }
+            : {}),
     },
     ...webServer,
     reporter: [['list']],

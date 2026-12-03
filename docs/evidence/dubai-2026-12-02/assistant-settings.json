@@ -1,27 +1,27 @@
 {
-  "adminSaveReloadRemove": "passed for both channels",
-  "tokensReturned": false,
-  "operatorReadWrite": "denied",
-  "publicRuntime": "denied",
-  "finalChannels": [
-    {
-      "channel": "telegram",
-      "revision": "d704842c-0b68-4af7-a2a6-8bc7e6028bd8",
-      "enabled": false,
-      "chat": "",
-      "users": [],
-      "team": "",
-      "configured": false
-    },
-    {
-      "channel": "slack",
-      "revision": "b38d1210-c734-44eb-b6b5-333b5cd0ab15",
-      "enabled": false,
-      "chat": "",
-      "users": [],
-      "team": "",
-      "configured": false
-    }
-  ],
-  "externalMessagesSent": 0
+    "adminSaveReloadRemove": "passed for both channels",
+    "tokensReturned": false,
+    "operatorReadWrite": "denied",
+    "publicRuntime": "denied",
+    "finalChannels": [
+        {
+            "channel": "telegram",
+            "revision": "d704842c-0b68-4af7-a2a6-8bc7e6028bd8",
+            "enabled": false,
+            "chat": "",
+            "users": [],
+            "team": "",
+            "configured": false
+        },
+        {
+            "channel": "slack",
+            "revision": "b38d1210-c734-44eb-b6b5-333b5cd0ab15",
+            "enabled": false,
+            "chat": "",
+            "users": [],
+            "team": "",
+            "configured": false
+        }
+    ],
+    "externalMessagesSent": 0
 }

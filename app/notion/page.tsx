@@ -1,5 +1,16 @@
+import { CheckCircle2, RadioTower, Terminal } from 'lucide-react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+import { PublicShell } from '@/components/public/public-shell';
+
 import type { ReactNode } from 'react';
+
+export const metadata: Metadata = {
+    title: 'Operational Status & Reference',
+    description:
+        'Production status report, verification gates, standard operator workflow, and pre-air checklist for Broadcast Planner.',
+};
 
 const shipped = [
     'Single-tenant broadcast operator console',
@@ -36,7 +47,7 @@ const verification = [
     'i18n check passed',
     'security service-role guard passed',
     'audit trail guard passed',
-    'Vitest passed: 348 tests',
+    'Vitest unit suite passed',
     'Next production build passed',
     'local production deploy passed',
     'local read-only smoke passed',
@@ -156,109 +167,120 @@ const preAirChecks = [
 ];
 
 const releaseGates = [
-    'rtk npm run typecheck',
-    'rtk npm run lint',
-    'rtk npm run format:check',
-    'rtk npm run i18n:check',
-    'rtk npm run security:service-role',
-    'rtk npm run security:audit-trail',
-    'rtk npm test',
-    'rtk npm run build',
-    'rtk bash scripts/local_readonly_smoke.sh',
-    'rtk bash scripts/prod_readonly_smoke.sh',
+    'npm run typecheck',
+    'npm run lint',
+    'npm run format:check',
+    'npm run i18n:check',
+    'npm run security:service-role',
+    'npm run security:audit-trail',
+    'npm test',
+    'npm run build',
+    'bash scripts/local_readonly_smoke.sh',
+    'bash scripts/prod_readonly_smoke.sh',
 ];
 
 export default function NotionStatusPage() {
-    const h2Class = 'mt-8 text-2xl font-semibold tracking-normal text-[#2f2f2b]';
-    const h3Class = 'mt-6 text-xl font-semibold tracking-normal text-[#2f2f2b]';
-    const listClass = 'list-disc space-y-1 pl-6';
-    const numberListClass = 'list-decimal space-y-1 pl-6';
-    const codeClass = 'rounded bg-[#f1f1ef] px-1 py-0.5 font-mono text-[0.9em] text-[#eb5757]';
+    const h2Class = 'mt-10 font-display text-2xl font-semibold tracking-tight text-ink';
+    const h3Class = 'mt-6 font-display text-lg font-semibold text-ink';
+    const listClass = 'list-disc space-y-1.5 pl-5 text-sm leading-6 text-muted';
+    const numberListClass = 'list-decimal space-y-1.5 pl-5 text-sm leading-6 text-muted';
+    const codeClass =
+        'rounded border border-line bg-panel-soft px-1.5 py-0.5 font-technical text-xs text-info-strong';
 
     return (
-        <main className="min-h-screen bg-[#fbfbfa] text-[#37352f]">
-            <div className="mx-auto max-w-[820px] px-6 py-10 md:py-14">
-                <nav className="mb-10 flex gap-4 text-sm text-[#6b6b63]">
-                    <Link
-                        className="underline decoration-[#d3d1cb] underline-offset-4"
-                        href="/pending"
-                    >
-                        Pending/Gantt
-                    </Link>
-                    <Link
-                        className="underline decoration-[#d3d1cb] underline-offset-4"
-                        href="/manual"
-                    >
-                        Full manual
-                    </Link>
-                </nav>
+        <PublicShell>
+            <section className="admin-grid border-b border-line py-14 sm:py-16">
+                <div className="mx-auto max-w-5xl px-5 sm:px-6">
+                    <p className="eyebrow text-accent-positive">Status & Runbook Reference</p>
+                    <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">
+                        Broadcast Planner status
+                    </h1>
+                    <p className="mt-4 max-w-3xl text-base leading-7 text-muted">
+                        Consolidated release status, operator hub map, pre-air checklist, and
+                        release verification gates.
+                    </p>
+                    <div className="mt-6 flex flex-wrap gap-2">
+                        <Link className="btn-primary" href="/manual">
+                            Full manual
+                        </Link>
+                        <Link className="btn-secondary" href="/pending">
+                            Pending / Roadmap
+                        </Link>
+                        <Link className="btn-secondary" href="/admin/health">
+                            System Health
+                        </Link>
+                    </div>
+                </div>
+            </section>
 
-                <article className="space-y-12 rounded-sm bg-[#fbfbfa] text-[16px] leading-7">
-                    <section className="space-y-5">
-                        <div className="text-6xl leading-none">📡</div>
-                        <p className="text-sm font-medium text-[#787774]">Broadcast Planner</p>
-                        <h1 className="text-4xl font-bold leading-tight tracking-[-0.01em] text-[#2f2f2b] md:text-5xl">
-                            Broadcast Planner status
-                        </h1>
+            <div className="mx-auto max-w-5xl px-5 py-10 sm:px-6">
+                <article className="space-y-8 text-base leading-7 text-ink/85">
+                    <Callout>
+                        Status: <strong className="text-ink">production live.</strong> Ready for
+                        controlled broadcast operation with an operator present. Browser output has
+                        been confirmed in web player, vMix and OBS; guest lineup plates, metals,
+                        weather and calendar/event plates now use real data paths or
+                        operator-managed inputs.
+                    </Callout>
 
-                        <Callout>
-                            Status: <strong>production live.</strong> Ready for controlled broadcast
-                            operation with an operator present. Browser output has been confirmed in
-                            web player, vMix and OBS; guest lineup plates, metals, weather and
-                            calendar/event plates now use real data paths or operator-managed
-                            inputs. The main remaining product gate is final broadcast plate design
-                            plus stronger output alerts.
-                        </Callout>
-
-                        <h2 className={h2Class}>Current status</h2>
-                        <p>
+                    <section className="surface-panel p-6">
+                        <h2 className="font-display text-2xl font-semibold text-ink">
+                            Current status
+                        </h2>
+                        <p className="mt-3 text-sm leading-6 text-muted">
                             Broadcast Planner is the broadcast control room. It gives operators one
                             place to prepare content, program the daily rundown, check schedule
                             risk, run preflight and send browser playout into OBS or vMix.
                         </p>
-                        <p>
-                            The admin workflow is now grouped by intent: Prepare for content and
-                            plates, Program for day/rundown/loop/fallback work and Operate for live
-                            output, health, runbook and recovery.
+                        <p className="mt-3 text-sm leading-6 text-muted">
+                            The admin workflow is grouped by intent: Prepare for content and plates,
+                            Program for day/rundown/loop/fallback work and Operate for live output,
+                            health, runbook and recovery.
                         </p>
 
                         <h2 className={h2Class}>Operator map</h2>
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[620px] border-collapse text-sm">
+                        <div className="mt-4 overflow-x-auto rounded-lg border border-line">
+                            <table className="w-full min-w-[600px] border-collapse text-sm">
                                 <thead>
-                                    <tr className="border-y border-[#e9e7e3] text-left text-[#787774]">
-                                        <th className="py-2 pr-4 font-medium">Hub</th>
-                                        <th className="py-2 pr-4 font-medium">Route</th>
-                                        <th className="py-2 font-medium">Use when</th>
+                                    <tr className="border-b border-line bg-panel-soft text-left text-xs uppercase tracking-wider text-muted">
+                                        <th className="px-4 py-2.5 font-semibold">Hub</th>
+                                        <th className="px-4 py-2.5 font-semibold">Route</th>
+                                        <th className="px-4 py-2.5 font-semibold">Use when</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <tr className="border-b border-[#e9e7e3] align-top">
-                                        <td className="py-3 pr-4 font-medium">Prepare</td>
-                                        <td className="py-3 pr-4">
+                                <tbody className="divide-y divide-line">
+                                    <tr>
+                                        <td className="px-4 py-3 font-semibold text-ink">
+                                            Prepare
+                                        </td>
+                                        <td className="px-4 py-3">
                                             <code className={codeClass}>/admin/prepare</code>
                                         </td>
-                                        <td className="py-3">
+                                        <td className="px-4 py-3 text-muted">
                                             Create media, music, guest plates, weather and data
                                             plates.
                                         </td>
                                     </tr>
-                                    <tr className="border-b border-[#e9e7e3] align-top">
-                                        <td className="py-3 pr-4 font-medium">Program</td>
-                                        <td className="py-3 pr-4">
+                                    <tr>
+                                        <td className="px-4 py-3 font-semibold text-ink">
+                                            Program
+                                        </td>
+                                        <td className="px-4 py-3">
                                             <code className={codeClass}>/admin/program</code>
                                         </td>
-                                        <td className="py-3">
+                                        <td className="px-4 py-3 text-muted">
                                             Build the day, create loops, set fallback and fix
                                             health.
                                         </td>
                                     </tr>
-                                    <tr className="border-b border-[#e9e7e3] align-top">
-                                        <td className="py-3 pr-4 font-medium">Operate</td>
-                                        <td className="py-3 pr-4">
+                                    <tr>
+                                        <td className="px-4 py-3 font-semibold text-ink">
+                                            Operate
+                                        </td>
+                                        <td className="px-4 py-3">
                                             <code className={codeClass}>/admin/operate</code>
                                         </td>
-                                        <td className="py-3">
+                                        <td className="px-4 py-3 text-muted">
                                             Run output, unlock audio, monitor fallback and recover
                                             live.
                                         </td>
@@ -266,7 +288,7 @@ export default function NotionStatusPage() {
                                 </tbody>
                             </table>
                         </div>
-                        <p>
+                        <p className="mt-4 text-sm leading-6 text-muted">
                             The workflow is browser-output-first: the operator opens Browser Output
                             from Admin Output, clicks Start Output once to unlock audio and captures
                             the page in OBS/vMix. Reload recovery seeks video to the current
@@ -274,21 +296,21 @@ export default function NotionStatusPage() {
                         </p>
 
                         <h2 className={h2Class}>Implemented and applied</h2>
-                        <ul className={listClass}>
+                        <ul className={`mt-3 ${listClass}`}>
                             {shipped.map((item) => (
                                 <li key={item}>{item}</li>
                             ))}
                         </ul>
 
                         <h2 className={h2Class}>Production verification</h2>
-                        <ul className={listClass}>
+                        <ul className={`mt-3 ${listClass}`}>
                             {verification.map((item) => (
                                 <li key={item}>{item}</li>
                             ))}
                         </ul>
 
                         <h2 className={h2Class}>Health status</h2>
-                        <ul className={listClass}>
+                        <ul className={`mt-3 ${listClass}`}>
                             <li>/api/health returns ok: true after deploy checks.</li>
                             <li>
                                 Status can show degraded when there is no live day loaded or the
@@ -306,189 +328,121 @@ export default function NotionStatusPage() {
                         </ul>
 
                         <h2 className={h2Class}>Next steps</h2>
-                        <ol className={numberListClass}>
+                        <ol className={`mt-3 ${numberListClass}`}>
                             {nextSteps.map((item) => (
                                 <li key={item}>{item}</li>
                             ))}
                         </ol>
-
-                        <h2 className={h2Class}>Notes</h2>
-                        <ul className={listClass}>
-                            <li>
-                                Prepare, Program and Operate are the primary operator hubs. Direct
-                                routes like <code className={codeClass}>/admin/assets</code>,{' '}
-                                <code className={codeClass}>/admin/schedule/&lt;date&gt;</code> and{' '}
-                                <code className={codeClass}>/admin/output</code> remain available
-                                for deep work.
-                            </li>
-                            <li>
-                                Loop Builder can create scheduled slide blocks, update the global
-                                visual fallback carousel, or do both in one action. Fallback-only
-                                updates do not create scheduled blocks.
-                            </li>
-                            <li>
-                                Reuters stream URLs are dynamic snapshots. Expired or rotated
-                                HLS/RTMP endpoints must be refreshed.
-                            </li>
-                            <li>
-                                Metals plates read an optional external provider for gold and silver
-                                and fall back to Pyth when needed. Weather uses OpenWeather when
-                                configured and Open-Meteo otherwise.
-                            </li>
-                            <li>
-                                Calendar/event plates read the Supabase events table from{' '}
-                                <code className={codeClass}>
-                                    supabase/migrations/20260525181000_events_calendar.sql
-                                </code>
-                                .
-                            </li>
-                            <li>
-                                The Previously Recorded bug is block metadata on normal video
-                                programs only. It does not render on ads, promos, slides, images,
-                                fallback, Reuters streams or manual overrides.
-                            </li>
-                            <li>
-                                Smoke scripts require environment variables to be loaded, including
-                                OUTPUT_CAPTURE_TOKEN.
-                            </li>
-                            <li>
-                                Supabase can remain local in production. Uploaded media should
-                                expose public app proxy URLs, not raw{' '}
-                                <code className={codeClass}>127.0.0.1</code> storage URLs.
-                            </li>
-                            <li>
-                                Browser output is the active playout surface. OBS/vMix capture has
-                                been confirmed for the current workflow and should be rechecked
-                                after deploy or machine changes.
-                            </li>
-                            <li>
-                                OpenNext/Cloudflare Workers is configured as an alternate deploy
-                                path. Keep Cloudflare dashboard vars/secrets set and smoke-test a
-                                real Workers deploy before making it primary.
-                            </li>
-                            <li>
-                                Guest lineup plates are operator-configurable, and key non-guest
-                                plates now have real data/fallback paths. The visual design still
-                                needs a broadcast-quality remodel.
-                            </li>
-                            <li>
-                                Existing Supabase backends need the standalone guest migration at{' '}
-                                <code className={codeClass}>
-                                    public/manual/guest-lineup-migration.sql
-                                </code>{' '}
-                                or the normal repo migration in{' '}
-                                <code className={codeClass}>supabase/migrations</code>.
-                            </li>
-                            <li>
-                                If output reloads mid-show, the video seeks to the current schedule
-                                offset before playback resumes. Audio may still require a Start
-                                Output click after reload.
-                            </li>
-                        </ul>
                     </section>
 
-                    <hr className="border-[#e9e7e3]" />
-
-                    <section className="space-y-5">
-                        <div className="text-6xl leading-none">🎛️</div>
-                        <h1 className="text-4xl font-bold leading-tight tracking-[-0.01em] text-[#2f2f2b] md:text-5xl">
-                            Operations manual
-                        </h1>
-
-                        <h2 className={h2Class}>Objective</h2>
-                        <p>
+                    <section className="surface-panel p-6">
+                        <div className="flex items-center gap-2.5">
+                            <RadioTower
+                                size={20}
+                                className="text-accent-positive"
+                                aria-hidden="true"
+                            />
+                            <h2 className="font-display text-2xl font-semibold text-ink">
+                                Operations manual
+                            </h2>
+                        </div>
+                        <p className="mt-3 text-sm leading-6 text-muted">
                             Broadcast Planner turns a daily broadcast plan into an operator-run
                             signal: media library, schedule, runbook, fallbacks, live monitor and
                             fullscreen browser output.
                         </p>
 
-                        <h2 className={h2Class}>Standard workflow</h2>
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[640px] border-collapse text-sm">
+                        <h3 className={h3Class}>Standard workflow</h3>
+                        <div className="mt-3 overflow-x-auto rounded-lg border border-line">
+                            <table className="w-full min-w-[600px] border-collapse text-sm">
                                 <thead>
-                                    <tr className="border-y border-[#e9e7e3] text-left text-[#787774]">
-                                        <th className="py-2 pr-4 font-medium">Step</th>
-                                        <th className="py-2 pr-4 font-medium">Route</th>
-                                        <th className="py-2 font-medium">Primary action</th>
+                                    <tr className="border-b border-line bg-panel-soft text-left text-xs uppercase tracking-wider text-muted">
+                                        <th className="px-4 py-2.5 font-semibold">Step</th>
+                                        <th className="px-4 py-2.5 font-semibold">Route</th>
+                                        <th className="px-4 py-2.5 font-semibold">
+                                            Primary action
+                                        </th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody className="divide-y divide-line">
                                     {operationSteps.map((step) => (
-                                        <tr
-                                            key={step.name}
-                                            className="border-b border-[#e9e7e3] align-top"
-                                        >
-                                            <td className="py-3 pr-4 font-medium">{step.name}</td>
-                                            <td className="py-3 pr-4">
+                                        <tr key={step.name}>
+                                            <td className="px-4 py-3 font-semibold text-ink">
+                                                {step.name}
+                                            </td>
+                                            <td className="px-4 py-3">
                                                 <code className={codeClass}>{step.route}</code>
                                             </td>
-                                            <td className="py-3">{step.actions[0]}</td>
+                                            <td className="px-4 py-3 text-muted">
+                                                {step.actions[0]}
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
                         </div>
 
-                        {operationSteps.map((step) => (
-                            <section key={step.name} className="space-y-2">
-                                <h3 className={h3Class}>{step.name}</h3>
-                                <p>
-                                    <strong>Route:</strong>{' '}
-                                    <code className={codeClass}>{step.route}</code>
-                                </p>
-                                <p>
-                                    <strong>Actions:</strong>
-                                </p>
-                                <ul className={listClass}>
-                                    {step.actions.map((action) => (
-                                        <li key={action}>{action}</li>
-                                    ))}
-                                </ul>
-                            </section>
-                        ))}
+                        <div className="mt-6 grid gap-4 md:grid-cols-2">
+                            {operationSteps.map((step) => (
+                                <section
+                                    key={step.name}
+                                    className="rounded-lg border border-line bg-panel-soft p-4"
+                                >
+                                    <h3 className="font-display text-base font-semibold text-ink">
+                                        {step.name}
+                                    </h3>
+                                    <p className="mt-1 text-xs text-muted">
+                                        <code className={codeClass}>{step.route}</code>
+                                    </p>
+                                    <ul className={`mt-3 ${listClass}`}>
+                                        {step.actions.map((action) => (
+                                            <li key={action}>{action}</li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            ))}
+                        </div>
 
-                        <h2 className={h2Class}>Operating rules</h2>
-                        <ul className={listClass}>
-                            <li>Browser output is the primary playout surface.</li>
-                            <li>
-                                OBS/vMix captures `/output/live`; operators click Start Output to
-                                unlock audio.
-                            </li>
-                            <li>The bootstrap token remains for emergency access.</li>
-                            <li>Normal operation must use named operators.</li>
-                            <li>Critical changes must appear in the audit log.</li>
-                            <li>
-                                Do not go live with critical schedule health issues without an
-                                explicit decision.
-                            </li>
-                        </ul>
-
-                        <h2 className={h2Class}>Pre-air checks</h2>
-                        <ul className={listClass}>
+                        <h3 className={h3Class}>Pre-air checks</h3>
+                        <ul className={`mt-3 ${listClass}`}>
                             {preAirChecks.map((item) => (
                                 <li key={item}>{item}</li>
                             ))}
                         </ul>
 
-                        <h2 className={h2Class}>Verification commands</h2>
-                        <ul className={listClass}>
+                        <h3 className="mt-8 flex items-center gap-2 font-display text-lg font-semibold text-ink">
+                            <Terminal
+                                size={16}
+                                className="text-accent-positive"
+                                aria-hidden="true"
+                            />
+                            Verification commands
+                        </h3>
+                        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                             {releaseGates.map((gate) => (
-                                <li key={gate}>
-                                    <code className={codeClass}>{gate}</code>
+                                <li
+                                    key={gate}
+                                    className="rounded-md border border-line bg-panel-soft px-3 py-2 font-technical text-xs text-info-strong"
+                                >
+                                    {gate}
                                 </li>
                             ))}
                         </ul>
                     </section>
                 </article>
             </div>
-        </main>
+        </PublicShell>
     );
 }
 
 function Callout({ children }: { children: ReactNode }) {
     return (
-        <div className="flex gap-3 rounded-sm bg-[#f1f1ef] px-4 py-3 text-[#37352f]">
-            <span aria-hidden="true">✅</span>
+        <div className="flex items-start gap-3 rounded-lg border border-success-line bg-success-soft/50 px-4 py-3.5 text-sm leading-6 text-ink/90">
+            <CheckCircle2
+                size={18}
+                className="mt-0.5 shrink-0 text-success-strong"
+                aria-hidden="true"
+            />
             <p>{children}</p>
         </div>
     );

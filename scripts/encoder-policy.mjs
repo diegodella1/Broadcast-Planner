@@ -61,10 +61,9 @@ export function ffmpegCaptureArgs(destination, display, sink) {
         '48000',
         '-ac',
         '2',
-        '-tls_verify',
-        '1',
-        '-ca_file',
-        '/etc/ssl/certs/ca-certificates.crt',
+        ...(destination.startsWith('rtmps:')
+            ? ['-tls_verify', '1', '-ca_file', '/etc/ssl/certs/ca-certificates.crt']
+            : []),
         '-f',
         'flv',
         '-flvflags',

@@ -1,3 +1,7 @@
+import { ScheduleContentLink } from '@/components/admin/schedule-content-link';
+import { isoDateInTimezone, PLAYOUT_TIMEZONE } from '@/lib/helpers/time';
+import { getTranslations as getUiTranslations } from 'next-intl/server';
+import { useTranslations as useUiTranslations } from 'next-intl';
 import { ChevronDown, Eye, Plus, UserPlus } from 'lucide-react';
 
 import { AdminShell } from '@/components/admin/admin-shell';
@@ -7,7 +11,7 @@ import { CsrfRefreshingForm } from '@/components/forms/csrf-refreshing-form';
 import { SubmitButton } from '@/components/forms/submit-button';
 import { MediaFilePicker } from '@/components/media/media-file-picker';
 import { EmptyState, Field, FormHeader, MetricTile } from '@/components/ui';
-import { StatusPill } from '@/components/ui/status-pill';
+import { StatusPill } from '@/components/ui/localized-status-pill';
 import { getGuests, getSlides } from '@/lib/data';
 import { slidePreviewHref } from '@/lib/helpers/slide-preview';
 import {
@@ -26,6 +30,8 @@ export const dynamic = 'force-dynamic';
 const CATEGORIES = ['bitcoin', 'macro', 'markets', 'policy', 'technology', 'culture'];
 
 export default async function GuestsPage() {
+    const uiText = await getUiTranslations('workspaceCopy');
+
     const [guests, slides] = await Promise.all([getGuests(), getSlides()]);
     const guestPlates = slides.filter((slide) => slide.templateId === 'guest-lineup');
 
@@ -94,26 +100,26 @@ export default async function GuestsPage() {
 
     return (
         <AdminShell
-            title="Guests"
-            description="Editorial guest records and reusable Guest Lineup plates for on-air rotation."
+            title={uiText('guests')}
+            description={uiText('editorial_guest_records_and_reusable_guest_lineup_plates_for_on_air_rotation')}
         >
             <section className="mb-5 grid gap-3 md:grid-cols-3">
                 <MetricTile
-                    label="Ready guests"
+                    label={uiText('ready_guests')}
                     value={String(readyGuests.length)}
-                    detail="Eligible for lineup plates"
+                    detail={uiText('eligible_for_lineup_plates')}
                     tone="ok"
                 />
                 <MetricTile
-                    label="Total records"
+                    label={uiText('total_records')}
                     value={String(guests.length)}
                     detail={`${guestPlates.length} lineup plate${guestPlates.length === 1 ? '' : 's'}`}
                     tone="info"
                 />
                 <MetricTile
-                    label="Plate rotation"
+                    label={uiText('plate_rotation')}
                     value="9s"
-                    detail="Per guest card on air"
+                    detail={uiText('per_guest_card_on_air')}
                 />
             </section>
 
@@ -121,16 +127,15 @@ export default async function GuestsPage() {
             <section className="surface-panel mb-5 overflow-hidden">
                 <div className="border-b border-line bg-panel-soft p-4">
                     <FormHeader
-                        title="Guest Lineup plates"
-                        detail="Create individual Guest Lineup plates. Each plate preserves its own selected guests and order."
+                        title={uiText('guest_lineup_plates')}
+                        detail={uiText('create_individual_guest_lineup_plates_each_plate_preserves_its_own_selected_guests_an')}
                     />
                 </div>
                 <details className="group border-b border-line" open={guestPlates.length === 0}>
                     <summary className="flex cursor-pointer list-none items-center justify-between bg-surface px-4 py-3 text-sm font-semibold text-accent-positive hover:bg-surface-high marker:hidden">
                         <span className="inline-flex items-center gap-2">
                             <Plus size={15} aria-hidden="true" />
-                            New guest plate
-                        </span>
+                            {uiText('new_guest_plate')}</span>
                         <ChevronDown
                             size={15}
                             aria-hidden="true"
@@ -141,15 +146,15 @@ export default async function GuestsPage() {
                         action={addPlate}
                         className="grid gap-3 border-t border-line bg-panel-soft p-4 lg:grid-cols-[1fr_140px_140px]"
                     >
-                        <Field label="Plate title">
+                        <Field label={uiText('plate_title')}>
                             <input
                                 name="title"
                                 required
-                                placeholder="Morning Show Lineup"
+                                placeholder={uiText('morning_show_lineup')}
                                 className="px-3 py-2 text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Duration (sec)">
+                        <Field label={uiText('duration_sec')}>
                             <input
                                 name="default_duration_seconds"
                                 type="number"
@@ -158,21 +163,20 @@ export default async function GuestsPage() {
                                 className="px-3 py-2 font-technical text-sm font-normal"
                             />
                         </Field>
-                        <Field label="Status">
+                        <Field label={uiText('status')}>
                             <select
                                 name="status"
                                 defaultValue="ready"
                                 className="px-3 py-2 text-sm font-normal"
                             >
-                                <option value="ready">Ready</option>
-                                <option value="draft">Draft</option>
+                                <option value="ready">{uiText('ready')}</option>
+                                <option value="draft">{uiText('draft')}</option>
                             </select>
                         </Field>
                         <GuestCheckboxes guests={readyGuests} />
                         <div className="lg:col-span-3">
-                            <SubmitButton className="btn-primary" pendingLabel="Creating plate...">
-                                Create guest plate
-                            </SubmitButton>
+                            <SubmitButton className="btn-primary" pendingLabel={uiText('creating_plate')}>
+                                {uiText('create_guest_plate')}</SubmitButton>
                         </div>
                     </form>
                 </details>
@@ -187,7 +191,7 @@ export default async function GuestsPage() {
                                 className="grid gap-3 lg:grid-cols-[1fr_140px_140px_auto]"
                             >
                                 <input type="hidden" name="slide_id" value={plate.id} />
-                                <Field label="Plate title">
+                                <Field label={uiText('plate_title')}>
                                     <input
                                         name="title"
                                         required
@@ -195,7 +199,7 @@ export default async function GuestsPage() {
                                         className="px-3 py-2 text-sm font-normal"
                                     />
                                 </Field>
-                                <Field label="Duration (sec)">
+                                <Field label={uiText('duration_sec')}>
                                     <input
                                         name="default_duration_seconds"
                                         type="number"
@@ -204,36 +208,35 @@ export default async function GuestsPage() {
                                         className="px-3 py-2 font-technical text-sm font-normal"
                                     />
                                 </Field>
-                                <Field label="Status">
+                                <Field label={uiText('status')}>
                                     <select
                                         name="status"
                                         defaultValue={plate.status}
                                         className="px-3 py-2 text-sm font-normal"
                                     >
-                                        <option value="ready">Ready</option>
-                                        <option value="draft">Draft</option>
-                                        <option value="archived">Archived</option>
+                                        <option value="ready">{uiText('ready')}</option>
+                                        <option value="draft">{uiText('draft')}</option>
+                                        <option value="archived">{uiText('archived')}</option>
                                     </select>
                                 </Field>
                                 <div className="flex items-end">
-                                    <a
+                                    <ScheduleContentLink slideId={plate.id} ready={plate.status === 'ready'} defaultDate={isoDateInTimezone(new Date(), PLAYOUT_TIMEZONE)} />
+<a
                                         className="btn-secondary w-full justify-center gap-1.5"
                                         href={slidePreviewHref(plate.id)}
                                         target="_blank"
                                         rel="noreferrer"
                                     >
                                         <Eye size={14} aria-hidden="true" />
-                                        Preview
-                                    </a>
+                                        {uiText('preview')}</a>
                                 </div>
                                 <GuestCheckboxes
                                     guests={selectableGuests}
                                     selectedIds={selectedIds}
                                 />
                                 <div className="flex flex-wrap gap-2 lg:col-span-4">
-                                    <SubmitButton className="btn-primary" pendingLabel="Saving...">
-                                        Save plate
-                                    </SubmitButton>
+                                    <SubmitButton className="btn-primary" pendingLabel={uiText('saving')}>
+                                        {uiText('save_plate')}</SubmitButton>
                                     <ConfirmSubmitButton
                                         title={`Archive ${plate.title}?`}
                                         message="Archive this Guest Lineup plate? It will be hidden from normal scheduling."
@@ -241,8 +244,7 @@ export default async function GuestsPage() {
                                         formAction={removePlate}
                                         className="btn-danger"
                                     >
-                                        Archive
-                                    </ConfirmSubmitButton>
+                                        {uiText('archive')}</ConfirmSubmitButton>
                                 </div>
                             </form>
                         </div>
@@ -250,10 +252,8 @@ export default async function GuestsPage() {
                 })}
                 {guestPlates.length === 0 ? (
                     <div className="p-4">
-                        <EmptyState title="No guest plates yet">
-                            Create one plate per lineup above, then schedule it like any other
-                            graphic.
-                        </EmptyState>
+                        <EmptyState title={uiText('no_guest_plates_yet')}>
+                            {uiText('create_one_plate_per_lineup_above_then_schedule_it_like_any_other_graphic')}</EmptyState>
                     </div>
                 ) : null}
             </section>
@@ -262,16 +262,15 @@ export default async function GuestsPage() {
             <section className="surface-panel overflow-hidden">
                 <div className="border-b border-line bg-panel-soft p-4">
                     <FormHeader
-                        title="Guest directory"
-                        detail="Guests marked Ready appear in lineup pickers. Drafts stay out of playout."
+                        title={uiText('guest_directory')}
+                        detail={uiText('guests_marked_ready_appear_in_lineup_pickers_drafts_stay_out_of_playout')}
                     />
                 </div>
                 <details className="group border-b border-line" open={guests.length === 0}>
                     <summary className="flex cursor-pointer list-none items-center justify-between bg-surface px-4 py-3 text-sm font-semibold text-accent-positive hover:bg-surface-high marker:hidden">
                         <span className="inline-flex items-center gap-2">
                             <UserPlus size={15} aria-hidden="true" />
-                            Add new guest
-                        </span>
+                            {uiText('add_new_guest')}</span>
                         <ChevronDown
                             size={15}
                             aria-hidden="true"
@@ -284,9 +283,8 @@ export default async function GuestsPage() {
                     >
                         <GuestFields />
                         <div className="lg:col-span-4">
-                            <SubmitButton className="btn-primary" pendingLabel="Adding guest...">
-                                Add guest
-                            </SubmitButton>
+                            <SubmitButton className="btn-primary" pendingLabel={uiText('adding_guest')}>
+                                {uiText('add_guest')}</SubmitButton>
                         </div>
                     </form>
                 </details>
@@ -321,8 +319,7 @@ export default async function GuestsPage() {
                             </div>
                             <StatusPill status={guest.status} />
                             <span className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink group-open:bg-surface-selected-positive group-open:text-info-strong">
-                                Edit
-                                <ChevronDown
+                                {uiText('edit')}<ChevronDown
                                     size={13}
                                     aria-hidden="true"
                                     className="transition-transform group-open:rotate-180"
@@ -334,9 +331,8 @@ export default async function GuestsPage() {
                                 <input type="hidden" name="id" value={guest.id} />
                                 <GuestFields guest={guest} />
                                 <div className="flex flex-wrap gap-2 lg:col-span-4">
-                                    <SubmitButton className="btn-primary" pendingLabel="Saving...">
-                                        Save guest
-                                    </SubmitButton>
+                                    <SubmitButton className="btn-primary" pendingLabel={uiText('saving')}>
+                                        {uiText('save_guest')}</SubmitButton>
                                     <ConfirmSubmitButton
                                         title={`Archive ${guest.name}?`}
                                         message="Archive this guest record? They will be removed from active lineup pickers."
@@ -344,8 +340,7 @@ export default async function GuestsPage() {
                                         formAction={removeGuest}
                                         className="btn-danger"
                                     >
-                                        Archive
-                                    </ConfirmSubmitButton>
+                                        {uiText('archive')}</ConfirmSubmitButton>
                                 </div>
                             </form>
                             <div className="mt-4 grid gap-3 lg:grid-cols-2">
@@ -365,9 +360,8 @@ export default async function GuestsPage() {
                 ))}
                 {guests.length === 0 ? (
                     <div className="p-4">
-                        <EmptyState title="No guests yet">
-                            Add the first guest above, then create or schedule a Guest Lineup plate.
-                        </EmptyState>
+                        <EmptyState title={uiText('no_guests_yet')}>
+                            {uiText('add_the_first_guest_above_then_create_or_schedule_a_guest_lineup_plate')}</EmptyState>
                     </div>
                 ) : null}
             </section>
@@ -376,63 +370,65 @@ export default async function GuestsPage() {
 }
 
 function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[number] }) {
+    const uiText = useUiTranslations('workspaceCopy');
+
     return (
         <>
             <input type="hidden" name="photo_asset_id" value={guest?.photoAssetId ?? ''} />
             <input type="hidden" name="video_asset_id" value={guest?.videoAssetId ?? ''} />
-            <Field label="Name">
+            <Field label={uiText('name')}>
                 <input
                     name="name"
                     required
                     defaultValue={guest?.name ?? ''}
                     className="px-3 py-2 text-sm font-normal"
-                    placeholder="Guest name"
+                    placeholder={uiText('guest_name')}
                 />
             </Field>
-            <Field label="Role">
+            <Field label={uiText('role')}>
                 <input
                     name="role"
                     defaultValue={guest?.role ?? ''}
                     className="px-3 py-2 text-sm font-normal"
-                    placeholder="Founder, analyst, host..."
+                    placeholder={uiText('founder_analyst_host')}
                 />
             </Field>
-            <Field label="Company">
+            <Field label={uiText('company')}>
                 <input
                     name="company"
                     defaultValue={guest?.company ?? ''}
                     className="px-3 py-2 text-sm font-normal"
-                    placeholder="Company"
+                    placeholder={uiText('company')}
                 />
             </Field>
-            <Field label="Status">
+            <Field label={uiText('status')}>
                 <select
                     name="status"
                     defaultValue={guest?.status ?? 'ready'}
                     className="px-3 py-2 text-sm font-normal"
                 >
-                    <option value="ready">Ready</option>
-                    <option value="draft">Draft</option>
-                    <option value="archived">Archived</option>
+                    <option value="ready">{uiText('ready')}</option>
+                    <option value="draft">{uiText('draft')}</option>
+                    <option value="archived">{uiText('archived')}</option>
                 </select>
             </Field>
-            <Field label="Host">
+            <Field label={uiText('host')}>
                 <input
                     name="host"
                     defaultValue={guest?.host ?? ''}
                     className="px-3 py-2 text-sm font-normal"
-                    placeholder="Broadcast Planner host"
+                    placeholder={uiText('broadcast_planner_host')}
                 />
             </Field>
-            <Field label="Program">
+            <Field label={uiText('program')}>
                 <input
                     name="program"
                     defaultValue={guest?.program ?? ''}
                     className="px-3 py-2 text-sm font-normal"
-                    placeholder="Opening Bell"
+                    placeholder={uiText('opening_bell')}
                 />
             </Field>
-            <Field label="Category">
+            <Field label={uiText('category')}>
                 <select
                     name="category"
                     defaultValue={guest?.category ?? 'markets'}
@@ -445,7 +441,7 @@ function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[
                     ))}
                 </select>
             </Field>
-            <Field label="Appearance time" hint="24-hour clock from browser datetime picker.">
+            <Field label={uiText('appearance_time')} hint="24-hour clock from browser datetime picker.">
                 <input
                     name="appearance_at"
                     type="datetime-local"
@@ -453,25 +449,25 @@ function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[
                     className="px-3 py-2 font-technical text-sm font-normal"
                 />
             </Field>
-            <Field label="Photo URL" className="lg:col-span-2">
+            <Field label={uiText('photo_url')} className="lg:col-span-2">
                 <input
                     name="photo_url"
                     type="url"
                     defaultValue={guest?.photoUrl ?? ''}
                     className="px-3 py-2 text-sm font-normal"
-                    placeholder="https://... or upload below"
+                    placeholder={uiText('https_or_upload_below')}
                 />
             </Field>
-            <Field label="Video URL" className="lg:col-span-2">
+            <Field label={uiText('video_url')} className="lg:col-span-2">
                 <input
                     name="video_url"
                     type="url"
                     defaultValue={guest?.videoUrl ?? ''}
                     className="px-3 py-2 text-sm font-normal"
-                    placeholder="https://... or upload below"
+                    placeholder={uiText('https_or_upload_below')}
                 />
             </Field>
-            <Field label="Accent color">
+            <Field label={uiText('accent_color')}>
                 <input
                     name="color"
                     type="color"
@@ -479,7 +475,7 @@ function GuestFields({ guest }: { guest?: Awaited<ReturnType<typeof getGuests>>[
                     className="h-10 w-full cursor-pointer rounded-md border border-line-strong bg-surface px-1.5 py-1"
                 />
             </Field>
-            <Field label="Order">
+            <Field label={uiText('order')}>
                 <input
                     name="sort_order"
                     type="number"
@@ -498,11 +494,13 @@ function GuestCheckboxes({
     guests: Awaited<ReturnType<typeof getGuests>>;
     selectedIds?: string[];
 }) {
+    const uiText = useUiTranslations('workspaceCopy');
+
     const selected = new Set(selectedIds);
 
     return (
         <div className="grid gap-2.5 rounded-lg border border-line bg-surface p-3.5 lg:col-span-full">
-            <p className="technical-label text-[10px] text-muted">Guests in this plate</p>
+            <p className="technical-label text-[10px] text-muted">{uiText('guests_in_this_plate')}</p>
             <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
                 {guests.map((guest) => (
                     <label
@@ -531,7 +529,7 @@ function GuestCheckboxes({
                 ))}
             </div>
             {guests.length === 0 ? (
-                <p className="text-xs text-muted">No ready guests yet.</p>
+                <p className="text-xs text-muted">{uiText('no_ready_guests_yet')}</p>
             ) : null}
         </div>
     );

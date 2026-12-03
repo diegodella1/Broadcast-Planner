@@ -30,11 +30,7 @@ export function ConfirmSubmitButton({
 
     return (
         <>
-            <button
-                type="button"
-                className={className}
-                onClick={() => setOpen(true)}
-            >
+            <button type="button" className={className} onClick={() => setOpen(true)}>
                 {children}
             </button>
             <button

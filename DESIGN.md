@@ -16,18 +16,18 @@ keyboard Command Palette (`⌘K`), monospaced tabular timecodes, and dense scann
 Tokens live as CSS custom properties in `app/globals.css` and are exposed through semantic Tailwind
 names in `tailwind.config.ts`. Component code must not introduce raw hex or arbitrary color classes.
 
-| Role             | Value     | Usage                                    |
-| ---------------- | --------- | ---------------------------------------- |
-| Floor            | `#090b0e` | App canvas, deep stage                   |
-| Rail / Low       | `#101318` | Sidebar, secondary wells, table headers  |
-| Surface          | `#161b22` | Primary cards, panels, controls          |
-| Surface Elevated | `#1f2631` | Hover states, active rows, raised inputs |
-| Overlay          | `#283140` | Drawers, popovers, command palette       |
-| Primary (Cyan)   | `#38bdf8` | Primary actions, focus rings, selection  |
-| Primary Hover    | `#0ea5e9` | Active / hovered primary CTA             |
-| Creative         | `#a78bfa` | Graphics / slides / creative templates   |
-| Ready (Emerald)  | `#10b981` | Healthy, ready, standby                  |
-| Cue (Amber)      | `#f59e0b` | Warnings, gaps, review required          |
+| Role             | Value     | Usage                                                  |
+| ---------------- | --------- | ------------------------------------------------------ |
+| Floor            | `#090b0e` | App canvas, deep stage                                 |
+| Rail / Low       | `#101318` | Sidebar, secondary wells, table headers                |
+| Surface          | `#161b22` | Primary cards, panels, controls                        |
+| Surface Elevated | `#1f2631` | Hover states, active rows, raised inputs               |
+| Overlay          | `#283140` | Drawers, popovers, command palette                     |
+| Primary (Cyan)   | `#38bdf8` | Primary actions, focus rings, selection                |
+| Primary Hover    | `#0ea5e9` | Active / hovered primary CTA                           |
+| Creative         | `#a78bfa` | Graphics / slides / creative templates                 |
+| Ready (Emerald)  | `#10b981` | Healthy, ready, standby                                |
+| Cue (Amber)      | `#f59e0b` | Warnings, gaps, review required                        |
 | Tally Live (Red) | `#dc2626` | ON AIR tally & destructive only (white text `#ffffff`) |
 
 Status colors (emerald, amber, red) never represent ordinary navigation or standard actions.

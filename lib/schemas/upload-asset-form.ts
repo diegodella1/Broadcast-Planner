@@ -7,8 +7,9 @@ const formString = z.preprocess(
 
 const requiredFile = z.preprocess(
     (value) => (value instanceof File ? value : undefined),
-    z.instanceof(File).refine((file) => file.size > 0, { message: 'Select a media file' }),
-    { message: 'Select a media file' },
+    z
+        .instanceof(File, { error: 'Select a media file' })
+        .refine((file) => file.size > 0, { message: 'Select a media file' }),
 );
 
 /**

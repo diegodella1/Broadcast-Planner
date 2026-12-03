@@ -1,11 +1,11 @@
 {
-  "release": "20261202T175026Z-a9f2ea6-dirty-656007",
-  "assistantWorkerRevision": "b60a57f",
-  "channelsDisabledWithoutCredentials": true,
-  "directOutput": {
-    "enabled": false,
-    "state": "disabled",
-    "configured": false
-  },
-  "externalReceiversOrChatsTested": []
+    "release": "20261202T175026Z-a9f2ea6-dirty-656007",
+    "assistantWorkerRevision": "b60a57f",
+    "channelsDisabledWithoutCredentials": true,
+    "directOutput": {
+        "enabled": false,
+        "state": "disabled",
+        "configured": false
+    },
+    "externalReceiversOrChatsTested": []
 }
