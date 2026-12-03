@@ -56,7 +56,7 @@ _Isolated demonstration with synthetic content. This historical capture shows th
 
 </details>
 
-> **Deployment and source:** the December 2, 2026 production update includes the simplified workspaces and additional player recovery checks. Those application changes were deployed from the working tree and are not yet included in `main`. This README describes both the product and that deployment; a fresh clone currently retains the earlier navigation and output behavior.
+> **Source and deployment:** `main` includes the simplified workspaces, player recovery checks and administrator-managed direct destination. Fresh installations keep direct output disabled until the separate encoder and its private configuration are installed.
 
 ## What you can build
 
@@ -87,14 +87,16 @@ flowchart LR
     Worker --> Direct["One approved RTMP / RTMPS destination"]
 ```
 
-|                  | Browser capture                               | Optional direct output                                         |
-| ---------------- | --------------------------------------------- | -------------------------------------------------------------- |
-| **Signal**       | Capture `/output/live` in OBS/vMix.           | Capture the same full browser picture and audio.               |
-| **Setup**        | Open output, enable audio and verify capture. | Dedicated Chromium, Xvfb, PulseAudio and FFmpeg worker.        |
-| **Control**      | Your capture and streaming setup.             | Operator start/stop; encrypted destination and host allowlist. |
-| **Availability** | Independent of the encoder worker.            | Disabled by default; install and accept privately before use.  |
+|                  | Browser capture                               | Optional direct output                                              |
+| ---------------- | --------------------------------------------- | ------------------------------------------------------------------- |
+| **Signal**       | Capture `/output/live` in OBS/vMix.           | Capture the same full browser picture and audio.                    |
+| **Setup**        | Open output, enable audio and verify capture. | Dedicated Chromium, Xvfb, PulseAudio and FFmpeg worker.             |
+| **Control**      | Your capture and streaming setup.             | Admin-saved destination; operator start/stop; encrypted stream key. |
+| **Availability** | Independent of the encoder worker.            | Disabled by default; install and accept privately before use.       |
 
 The deployed direct encoder supports one RTMP or RTMPS destination, with a 720p25 H.264/AAC profile. SRT, multiple channels and simultaneous destinations are outside this version.
+
+**Hosted setup — December 3, 2026:** direct output is enabled with its encoder service running in standby. An administrator can open **Broadcast → RTMP / RTMPS**, enter one server URL and stream key, and save the destination. Saving does not start transmission. Use **Start direct output** or **Stop direct output** to control it; stop before changing the destination. No destination is preconfigured, so reception must be verified after your setup. See the [administrator-managed setup](docs/direct-output.md#administrator-managed-single-destination).
 
 ### 🛟 Continuity with visible responsibility
 
@@ -156,7 +158,7 @@ Local mode uses D1/R2/KV bindings from [`wrangler.jsonc`](wrangler.jsonc); migra
 4. Verify picture and sound in OBS/vMix or an approved private receiver.
 5. Complete preflight checks, activate the intended day and keep an operator available.
 
-**Verification snapshot — December 2, 2026:** application checks and production smoke checks passed. An isolated eight-second RTMP recording decoded a visible 1280×720 plate and non-silent audio; retry after disconnection and operator stop were also checked. **RTMPS/TLS reception, successful reconnection, sustained receiver transitions and a full 24-hour soak remain pending.** Direct streaming remains disabled in production.
+**Verification snapshot — December 2, 2026:** application checks and production smoke checks passed. An isolated eight-second RTMP recording decoded a visible 1280×720 plate and non-silent audio; retry after disconnection and operator stop were also checked. **RTMPS/TLS reception, successful reconnection, sustained receiver transitions and a full 24-hour soak remain pending.** No public transmission was started during those checks.
 
 ## Under the hood
 

@@ -2,11 +2,27 @@
 
 Disabled by default. The existing browser output remains available independently.
 
+## Administrator-managed single destination
+
+Set `DIRECT_OUTPUT_ENABLED=true` and `DIRECT_OUTPUT_ADMIN_MANAGED=true` on the web
+service to let an administrator save one RTMP/RTMPS destination directly in
+Broadcast → RTMP / RTMPS. This explicitly delegates destination approval to the
+administrator instead of requiring `DIRECT_OUTPUT_ALLOWED_HOST` changes on the host.
+Only administrators may configure the URL and stream key; operators may still
+start and stop the saved destination. Keys remain encrypted and excluded from status
+responses. Saving does not start a stream, and the encoder must be stopped before
+changing destinations.
+
+Without `DIRECT_OUTPUT_ADMIN_MANAGED=true`, the existing exact-host allowlist still
+applies. The worker requires `DIRECT_OUTPUT_ENABLED=true`, a matching private
+`ENCODER_CONTROL_TOKEN`, and its loopback `ENCODER_APP_URL`. Enabling its service
+keeps it waiting until an operator explicitly starts the configured output.
+
 A separate Node worker opens the existing `/output/live` renderer in Chromium on its own Xvfb display and PulseAudio sink. FFmpeg captures the entire screen and sink, including video, audio, slides and advertisements. It does not implement another scheduler. See the official [FFmpeg capture devices](https://www.ffmpeg.org/ffmpeg-devices.html).
 
 ## Configure and accept on a private receiver
 
-Apply `0004_direct_output.sql`. Set `DIRECT_OUTPUT_ENABLED=true` on the rehearsal web service and encoder, a new private `ENCODER_CONTROL_TOKEN` on both, and `DIRECT_OUTPUT_ALLOWED_HOST` on the web service. Configure the single RTMP or RTMPS endpoint and stream key in Output as an operator. The destination is encrypted using the existing server encryption key; status and audit responses exclude it.
+Apply pending D1 migrations, including `0003_tomorrow_rehearsal.sql` (the atomic assertion table) and `0004_direct_output.sql`. Set `DIRECT_OUTPUT_ENABLED=true` on the web service and encoder and a new private `ENCODER_CONTROL_TOKEN` on both. Choose administrator-managed destinations as described above, or set `DIRECT_OUTPUT_ALLOWED_HOST` on the web service for exact-host restriction. Configure the single RTMP or RTMPS endpoint and stream key in Output as an administrator. The destination is encrypted using the existing server encryption key; status and audit responses exclude it.
 
 Install Node, Chromium, FFmpeg with x11grab/PulseAudio, Xvfb and PulseAudio on the encoder host. Copy the repository and install its pinned dependencies. Adapt `deploy/systemd/broadcast-planner-encoder.service` to the dedicated worker account/path. Store worker environment in a mode-0600 file, including `ENCODER_APP_URL` (loopback), the control token, and the private rehearsal gate token when applicable. Start the worker service; only an operator's Start command permits streaming. Never point this rehearsal at a real channel.
 
@@ -26,9 +42,10 @@ Stop from Output, then stop `broadcast-planner-encoder.service`. Set `DIRECT_OUT
 
 ## Current operator workflow
 
-Open Broadcast → RTMP / RTMPS. Save a server URL and stream key, then start or stop
+Open Broadcast → RTMP / RTMPS. As an administrator, save a server URL and stream key, then start or stop
 with explicit confirmation. RTMPS is preferred; RTMP is supported for destinations
-that require it. `DIRECT_OUTPUT_ALLOWED_HOST` still limits the destination hostname.
+that require it. `DIRECT_OUTPUT_ALLOWED_HOST` limits the destination hostname when
+administrator-managed mode is disabled.
 The existing single-row table and API actions remain compatible; no migration is
 required for RTMP support. The encoder profile is 720p25, H.264 2.5 Mbps, two-second
 keyframes and AAC stereo 128 kbps. TLS verification applies only to RTMPS.

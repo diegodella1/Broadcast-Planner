@@ -19,8 +19,8 @@ After=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory="$encoder_root"
-EnvironmentFile="$encoder_env"
+WorkingDirectory=$encoder_root
+EnvironmentFile=$encoder_env
 ExecStart=$(command -v node) scripts/direct-output-worker.mjs
 Restart=on-failure
 RestartSec=5
@@ -32,5 +32,7 @@ NoNewPrivileges=true
 [Install]
 WantedBy=default.target
 EOF
+XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" \
+    systemd-analyze --user verify "$unit_dir/broadcast-planner-encoder.service"
 systemctl --user daemon-reload
 echo 'Encoder service installed, not started. Configure the private receiver before enabling it.'
